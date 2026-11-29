@@ -175,6 +175,10 @@
     <string name="player_no_source_matches_filters_hint">换一个画质或音轨，或清除筛选以查看全部来源。</string>
     <string name="player_ends_at">%1$s 结束</string>
     <string name="player_no_source_responded">没有来源响应</string>
+    <string name="player_finding_source">正在查找片源…</string>
+    <string name="player_finding_source_progress">正在查找片源（%1$d/%2$d）…</string>
+    <string name="player_source_not_found">未找到片源 · 点按重试</string>
+    <string name="player_cancel_search">停止查找片源</string>
     <string name="player_no_servers">没有服务器响应</string>
     <string name="player_no_healthy_servers">没有可用的健康服务器</string>
     <string name="player_no_healthy_action">没有可用的健康服务器。请选择来源或重试。</string>
@@ -236,6 +240,10 @@
     <string name="player_not_responding">无响应：%1$s</string>
     <string name="player_failed_count">%1$s · %2$d 无响应</string>
     <string name="sheet_audio">音频</string>
+    <string name="sheet_group_stream_playback">串流与播放</string>
+    <string name="sheet_group_audio_subtitles">音频与字幕</string>
+    <string name="sheet_group_picture">画面</string>
+    <string name="sheet_group_tools">工具</string>
     <string name="sheet_quality">清晰度</string>
     <string name="sheet_speed">倍速</string>
     <string name="sheet_subtitles">字幕</string>

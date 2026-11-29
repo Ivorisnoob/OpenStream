@@ -190,6 +190,10 @@
     <string name="player_no_source_matches_filters_hint">कोई दूसरी क्वालिटी या ऑडियो चुनें, या सभी स्रोत देखने के लिए फ़िल्टर साफ़ करें।</string>
     <string name="player_ends_at">%1$s पर खत्म होगा</string>
     <string name="player_no_source_responded">किसी स्रोत ने जवाब नहीं दिया</string>
+    <string name="player_finding_source">स्रोत खोजा जा रहा है…</string>
+    <string name="player_finding_source_progress">स्रोत खोजा जा रहा है (%1$d/%2$d)…</string>
+    <string name="player_source_not_found">कोई स्रोत नहीं मिला · फिर से कोशिश करने के लिए टैप करें</string>
+    <string name="player_cancel_search">स्रोत खोजना बंद करें</string>
     <string name="player_no_servers">किसी सर्वर ने जवाब नहीं दिया</string>
     <string name="player_no_healthy_servers">कोई स्वस्थ सर्वर नहीं बचा</string>
     <string name="player_no_healthy_action">कोई स्वस्थ सर्वर नहीं बचा। स्रोत चुनें या पुनः प्रयास करें।</string>
@@ -253,6 +257,10 @@
 
     <!-- Player settings sheet -->
     <string name="sheet_audio">ऑडियो</string>
+    <string name="sheet_group_stream_playback">स्ट्रीम और प्लेबैक</string>
+    <string name="sheet_group_audio_subtitles">ऑडियो और सबटाइटल</string>
+    <string name="sheet_group_picture">तस्वीर</string>
+    <string name="sheet_group_tools">टूल</string>
     <string name="sheet_quality">क्वालिटी</string>
     <string name="sheet_speed">गति</string>
     <string name="sheet_subtitles">उपशीर्षक</string>

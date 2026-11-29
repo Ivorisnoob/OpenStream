@@ -76,6 +76,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Slider
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Surface
@@ -373,6 +374,7 @@ private fun LazyListScope.mainPage(
                 MainRow(
                     icon = Icons.Default.VideoLibrary,
                     key = "episodes",
+                    group = MainGroup.STREAM,
                     title = { stringResource(R.string.details_episodes) },
                     value = { stringResource(R.string.misc_episode_number, model.currentEpisode) },
                     onClick = { onNavigate(PlayerSettingsPage.EPISODES) }
@@ -383,6 +385,7 @@ private fun LazyListScope.mainPage(
             MainRow(
                 icon = Icons.Default.Dns,
                 key = "source",
+                group = MainGroup.STREAM,
                 title = { stringResource(R.string.sheet_source) },
                 value = {
                     model.sourceLabel ?: if (isResolving) stringResource(R.string.sheet_searching)
@@ -400,6 +403,7 @@ private fun LazyListScope.mainPage(
             MainRow(
                 icon = Icons.Default.RecordVoiceOver,
                 key = "audio",
+                group = MainGroup.SOUND,
                 title = { stringResource(R.string.sheet_audio) },
                 value = {
                     selectedAudio?.let { audio ->
@@ -424,6 +428,7 @@ private fun LazyListScope.mainPage(
             MainRow(
                 icon = Icons.AutoMirrored.Filled.VolumeUp,
                 key = "volume-boost",
+                group = MainGroup.SOUND,
                 title = { stringResource(R.string.sheet_volume_boost) },
                 value = { "${model.volumeBoostPercent}%" },
                 onClick = { onNavigate(PlayerSettingsPage.VOLUME_BOOST) }
@@ -433,6 +438,7 @@ private fun LazyListScope.mainPage(
             MainRow(
                 icon = Icons.Default.HighQuality,
                 key = "quality",
+                group = MainGroup.STREAM,
                 title = { stringResource(R.string.sheet_quality) },
                 value = { qualityDisplayLabel(model.selectedQuality, model.activeVideoHeight) },
                 onClick = { onNavigate(PlayerSettingsPage.QUALITY) }
@@ -445,11 +451,13 @@ private fun LazyListScope.mainPage(
                 MainRow(
                     icon = Icons.Default.AutoAwesome,
                     key = "smooth-motion",
+                    group = MainGroup.PICTURE,
                     title = { stringResource(R.string.st_smooth_motion) },
                     value = {
                         if (sm.enabled) sm.status.value.describe()
                         else stringResource(R.string.misc_off)
                     },
+                    kind = MainRowKind.Toggle(sm.enabled),
                     onClick = { actions.onSmoothMotionToggle?.invoke(!sm.enabled) }
                 )
             )
@@ -458,6 +466,7 @@ private fun LazyListScope.mainPage(
             MainRow(
                 icon = Icons.Default.Palette,
                 key = "shaders",
+                group = MainGroup.PICTURE,
                 title = { stringResource(R.string.vpc_shaders) },
                 value = {
                     val shaders = model.videoShaders
@@ -477,10 +486,12 @@ private fun LazyListScope.mainPage(
                 MainRow(
                     icon = Icons.Default.CropFree,
                     key = "zoom-to-fill",
+                    group = MainGroup.PICTURE,
                     title = { stringResource(R.string.vp_zoom_to_fill) },
                     value = {
                         stringResource(if (model.zoomToFill) R.string.misc_on else R.string.misc_off)
                     },
+                    kind = MainRowKind.Toggle(model.zoomToFill),
                     onClick = { actions.onZoomToFillChange(!model.zoomToFill) }
                 )
             )
@@ -489,6 +500,7 @@ private fun LazyListScope.mainPage(
             MainRow(
                 icon = Icons.Default.Speed,
                 key = "speed",
+                group = MainGroup.STREAM,
                 title = { stringResource(R.string.sheet_speed) },
                 value = { formatSpeedLabel(model.currentSpeed) },
                 onClick = { onNavigate(PlayerSettingsPage.SPEED) }
@@ -498,6 +510,7 @@ private fun LazyListScope.mainPage(
             MainRow(
                 icon = Icons.Default.ClosedCaption,
                 key = "subtitles",
+                group = MainGroup.SOUND,
                 title = { stringResource(R.string.sheet_subtitles) },
                 value = {
                     when {
@@ -515,6 +528,7 @@ private fun LazyListScope.mainPage(
             MainRow(
                 icon = Icons.Default.FormatSize,
                 key = "caption-style",
+                group = MainGroup.SOUND,
                 title = { stringResource(R.string.sheet_caption_style) },
                 value = { "${model.captionSettings.textSizeSp.toInt()} sp" },
                 onClick = { onNavigate(PlayerSettingsPage.CAPTIONS) }
@@ -524,6 +538,7 @@ private fun LazyListScope.mainPage(
             MainRow(
                 icon = Icons.Default.Bedtime,
                 key = "sleep",
+                group = MainGroup.TOOLS,
                 title = { stringResource(R.string.sheet_sleep_timer) },
                 value = {
                     when (val timer = model.sleepTimer) {
@@ -540,53 +555,105 @@ private fun LazyListScope.mainPage(
                 MainRow(
                     icon = Icons.AutoMirrored.Filled.OpenInNew,
                     key = "external-player",
+                    group = MainGroup.TOOLS,
                     title = { stringResource(R.string.sheet_external_player) },
                     value = { stringResource(R.string.action_open_external_player) },
+                    kind = MainRowKind.Action,
                     onClick = { actions.onOpenExternalPlayer.invoke() }
                 )
             )
         }
     }
 
-    itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
-        SegmentedListItem(
-            onClick = row.onClick,
-            shapes = ListItemDefaults.segmentedShapes(index = index, count = rows.size),
-            enabled = row.enabled,
-            colors = ListItemDefaults.segmentedColors(),
-            leadingContent = { PanelIcon(row.icon, busy = row.busy) },
-            supportingContent = row.supporting?.let { get ->
-                { get()?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
-            },
-            trailingContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = row.value(),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 150.dp)
-                    )
-                    if (row.enabled) {
-                        Icon(
-                            Icons.Default.ChevronRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+    // Four short groups instead of one long list of thirteen rows: what is playing, what it
+    // sounds and reads like, how the picture looks, and tools. A group with nothing available
+    // (no episodes, no Smooth motion on this GPU) is left out rather than shown empty.
+    for (group in MainGroup.entries) {
+        val groupRows = rows.filter { it.group == group }
+        if (groupRows.isEmpty()) continue
+        item(key = "group:${group.name}") {
+            Text(
+                text = stringResource(group.titleRes),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .padding(start = 24.dp, end = 24.dp, top = if (group.ordinal == 0) 4.dp else 16.dp, bottom = 8.dp)
+                    .semantics { heading() }
+            )
+        }
+        itemsIndexed(groupRows, key = { _, row -> row.key }) { index, row ->
+            MainRowItem(row, index, groupRows.size)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun MainRowItem(row: MainRow, index: Int, count: Int) {
+    SegmentedListItem(
+        onClick = row.onClick,
+        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        enabled = row.enabled,
+        colors = ListItemDefaults.segmentedColors(),
+        leadingContent = { PanelIcon(row.icon, busy = row.busy) },
+        supportingContent = row.supporting?.let { get ->
+            { get()?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                when (val kind = row.kind) {
+                    // A switch says "this flips here"; a chevron would promise a page that isn't there.
+                    is MainRowKind.Toggle -> Switch(checked = kind.checked, onCheckedChange = null, enabled = row.enabled)
+                    MainRowKind.Action, MainRowKind.Navigate -> {
+                        Text(
+                            text = row.value(),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 150.dp)
                         )
+                        if (row.enabled && kind == MainRowKind.Navigate) {
+                            Icon(
+                                Icons.Default.ChevronRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
-        ) {
-            Text(row.title(), fontWeight = FontWeight.SemiBold)
         }
+    ) {
+        Text(row.title(), fontWeight = FontWeight.SemiBold)
     }
+}
+
+/** The main page's sections, in the order they are shown. */
+private enum class MainGroup(@StringRes val titleRes: Int) {
+    STREAM(R.string.sheet_group_stream_playback),
+    SOUND(R.string.sheet_group_audio_subtitles),
+    PICTURE(R.string.sheet_group_picture),
+    TOOLS(R.string.sheet_group_tools)
+}
+
+/** What tapping a main row does, which decides what it shows on its trailing edge. */
+private sealed interface MainRowKind {
+    /** Opens a sub-page: the value and a chevron. */
+    data object Navigate : MainRowKind
+    /** Flips a setting in place: a switch. */
+    data class Toggle(val checked: Boolean) : MainRowKind
+    /** Runs something in place: the value, no chevron. */
+    data object Action : MainRowKind
 }
 
 private class MainRow(
     val icon: ImageVector,
     val key: String,
+    val group: MainGroup,
+    val kind: MainRowKind = MainRowKind.Navigate,
     val title: @Composable () -> String,
     val value: @Composable () -> String,
     val supporting: @Composable (() -> String?)? = null,

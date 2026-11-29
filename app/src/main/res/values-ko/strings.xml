@@ -190,6 +190,10 @@
     <string name="player_no_source_matches_filters_hint">다른 화질이나 오디오를 고르거나, 필터를 지워 모든 소스를 보세요.</string>
     <string name="player_ends_at">%1$s에 종료</string>
     <string name="player_no_source_responded">응답한 소스가 없어요</string>
+    <string name="player_finding_source">소스를 찾는 중…</string>
+    <string name="player_finding_source_progress">소스를 찾는 중 (%1$d/%2$d)…</string>
+    <string name="player_source_not_found">소스를 찾지 못했습니다 · 탭하여 다시 시도</string>
+    <string name="player_cancel_search">소스 찾기 중지</string>
     <string name="player_no_servers">응답한 서버가 없어요</string>
     <string name="player_no_healthy_servers">사용 가능한 서버가 더 없어요</string>
     <string name="player_no_healthy_action">사용 가능한 서버가 더 없어요. 소스를 선택하거나 다시 시도하세요.</string>
@@ -253,6 +257,10 @@
 
     <!-- Player settings sheet -->
     <string name="sheet_audio">오디오</string>
+    <string name="sheet_group_stream_playback">스트림 및 재생</string>
+    <string name="sheet_group_audio_subtitles">오디오 및 자막</string>
+    <string name="sheet_group_picture">화면</string>
+    <string name="sheet_group_tools">도구</string>
     <string name="sheet_quality">화질</string>
     <string name="sheet_speed">속도</string>
     <string name="sheet_subtitles">자막</string>

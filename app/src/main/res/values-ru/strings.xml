@@ -175,6 +175,10 @@
     <string name="player_no_source_matches_filters_hint">Выберите другое качество или озвучку либо очистите фильтры, чтобы увидеть все источники.</string>
     <string name="player_ends_at">Закончится в %1$s</string>
     <string name="player_no_source_responded">Источники не отвечают</string>
+    <string name="player_finding_source">Поиск источника…</string>
+    <string name="player_finding_source_progress">Поиск источника (%1$d/%2$d)…</string>
+    <string name="player_source_not_found">Источник не найден · Нажмите, чтобы повторить</string>
+    <string name="player_cancel_search">Прекратить поиск источника</string>
     <string name="player_no_servers">Серверы не отвечают</string>
     <string name="player_no_healthy_servers">Нет доступных серверов</string>
     <string name="player_no_healthy_action">Нет доступных серверов. Выберите источник или повторите.</string>
@@ -236,6 +240,10 @@
     <string name="player_not_responding">Не отвечает: %1$s</string>
     <string name="player_failed_count">%1$s · %2$d не отвечают</string>
     <string name="sheet_audio">Аудио</string>
+    <string name="sheet_group_stream_playback">Поток и воспроизведение</string>
+    <string name="sheet_group_audio_subtitles">Звук и субтитры</string>
+    <string name="sheet_group_picture">Изображение</string>
+    <string name="sheet_group_tools">Инструменты</string>
     <string name="sheet_quality">Качество</string>
     <string name="sheet_speed">Скорость</string>
     <string name="sheet_subtitles">Субтитры</string>

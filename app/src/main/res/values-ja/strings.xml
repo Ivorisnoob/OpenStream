@@ -175,6 +175,10 @@
     <string name="player_no_source_matches_filters_hint">別の画質か音声を選ぶか、フィルターをクリアしてすべてのソースを表示してください。</string>
     <string name="player_ends_at">%1$sに終了</string>
     <string name="player_no_source_responded">応答したソースがありません</string>
+    <string name="player_finding_source">ソースを探しています…</string>
+    <string name="player_finding_source_progress">ソースを探しています（%1$d/%2$d）…</string>
+    <string name="player_source_not_found">ソースが見つかりません · タップして再試行</string>
+    <string name="player_cancel_search">ソースの検索をやめる</string>
     <string name="player_no_servers">応答したサーバーがありません</string>
     <string name="player_no_healthy_servers">利用可能なサーバーがありません</string>
     <string name="player_no_healthy_action">利用可能なサーバーがありません。ソースを選ぶか再試行してください。</string>
@@ -236,6 +240,10 @@
     <string name="player_not_responding">応答なし：%1$s</string>
     <string name="player_failed_count">%1$s・%2$dが応答なし</string>
     <string name="sheet_audio">音声</string>
+    <string name="sheet_group_stream_playback">ストリームと再生</string>
+    <string name="sheet_group_audio_subtitles">音声と字幕</string>
+    <string name="sheet_group_picture">映像</string>
+    <string name="sheet_group_tools">ツール</string>
     <string name="sheet_quality">画質</string>
     <string name="sheet_speed">再生速度</string>
     <string name="sheet_subtitles">字幕</string>

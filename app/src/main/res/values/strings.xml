@@ -190,6 +190,10 @@
     <string name="player_no_source_matches_filters_hint">Pick another quality or audio, or clear the filters to see every source.</string>
     <string name="player_ends_at">Ends at %1$s</string>
     <string name="player_no_source_responded">No source responded</string>
+    <string name="player_finding_source">Finding a source…</string>
+    <string name="player_finding_source_progress">Finding a source (%1$d/%2$d)…</string>
+    <string name="player_source_not_found">No source found · Tap to try again</string>
+    <string name="player_cancel_search">Stop looking for a source</string>
     <string name="player_no_servers">No servers responded</string>
     <string name="player_no_healthy_servers">No more healthy servers</string>
     <string name="player_no_healthy_action">No more healthy servers. Choose a source or retry.</string>
@@ -256,6 +260,10 @@
 
     <!-- Player settings sheet -->
     <string name="sheet_audio">Audio</string>
+    <string name="sheet_group_stream_playback">Stream &amp; playback</string>
+    <string name="sheet_group_audio_subtitles">Audio &amp; subtitles</string>
+    <string name="sheet_group_picture">Picture</string>
+    <string name="sheet_group_tools">Tools</string>
     <string name="sheet_quality">Quality</string>
     <string name="sheet_speed">Speed</string>
     <string name="sheet_subtitles">Subtitles</string>
@@ -1226,8 +1234,8 @@
     <string name="st_group_cleanup">Clean up</string>
     <string name="st_group_privacy">Privacy</string>
     <string name="st_group_support">Support</string>
-    <string name="vsp_restore">Anime Restore</string>
-    <string name="vsp_restore_description">Brings out fine lines with restrained sharpening</string>
-    <string name="vsp_denoise">Anime Denoise</string>
-    <string name="vsp_denoise_description">Softens grain while retaining colour edges</string>
+    <string name="vsp_restore">Anime4K Restore</string>
+    <string name="vsp_restore_description">Sharper line art without halos, from Anime4K</string>
+    <string name="vsp_denoise">Anime4K Denoise</string>
+    <string name="vsp_denoise_description">Smooths grain and banding, keeps edges</string>
 </resources>

@@ -175,6 +175,10 @@
     <string name="player_no_source_matches_filters_hint">Escolha outra qualidade ou outro áudio, ou limpe os filtros para ver todas as fontes.</string>
     <string name="player_ends_at">Termina às %1$s</string>
     <string name="player_no_source_responded">Nenhuma fonte respondeu</string>
+    <string name="player_finding_source">A procurar uma fonte…</string>
+    <string name="player_finding_source_progress">A procurar uma fonte (%1$d/%2$d)…</string>
+    <string name="player_source_not_found">Nenhuma fonte encontrada · Toque para tentar novamente</string>
+    <string name="player_cancel_search">Parar de procurar uma fonte</string>
     <string name="player_no_servers">Nenhum servidor respondeu</string>
     <string name="player_no_healthy_servers">Sem mais servidores íntegros</string>
     <string name="player_no_healthy_action">Sem mais servidores íntegros. Escolha uma fonte ou tente de novo.</string>
@@ -236,6 +240,10 @@
     <string name="player_not_responding">Sem resposta: %1$s</string>
     <string name="player_failed_count">%1$s · %2$d sem resposta</string>
     <string name="sheet_audio">Áudio</string>
+    <string name="sheet_group_stream_playback">Transmissão e reprodução</string>
+    <string name="sheet_group_audio_subtitles">Áudio e legendas</string>
+    <string name="sheet_group_picture">Imagem</string>
+    <string name="sheet_group_tools">Ferramentas</string>
     <string name="sheet_quality">Qualidade</string>
     <string name="sheet_speed">Velocidade</string>
     <string name="sheet_subtitles">Legendas</string>
