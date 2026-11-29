@@ -170,11 +170,13 @@ class DetailsViewModel @Inject constructor(
                     viewModelScope.launch {
                         repository.addToWatchHistory(details.toAnimeDto(mediaType))
                     }
-                    // Open on the season the user was last watching, otherwise season 1.
+                    // Open on the season the user was last watching, otherwise the first regular
+                    // season with episodes. Season 0 is TMDB's specials and comes first in the
+                    // list, so "the first season" used to open shows that start at 2 on Specials.
                     details.seasons?.let { seasons ->
                         val lastWatchedSeason = titleProgress.first().firstOrNull()?.season
                         val defaultSeason = seasons.find { it.seasonNumber == lastWatchedSeason }
-                            ?: seasons.find { it.seasonNumber == 1 }
+                            ?: seasons.filter { it.seasonNumber > 0 && it.episodeCount > 0 }.minByOrNull { it.seasonNumber }
                             ?: seasons.firstOrNull()
                         defaultSeason?.let { season ->
                             loadSeason(season.seasonNumber)
@@ -212,7 +214,11 @@ class DetailsViewModel @Inject constructor(
         val currentState = _uiState.value
         if (currentState is DetailsUiState.Success) {
             viewModelScope.launch {
-                _uiState.value = currentState.copy(isLoadingEpisodes = true)
+                // Read the latest state rather than the one captured above: a watched toggle or
+                // another season's answer may have landed in between.
+                (_uiState.value as? DetailsUiState.Success)?.let {
+                    _uiState.value = it.copy(isLoadingEpisodes = true, failedSeason = null)
+                }
                 repository.getSeasonDetails(animeId, seasonNumber)
                     .onSuccess { seasonDetails ->
                         artworkPrefetcher.prefetch(seasonDetails.episodes.map { TmdbImages.url("w300", it.stillPath) })
@@ -224,8 +230,10 @@ class DetailsViewModel @Inject constructor(
                         }
                     }
                     .onFailure {
+                        // Remembered so the list can offer to try this season again instead of
+                        // showing nothing (or the previous season's episodes under the new chip).
                         (_uiState.value as? DetailsUiState.Success)?.let { successState ->
-                            _uiState.value = successState.copy(isLoadingEpisodes = false)
+                            _uiState.value = successState.copy(isLoadingEpisodes = false, failedSeason = seasonNumber)
                         }
                     }
             }
@@ -592,7 +600,9 @@ sealed interface DetailsUiState {
     data class Success(
         val details: AnimeDetailsDto,
         val selectedSeasonDetails: SeasonDetailsDto? = null,
-        val isLoadingEpisodes: Boolean = false
+        val isLoadingEpisodes: Boolean = false,
+        /** The season whose episodes could not be loaded, until it is asked for again. */
+        val failedSeason: Int? = null
     ) : DetailsUiState
     data class Error(val message: String) : DetailsUiState
 }

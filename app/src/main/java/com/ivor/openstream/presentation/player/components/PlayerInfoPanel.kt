@@ -1,5 +1,7 @@
 package com.ivor.openstream.presentation.player.components
 
+import com.ivor.openstream.data.remote.model.distinctTitles
+import com.ivor.openstream.data.remote.model.listKey
 import android.content.Intent
 import com.ivor.openstream.R
 import androidx.compose.animation.animateContentSize
@@ -340,7 +342,7 @@ fun PlayerInfoPanel(
                 }
                 // A column of its own lists them vertically, like an up-next queue.
                 if (sections == PlayerInfoSections.Queue) {
-                    items(recommendations, key = { "rec:${it.id}" }) { anime ->
+                    items(recommendations.distinctTitles(), key = { "rec:${it.listKey()}" }) { anime ->
                         RecommendationListItem(anime, onOpenTitle)
                     }
                 }
@@ -484,7 +486,7 @@ private fun RecommendationRow(items: List<AnimeDto>, onOpen: (Int, String) -> Un
         contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(items, key = { it.id }) { anime ->
+        items(items.distinctTitles(), key = { it.listKey() }) { anime ->
             Column(
                 modifier = Modifier
                     .width(116.dp)

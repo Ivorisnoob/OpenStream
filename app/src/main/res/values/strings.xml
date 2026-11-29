@@ -19,6 +19,7 @@
     <string name="action_delete">Delete</string>
     <string name="action_remove">Remove</string>
     <string name="action_retry">Retry</string>
+    <string name="details_episodes_failed">Couldn\'t load these episodes.</string>
     <string name="action_try_again">Try again</string>
     <string name="action_search_again">Search again</string>
     <string name="action_open">Open</string>
@@ -79,6 +80,7 @@
     <string name="home_top_charts">Top charts</string>
     <string name="home_trending_now">Trending now</string>
     <string name="home_trending_anime">Trending anime</string>
+    <string name="home_recent_anime_episodes">New anime episodes</string>
     <string name="home_popular_movies">Popular movies</string>
     <string name="home_popular_series">Popular series</string>
     <string name="home_top_rated">Top rated</string>
@@ -370,6 +372,8 @@
     <string name="st_theme_dark">Dark</string>
     <string name="st_amoled_black">AMOLED black</string>
     <string name="st_amoled_black_hint">True black surfaces while the app is dark.</string>
+    <string name="st_ignore_safe_areas">Ignore safe areas</string>
+    <string name="st_ignore_safe_areas_hint">Use the whole screen, beside the camera too. The status and navigation bars stay hidden; swipe in from an edge to see them.</string>
     <string name="st_floating_nav_bar">Floating navigation bar</string>
     <string name="st_floating_nav_bar_hint">Turn off for a standard bar fixed to the bottom.</string>
     <string name="st_dynamic_color">Dynamic color</string>
@@ -397,11 +401,11 @@
     <string name="st_clear_crash">Clear crash reports</string>
     <string name="st_crash_cleared">Crash reports cleared</string>
     <string name="st_clear_all_cache">Clear cache</string>
-    <string name="st_cache_used">%1$s used for artwork, title info and playback</string>
-    <string name="st_cache_hint">Cached artwork, title info and streamed video</string>
+    <string name="st_cache_used">%1$s used for artwork, title info and streamed video</string>
+    <string name="st_cache_hint">Artwork, title info and streamed video kept so pages open and seeking back is faster</string>
     <string name="st_cache_cleared_all">Cache cleared</string>
     <string name="st_cache_limit">Cache size</string>
-    <string name="st_cache_limit_hint">Space artwork and title info may use. Takes effect the next time the app starts.</string>
+    <string name="st_cache_limit_hint">Space artwork, title info and streamed video may use. Takes effect the next time the app starts.</string>
     <string name="st_preload_artwork">Preload artwork</string>
     <string name="st_preload_artwork_hint">On Wi-Fi, load posters for rows before you scroll to them</string>
     <string name="st_show_hidden">Show hidden titles</string>

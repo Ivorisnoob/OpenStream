@@ -14,6 +14,7 @@
     <string name="action_delete">削除</string>
     <string name="action_remove">削除</string>
     <string name="action_retry">再試行</string>
+    <string name="details_episodes_failed">エピソードを読み込めませんでした。</string>
     <string name="action_try_again">もう一度試す</string>
     <string name="action_search_again">再検索</string>
     <string name="action_open">開く</string>
@@ -72,6 +73,7 @@
     <string name="home_top_charts">トップチャート</string>
     <string name="home_trending_now">今話題</string>
     <string name="home_trending_anime">話題のアニメ</string>
+    <string name="home_recent_anime_episodes">新着アニメエピソード</string>
     <string name="home_popular_movies">人気映画</string>
     <string name="home_popular_series">人気シリーズ</string>
     <string name="home_top_rated">高評価</string>
@@ -346,6 +348,8 @@
     <string name="st_theme_dark">ダーク</string>
     <string name="st_amoled_black">AMOLEDブラック</string>
     <string name="st_amoled_black_hint">ダーク表示中は純黒の背景を使います。</string>
+    <string name="st_ignore_safe_areas">セーフエリアを無視</string>
+    <string name="st_ignore_safe_areas_hint">カメラの横も含めて画面全体を使います。ステータスバーとナビゲーションバーは非表示になり、端からスワイプすると表示されます。</string>
     <string name="st_floating_nav_bar">フローティングナビゲーションバー</string>
     <string name="st_floating_nav_bar_hint">オフにすると画面下端に通常のバーを固定します。</string>
     <string name="st_dynamic_color">ダイナミックカラー</string>
@@ -373,11 +377,11 @@
     <string name="st_clear_crash">クラッシュレポートをクリア</string>
     <string name="st_crash_cleared">クラッシュレポートをクリアしました</string>
     <string name="st_clear_all_cache">キャッシュをクリア</string>
-    <string name="st_cache_used">アートワークと作品情報で%1$s使用中</string>
-    <string name="st_cache_hint">ページをすばやく開くためアートワークと作品情報を保持</string>
+    <string name="st_cache_used">アートワーク、作品情報、ストリーミング動画で %1$s 使用中</string>
+    <string name="st_cache_hint">ページの表示や巻き戻しを速くするため、アートワーク、作品情報、ストリーミング動画を保存します</string>
     <string name="st_cache_cleared_all">キャッシュをクリアしました</string>
     <string name="st_cache_limit">キャッシュサイズ</string>
-    <string name="st_cache_limit_hint">アートワークと作品情報が使える容量。次回アプリ起動時に反映されます。</string>
+    <string name="st_cache_limit_hint">アートワーク、作品情報、ストリーミング動画が使える容量です。次回アプリ起動時に反映されます。</string>
     <string name="st_preload_artwork">アートワークを先読み</string>
     <string name="st_preload_artwork_hint">Wi-Fi接続時、スクロールする前に各列のポスターを読み込みます</string>
     <string name="st_show_hidden">非表示のタイトルを表示</string>

@@ -14,6 +14,7 @@
     <string name="action_delete">Видалити</string>
     <string name="action_remove">Прибрати</string>
     <string name="action_retry">Повторити</string>
+    <string name="details_episodes_failed">Не вдалося завантажити ці серії.</string>
     <string name="action_try_again">Спробувати знову</string>
     <string name="action_search_again">Шукати знову</string>
     <string name="action_open">Відкрити</string>
@@ -72,6 +73,7 @@
     <string name="home_top_charts">Топ чартів</string>
     <string name="home_trending_now">Зараз у тренді</string>
     <string name="home_trending_anime">Аніме у тренді</string>
+    <string name="home_recent_anime_episodes">Нові серії аніме</string>
     <string name="home_popular_movies">Популярні фільми</string>
     <string name="home_popular_series">Популярні серіали</string>
     <string name="home_top_rated">Найкращі за рейтингом</string>
@@ -346,6 +348,8 @@
     <string name="st_theme_dark">Темна</string>
     <string name="st_amoled_black">AMOLED-чорний</string>
     <string name="st_amoled_black_hint">Справжній чорний фон, коли застосунок темний.</string>
+    <string name="st_ignore_safe_areas">Ігнорувати безпечні зони</string>
+    <string name="st_ignore_safe_areas_hint">Використовувати весь екран, зокрема біля камери. Рядок стану й панель навігації приховані; проведіть від краю, щоб їх побачити.</string>
     <string name="st_floating_nav_bar">Плаваюча панель навігації</string>
     <string name="st_floating_nav_bar_hint">Якщо вимкнути, внизу буде звичайна закріплена панель.</string>
     <string name="st_dynamic_color">Динамічні кольори</string>
@@ -373,11 +377,11 @@
     <string name="st_clear_crash">Очистити звіти про збої</string>
     <string name="st_crash_cleared">Звіти про збої очищено</string>
     <string name="st_clear_all_cache">Очистити кеш</string>
-    <string name="st_cache_used">%1$s займають зображення та дані про тайтли</string>
-    <string name="st_cache_hint">Зображення та дані про тайтли зберігаються, щоб сторінки відкривались швидше</string>
+    <string name="st_cache_used">%1$s займають обкладинки, інформація про тайтли та переглянуте відео</string>
+    <string name="st_cache_hint">Обкладинки, інформація про тайтли та переглянуте відео, щоб сторінки відкривались, а перемотування назад працювало швидше</string>
     <string name="st_cache_cleared_all">Кеш очищено</string>
     <string name="st_cache_limit">Розмір кешу</string>
-    <string name="st_cache_limit_hint">Скільки місця можуть займати зображення та дані про тайтли. Діє з наступного запуску застосунку.</string>
+    <string name="st_cache_limit_hint">Місце для обкладинок, інформації про тайтли та переглянутого відео. Набуде чинності під час наступного запуску застосунку.</string>
     <string name="st_preload_artwork">Попереднє завантаження зображень</string>
     <string name="st_preload_artwork_hint">Через Wi-Fi завантажувати постери рядів, перш ніж ви до них догорнете</string>
     <string name="st_show_hidden">Показувати приховані тайтли</string>

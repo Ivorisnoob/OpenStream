@@ -108,6 +108,20 @@ class AnimeRepositoryImpl @Inject constructor(
                     .flatten()
                     .filter { it.originalLanguage == "ja" && it.genreIds.orEmpty().contains(ANIMATION_GENRE) }
             }.ifEmpty { api.discoverTvWith(anime + ("sort_by" to "popularity.desc") + tvKids).results }
+            AnimeCatalog.RECENT_ANIME_EPISODES -> {
+                // Discover's air_date range matches any episode airing in it, so this is the
+                // anime counterpart of "New episodes this week". Anime pages hold a lot of
+                // long-dormant shows with a stray special; vote_count keeps the row to real ones.
+                val today = java.time.LocalDate.now()
+                api.discoverTvWith(
+                    anime + mapOf(
+                        "air_date.gte" to today.minusDays(RECENT_EPISODE_DAYS).toString(),
+                        "air_date.lte" to today.toString(),
+                        "sort_by" to "popularity.desc",
+                        "vote_count.gte" to "10"
+                    ) + tvKids
+                ).results.map { it.copy(mediaType = "tv") }
+            }
             AnimeCatalog.ANIME_MOVIES -> api.discoverMovieWith(
                 anime + mapOf("sort_by" to "popularity.desc", "vote_count.gte" to "100") + movieKids
             ).results.map { it.copy(mediaType = "movie") }
@@ -279,6 +293,7 @@ class AnimeRepositoryImpl @Inject constructor(
         const val ANIMATION_GENRE = 16
         const val CATALOG_TTL_MS = 3 * 60 * 60 * 1000L
         const val SERVICE_ROW_SIZE = 20
+        const val RECENT_EPISODE_DAYS = 7L
         const val DEFAULT_WATCH_REGION = "US"
     }
 }

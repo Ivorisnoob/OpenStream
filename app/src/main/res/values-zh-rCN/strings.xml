@@ -14,6 +14,7 @@
     <string name="action_delete">删除</string>
     <string name="action_remove">移除</string>
     <string name="action_retry">重试</string>
+    <string name="details_episodes_failed">无法加载这些剧集。</string>
     <string name="action_try_again">再试一次</string>
     <string name="action_search_again">重新搜索</string>
     <string name="action_open">打开</string>
@@ -72,6 +73,7 @@
     <string name="home_top_charts">热门榜单</string>
     <string name="home_trending_now">正在热播</string>
     <string name="home_trending_anime">热门动画</string>
+    <string name="home_recent_anime_episodes">最新动画剧集</string>
     <string name="home_popular_movies">热门电影</string>
     <string name="home_popular_series">热门剧集</string>
     <string name="home_top_rated">高分推荐</string>
@@ -346,6 +348,8 @@
     <string name="st_theme_dark">深色</string>
     <string name="st_amoled_black">AMOLED 纯黑</string>
     <string name="st_amoled_black_hint">深色模式下使用纯黑背景。</string>
+    <string name="st_ignore_safe_areas">忽略安全区域</string>
+    <string name="st_ignore_safe_areas_hint">使用整个屏幕，包括摄像头旁边的区域。状态栏和导航栏保持隐藏；从边缘滑入即可查看。</string>
     <string name="st_floating_nav_bar">悬浮导航栏</string>
     <string name="st_floating_nav_bar_hint">关闭后改用固定在底部的标准导航栏。</string>
     <string name="st_dynamic_color">动态配色</string>
@@ -373,11 +377,11 @@
     <string name="st_clear_crash">清除崩溃报告</string>
     <string name="st_crash_cleared">崩溃报告已清除</string>
     <string name="st_clear_all_cache">清除缓存</string>
-    <string name="st_cache_used">封面和影片信息占用 %1$s</string>
-    <string name="st_cache_hint">保留封面和影片信息，让页面打开更快</string>
+    <string name="st_cache_used">图片、作品信息和串流视频已使用 %1$s</string>
+    <string name="st_cache_hint">保存图片、作品信息和串流视频，让页面打开和回退更快</string>
     <string name="st_cache_cleared_all">缓存已清除</string>
     <string name="st_cache_limit">缓存大小</string>
-    <string name="st_cache_limit_hint">封面和影片信息可占用的空间。下次启动应用时生效。</string>
+    <string name="st_cache_limit_hint">图片、作品信息和串流视频可使用的空间。下次启动应用时生效。</string>
     <string name="st_preload_artwork">预加载封面</string>
     <string name="st_preload_artwork_hint">连接 Wi-Fi 时，在你滚动到之前预先加载各行的海报</string>
     <string name="st_show_hidden">显示已隐藏的标题</string>

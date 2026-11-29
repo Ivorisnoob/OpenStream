@@ -14,6 +14,7 @@
     <string name="action_delete">Löschen</string>
     <string name="action_remove">Entfernen</string>
     <string name="action_retry">Wiederholen</string>
+    <string name="details_episodes_failed">Diese Folgen konnten nicht geladen werden.</string>
     <string name="action_try_again">Erneut versuchen</string>
     <string name="action_search_again">Erneut suchen</string>
     <string name="action_open">Öffnen</string>
@@ -72,6 +73,7 @@
     <string name="home_top_charts">Top-Charts</string>
     <string name="home_trending_now">Jetzt im Trend</string>
     <string name="home_trending_anime">Anime im Trend</string>
+    <string name="home_recent_anime_episodes">Neue Anime-Folgen</string>
     <string name="home_popular_movies">Beliebte Filme</string>
     <string name="home_popular_series">Beliebte Serien</string>
     <string name="home_top_rated">Bestbewertet</string>
@@ -346,6 +348,8 @@
     <string name="st_theme_dark">Dunkel</string>
     <string name="st_amoled_black">AMOLED-Schwarz</string>
     <string name="st_amoled_black_hint">Echtes Schwarz für Flächen, solange die App dunkel ist.</string>
+    <string name="st_ignore_safe_areas">Sichere Bereiche ignorieren</string>
+    <string name="st_ignore_safe_areas_hint">Den ganzen Bildschirm nutzen, auch neben der Kamera. Status- und Navigationsleiste bleiben ausgeblendet; zum Anzeigen vom Rand wischen.</string>
     <string name="st_floating_nav_bar">Schwebende Navigationsleiste</string>
     <string name="st_floating_nav_bar_hint">Aus: eine normale Leiste am unteren Rand.</string>
     <string name="st_dynamic_color">Dynamische Farben</string>
@@ -373,11 +377,11 @@
     <string name="st_clear_crash">Absturzberichte löschen</string>
     <string name="st_crash_cleared">Absturzberichte gelöscht</string>
     <string name="st_clear_all_cache">Cache leeren</string>
-    <string name="st_cache_used">%1$s für Artworks und Titelinfos belegt</string>
-    <string name="st_cache_hint">Artworks und Titelinfos werden gespeichert, damit Seiten schneller öffnen</string>
+    <string name="st_cache_used">%1$s für Bilder, Titelinfos und gestreamtes Video belegt</string>
+    <string name="st_cache_hint">Bilder, Titelinfos und gestreamtes Video, damit Seiten schneller öffnen und Zurückspulen schneller geht</string>
     <string name="st_cache_cleared_all">Cache geleert</string>
     <string name="st_cache_limit">Cache-Größe</string>
-    <string name="st_cache_limit_hint">Platz für Artworks und Titelinfos. Gilt ab dem nächsten App-Start.</string>
+    <string name="st_cache_limit_hint">Speicher für Bilder, Titelinfos und gestreamtes Video. Gilt ab dem nächsten App-Start.</string>
     <string name="st_preload_artwork">Artworks vorladen</string>
     <string name="st_preload_artwork_hint">Im WLAN Poster für Reihen laden, bevor du dorthin scrollst</string>
     <string name="st_show_hidden">Ausgeblendete Titel anzeigen</string>

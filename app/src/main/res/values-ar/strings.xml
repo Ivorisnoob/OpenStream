@@ -19,6 +19,7 @@
     <string name="action_delete">حذف</string>
     <string name="action_remove">إزالة</string>
     <string name="action_retry">إعادة المحاولة</string>
+    <string name="details_episodes_failed">تعذّر تحميل هذه الحلقات.</string>
     <string name="action_try_again">حاول مجددًا</string>
     <string name="action_search_again">ابحث مجددًا</string>
     <string name="action_open">فتح</string>
@@ -79,6 +80,7 @@
     <string name="home_top_charts">الأعلى تصنيفًا</string>
     <string name="home_trending_now">الرائج الآن</string>
     <string name="home_trending_anime">أنمي رائج</string>
+    <string name="home_recent_anime_episodes">حلقات أنمي جديدة</string>
     <string name="home_popular_movies">أفلام شائعة</string>
     <string name="home_popular_series">مسلسلات شائعة</string>
     <string name="home_top_rated">الأعلى تقييمًا</string>
@@ -367,6 +369,8 @@
     <string name="st_theme_dark">داكن</string>
     <string name="st_amoled_black">أسود AMOLED</string>
     <string name="st_amoled_black_hint">أسطح سوداء بالكامل عندما يكون التطبيق داكنًا.</string>
+    <string name="st_ignore_safe_areas">تجاهل المناطق الآمنة</string>
+    <string name="st_ignore_safe_areas_hint">استخدم الشاشة كاملة، بما في ذلك بجوار الكاميرا. يبقى شريطا الحالة والتنقل مخفيين؛ اسحب من الحافة لإظهارهما.</string>
     <string name="st_floating_nav_bar">شريط تنقل عائم</string>
     <string name="st_floating_nav_bar_hint">عند إيقافه يُثبَّت شريط عادي أسفل الشاشة.</string>
     <string name="st_dynamic_color">لون ديناميكي</string>
@@ -394,11 +398,11 @@
     <string name="st_clear_crash">مسح تقارير الأعطال</string>
     <string name="st_crash_cleared">تم مسح تقارير الأعطال</string>
     <string name="st_clear_all_cache">مسح ذاكرة التخزين المؤقت</string>
-    <string name="st_cache_used">%1$s مستخدمة للصور ومعلومات العناوين</string>
-    <string name="st_cache_hint">تُحفظ الصور ومعلومات العناوين لتفتح الصفحات أسرع</string>
+    <string name="st_cache_used">‏%1$s مستخدمة للصور ومعلومات العناوين والفيديو المبثوث</string>
+    <string name="st_cache_hint">صور ومعلومات عناوين وفيديو مبثوث محفوظة لتفتح الصفحات ويعمل الرجوع في الفيديو أسرع</string>
     <string name="st_cache_cleared_all">تم مسح ذاكرة التخزين المؤقت</string>
     <string name="st_cache_limit">حجم ذاكرة التخزين المؤقت</string>
-    <string name="st_cache_limit_hint">المساحة التي يمكن أن تستخدمها الصور ومعلومات العناوين. يُطبَّق عند فتح التطبيق في المرة القادمة.</string>
+    <string name="st_cache_limit_hint">المساحة التي يمكن أن تستخدمها الصور ومعلومات العناوين والفيديو المبثوث. يسري ذلك عند تشغيل التطبيق في المرة القادمة.</string>
     <string name="st_preload_artwork">تحميل الصور مسبقًا</string>
     <string name="st_preload_artwork_hint">على شبكة Wi-Fi، تحميل ملصقات الصفوف قبل أن تصل إليها</string>
     <string name="st_show_hidden">إظهار العناوين المخفية</string>

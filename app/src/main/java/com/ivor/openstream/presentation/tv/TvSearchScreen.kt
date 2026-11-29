@@ -1,5 +1,7 @@
 package com.ivor.openstream.presentation.tv
 
+import com.ivor.openstream.data.remote.model.distinctTitles
+import com.ivor.openstream.data.remote.model.listKey
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -302,7 +304,7 @@ private fun BrowsePane(
         if (trending.isNotEmpty()) {
             item(key = "trending") {
                 TvRail(title = stringResource(R.string.home_trending_now), start = 8.dp) {
-                    items(trending, key = { it.id }) { item ->
+                    items(trending.distinctTitles(), key = { it.listKey() }) { item ->
                         TvPosterCard(title = item.name, posterPath = item.posterPath, onClick = { onOpen(item) })
                     }
                 }

@@ -14,6 +14,7 @@
     <string name="action_delete">Elimina</string>
     <string name="action_remove">Rimuovi</string>
     <string name="action_retry">Riprova</string>
+    <string name="details_episodes_failed">Impossibile caricare questi episodi.</string>
     <string name="action_try_again">Prova di nuovo</string>
     <string name="action_search_again">Cerca di nuovo</string>
     <string name="action_open">Apri</string>
@@ -72,6 +73,7 @@
     <string name="home_top_charts">Classifiche principali</string>
     <string name="home_trending_now">Di tendenza ora</string>
     <string name="home_trending_anime">Anime di tendenza</string>
+    <string name="home_recent_anime_episodes">Nuovi episodi anime</string>
     <string name="home_popular_movies">Film popolari</string>
     <string name="home_popular_series">Serie popolari</string>
     <string name="home_top_rated">I più votati</string>
@@ -346,6 +348,8 @@
     <string name="st_theme_dark">Scuro</string>
     <string name="st_amoled_black">Nero AMOLED</string>
     <string name="st_amoled_black_hint">Superfici nere pure quando l\'app è scura.</string>
+    <string name="st_ignore_safe_areas">Ignora aree sicure</string>
+    <string name="st_ignore_safe_areas_hint">Usa tutto lo schermo, anche accanto alla fotocamera. Le barre di stato e di navigazione restano nascoste; scorri da un bordo per vederle.</string>
     <string name="st_floating_nav_bar">Barra di navigazione fluttuante</string>
     <string name="st_floating_nav_bar_hint">Se disattivata, una barra normale resta fissa in basso.</string>
     <string name="st_dynamic_color">Colore dinamico</string>
@@ -373,11 +377,11 @@
     <string name="st_clear_crash">Cancella segnalazioni crash</string>
     <string name="st_crash_cleared">Segnalazioni crash cancellate</string>
     <string name="st_clear_all_cache">Svuota cache</string>
-    <string name="st_cache_used">%1$s usati per artwork e info sui titoli</string>
-    <string name="st_cache_hint">Artwork e info sui titoli salvati per aprire le pagine più in fretta</string>
+    <string name="st_cache_used">%1$s usati da immagini, informazioni sui titoli e video in streaming</string>
+    <string name="st_cache_hint">Immagini, informazioni sui titoli e video in streaming conservati per aprire le pagine e tornare indietro più in fretta</string>
     <string name="st_cache_cleared_all">Cache svuotata</string>
     <string name="st_cache_limit">Dimensione cache</string>
-    <string name="st_cache_limit_hint">Spazio che possono occupare artwork e info sui titoli. Vale dal prossimo avvio dell’app.</string>
+    <string name="st_cache_limit_hint">Spazio che possono usare immagini, informazioni sui titoli e video in streaming. Si applica al prossimo avvio dell\'app.</string>
     <string name="st_preload_artwork">Precarica artwork</string>
     <string name="st_preload_artwork_hint">Su Wi-Fi, carica i poster delle righe prima che ci arrivi</string>
     <string name="st_show_hidden">Mostra titoli nascosti</string>

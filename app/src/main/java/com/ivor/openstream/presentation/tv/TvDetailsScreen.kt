@@ -1,5 +1,7 @@
 package com.ivor.openstream.presentation.tv
 
+import com.ivor.openstream.data.remote.model.distinctTitles
+import com.ivor.openstream.data.remote.model.listKey
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -238,7 +240,7 @@ fun TvDetailsScreen(
                     if (recommendations.isNotEmpty()) {
                         item(key = "more") {
                             TvRail(title = stringResource(R.string.details_more_like_this), start = TvLayout.PageStart) {
-                                items(recommendations, key = { "rec:${it.id}" }) { item ->
+                                items(recommendations.distinctTitles(mediaType), key = { "rec:${it.listKey(mediaType)}" }) { item ->
                                     TvPosterCard(
                                         title = item.name,
                                         posterPath = item.posterPath,

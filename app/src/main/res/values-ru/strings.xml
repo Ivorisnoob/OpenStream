@@ -14,6 +14,7 @@
     <string name="action_delete">Удалить</string>
     <string name="action_remove">Убрать</string>
     <string name="action_retry">Повторить</string>
+    <string name="details_episodes_failed">Не удалось загрузить эти серии.</string>
     <string name="action_try_again">Попробовать снова</string>
     <string name="action_search_again">Искать снова</string>
     <string name="action_open">Открыть</string>
@@ -72,6 +73,7 @@
     <string name="home_top_charts">Топ чартов</string>
     <string name="home_trending_now">Сейчас в тренде</string>
     <string name="home_trending_anime">Аниме в тренде</string>
+    <string name="home_recent_anime_episodes">Новые серии аниме</string>
     <string name="home_popular_movies">Популярные фильмы</string>
     <string name="home_popular_series">Популярные сериалы</string>
     <string name="home_top_rated">Лучшие по рейтингу</string>
@@ -346,6 +348,8 @@
     <string name="st_theme_dark">Тёмная</string>
     <string name="st_amoled_black">AMOLED-чёрный</string>
     <string name="st_amoled_black_hint">Чисто чёрные поверхности, когда приложение в тёмной теме.</string>
+    <string name="st_ignore_safe_areas">Игнорировать безопасные зоны</string>
+    <string name="st_ignore_safe_areas_hint">Использовать весь экран, в том числе рядом с камерой. Строка состояния и панель навигации скрыты; проведите от края, чтобы их увидеть.</string>
     <string name="st_floating_nav_bar">Плавающая панель навигации</string>
     <string name="st_floating_nav_bar_hint">Если выключить, внизу будет обычная закреплённая панель.</string>
     <string name="st_dynamic_color">Динамические цвета</string>
@@ -373,11 +377,11 @@
     <string name="st_clear_crash">Очистить отчёты о сбоях</string>
     <string name="st_crash_cleared">Отчёты о сбоях очищены</string>
     <string name="st_clear_all_cache">Очистить кэш</string>
-    <string name="st_cache_used">%1$s занято изображениями и данными о тайтлах</string>
-    <string name="st_cache_hint">Изображения и данные о тайтлах хранятся, чтобы страницы открывались быстрее</string>
+    <string name="st_cache_used">%1$s занято обложками, информацией о тайтлах и просмотренным видео</string>
+    <string name="st_cache_hint">Обложки, информация о тайтлах и просмотренное видео, чтобы страницы открывались, а перемотка назад работала быстрее</string>
     <string name="st_cache_cleared_all">Кэш очищен</string>
     <string name="st_cache_limit">Размер кэша</string>
-    <string name="st_cache_limit_hint">Сколько места могут занимать изображения и данные о тайтлах. Применится при следующем запуске приложения.</string>
+    <string name="st_cache_limit_hint">Место для обложек, информации о тайтлах и просмотренного видео. Вступит в силу при следующем запуске приложения.</string>
     <string name="st_preload_artwork">Предзагрузка изображений</string>
     <string name="st_preload_artwork_hint">По Wi-Fi загружать постеры рядов до того, как вы до них долистаете</string>
     <string name="st_show_hidden">Показывать скрытые тайтлы</string>

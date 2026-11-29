@@ -1,5 +1,7 @@
 package com.ivor.openstream.presentation.home
 
+import com.ivor.openstream.data.remote.model.distinctTitles
+import com.ivor.openstream.data.remote.model.listKey
 import com.ivor.openstream.data.settings.HomeRows
 import com.ivor.openstream.ui.theme.onScrim
 import com.ivor.openstream.presentation.components.SkeletonBox
@@ -397,7 +399,7 @@ private fun RankedRail(items: List<AnimeDto>, onOpen: (AnimeDto) -> Unit, onHide
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        itemsIndexed(items, key = { _, anime -> anime.id }) { index, anime ->
+        itemsIndexed(items.distinctTitles(), key = { _, anime -> anime.listKey() }) { index, anime ->
             var menuOpen by remember { mutableStateOf(false) }
             Box(modifier = Modifier.size(width = posterWidth + 48.dp, height = posterWidth / 0.68f + 14.dp)) {
                 Text(
@@ -480,7 +482,7 @@ private fun PosterRail(items: List<AnimeDto>, onOpen: (AnimeDto) -> Unit, onHide
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        itemsIndexed(items, key = { _, anime -> anime.id }) { _, anime ->
+        itemsIndexed(items.distinctTitles(), key = { _, anime -> anime.listKey() }) { _, anime ->
             var menuOpen by remember { mutableStateOf(false) }
             // Clipped to the artwork's shape so the press ripple follows the card; the title is
             // inset from the rounded bottom corners so they never cut into it.

@@ -19,6 +19,7 @@
     <string name="action_delete">हटाएं</string>
     <string name="action_remove">निकालें</string>
     <string name="action_retry">पुनः प्रयास करें</string>
+    <string name="details_episodes_failed">ये एपिसोड लोड नहीं हो सके।</string>
     <string name="action_try_again">फिर से प्रयास करें</string>
     <string name="action_search_again">फिर से खोजें</string>
     <string name="action_open">खोलें</string>
@@ -79,6 +80,7 @@
     <string name="home_top_charts">टॉप चार्ट</string>
     <string name="home_trending_now">अभी ट्रेंडिंग</string>
     <string name="home_trending_anime">ट्रेंडिंग ऐनिमे</string>
+    <string name="home_recent_anime_episodes">नए ऐनिमे एपिसोड</string>
     <string name="home_popular_movies">लोकप्रिय फ़िल्में</string>
     <string name="home_popular_series">लोकप्रिय सीरीज़</string>
     <string name="home_top_rated">टॉप रेटेड</string>
@@ -367,6 +369,8 @@
     <string name="st_theme_dark">गहरा</string>
     <string name="st_amoled_black">AMOLED काला</string>
     <string name="st_amoled_black_hint">ऐप के गहरे रहने पर पूरी तरह काली सतहें।</string>
+    <string name="st_ignore_safe_areas">सुरक्षित क्षेत्रों को अनदेखा करें</string>
+    <string name="st_ignore_safe_areas_hint">पूरी स्क्रीन इस्तेमाल करें, कैमरे के पास भी। स्टेटस और नेविगेशन बार छिपे रहते हैं; उन्हें देखने के लिए किनारे से स्वाइप करें।</string>
     <string name="st_floating_nav_bar">फ़्लोटिंग नेविगेशन बार</string>
     <string name="st_floating_nav_bar_hint">बंद होने पर नीचे किनारे पर सामान्य बार दिखता है।</string>
     <string name="st_dynamic_color">डायनामिक रंग</string>
@@ -394,11 +398,11 @@
     <string name="st_clear_crash">क्रैश रिपोर्ट साफ़ करें</string>
     <string name="st_crash_cleared">क्रैश रिपोर्ट साफ़ हो गईं</string>
     <string name="st_clear_all_cache">कैश साफ़ करें</string>
-    <string name="st_cache_used">आर्टवर्क और टाइटल जानकारी के लिए %1$s इस्तेमाल हुआ</string>
-    <string name="st_cache_hint">पेज जल्दी खुलें, इसलिए आर्टवर्क और टाइटल जानकारी रखी जाती है</string>
+    <string name="st_cache_used">आर्टवर्क, टाइटल जानकारी और स्ट्रीम किए गए वीडियो के लिए %1$s इस्तेमाल</string>
+    <string name="st_cache_hint">पेज जल्दी खुलें और पीछे जाना तेज़ हो, इसलिए आर्टवर्क, टाइटल जानकारी और स्ट्रीम किया गया वीडियो रखा जाता है</string>
     <string name="st_cache_cleared_all">कैश साफ़ हो गया</string>
     <string name="st_cache_limit">कैश का आकार</string>
-    <string name="st_cache_limit_hint">आर्टवर्क और टाइटल जानकारी कितनी जगह ले सकती है। ऐप अगली बार खुलने पर लागू होगा।</string>
+    <string name="st_cache_limit_hint">आर्टवर्क, टाइटल जानकारी और स्ट्रीम किया गया वीडियो कितनी जगह ले सकते हैं। ऐप अगली बार खुलने पर लागू होगा।</string>
     <string name="st_preload_artwork">आर्टवर्क पहले से लोड करें</string>
     <string name="st_preload_artwork_hint">Wi-Fi पर, स्क्रॉल करने से पहले ही पंक्तियों के पोस्टर लोड करें</string>
     <string name="st_show_hidden">छिपे टाइटल दिखाएं</string>
