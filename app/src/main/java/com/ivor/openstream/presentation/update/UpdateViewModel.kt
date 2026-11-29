@@ -17,12 +17,14 @@ import com.ivor.openstream.data.remote.GithubAssetDto
 import com.ivor.openstream.data.remote.GithubReleaseDto
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -73,21 +75,31 @@ class UpdateViewModel @Inject constructor(
     }
 
     fun download(release: GithubReleaseDto, asset: GithubAssetDto) {
-        val target = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), asset.name)
-        target.delete() // A stale copy would make DownloadManager pick a different name.
-
-        // App-specific storage: readable by the installer through FileProvider with no permissions.
-        val request = DownloadManager.Request(Uri.parse(asset.downloadUrl))
-            .setTitle(context.getString(R.string.up_version_format, release.tagName))
-            .setDescription(context.getString(R.string.dl_downloading_update))
-            .setMimeType(APK_MIME)
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, asset.name)
-        downloadId = downloads.enqueue(request)
-        _uiState.value = UpdateUiState.Downloading(release, 0L, asset.size)
-
+        // The release list is GitHub's answer, but the APK it points at is what gets installed:
+        // only an https link on GitHub itself is followed, and the asset name is used as a plain
+        // file name (no folders), so a strange answer cannot write outside the downloads folder.
+        val fileName = File(asset.name).name.takeIf { it.endsWith(".apk", ignoreCase = true) }
+        if (fileName == null || !asset.downloadUrl.isGithubDownload()) {
+            _uiState.value = UpdateUiState.Failed(context.getString(R.string.dl_not_finished), release)
+            return
+        }
         downloadJob?.cancel()
-        downloadJob = viewModelScope.launch { trackDownload(release, target) }
+        downloadJob = viewModelScope.launch {
+            val target = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), fileName)
+            // A stale copy would make DownloadManager pick a different name.
+            withContext(Dispatchers.IO) { target.delete() }
+
+            // App-specific storage: readable by the installer through FileProvider with no permissions.
+            val request = DownloadManager.Request(Uri.parse(asset.downloadUrl))
+                .setTitle(context.getString(R.string.up_version_format, release.tagName))
+                .setDescription(context.getString(R.string.dl_downloading_update))
+                .setMimeType(APK_MIME)
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName)
+            downloadId = withContext(Dispatchers.IO) { downloads.enqueue(request) }
+            _uiState.value = UpdateUiState.Downloading(release, 0L, asset.size)
+            trackDownload(release, target)
+        }
     }
 
     fun cancelDownload() {
@@ -116,14 +128,16 @@ class UpdateViewModel @Inject constructor(
 
     private suspend fun trackDownload(release: GithubReleaseDto, target: File) {
         while (true) {
-            val query = DownloadManager.Query().setFilterById(downloadId)
-            val snapshot = downloads.query(query)?.use { cursor ->
-                if (!cursor.moveToFirst()) return@use null
-                Triple(
-                    cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)),
-                    cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)),
-                    cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-                )
+            val snapshot = withContext(Dispatchers.IO) {
+                val query = DownloadManager.Query().setFilterById(downloadId)
+                downloads.query(query)?.use { cursor ->
+                    if (!cursor.moveToFirst()) return@use null
+                    Triple(
+                        cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)),
+                        cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)),
+                        cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    )
+                }
             }
             when (snapshot?.first) {
                 null, DownloadManager.STATUS_FAILED -> {
@@ -173,4 +187,11 @@ class UpdateViewModel @Inject constructor(
         const val PROGRESS_POLL_MS = 400L
         val SPLIT_ABIS = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
     }
+}
+
+/** An https link on GitHub, where release assets are served from. */
+private fun String.isGithubDownload(): Boolean {
+    val uri = runCatching { java.net.URI(this) }.getOrNull() ?: return false
+    val host = uri.host?.lowercase() ?: return false
+    return uri.scheme.equals("https", ignoreCase = true) && (host == "github.com" || host.endsWith(".github.com"))
 }

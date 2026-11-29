@@ -99,6 +99,14 @@ class CloudflareClearance @Inject constructor(
 
             webView.settings.javaScriptEnabled = true
             webView.settings.domStorageEnabled = true
+            // The challenge only needs its own scripts. Before Android 11 a WebView may read
+            // local files by default; a hijacked page must not reach app storage, open windows
+            // or mix in plain-http content.
+            webView.settings.allowFileAccess = false
+            webView.settings.allowContentAccess = false
+            webView.settings.setSupportMultipleWindows(false)
+            webView.settings.javaScriptCanOpenWindowsAutomatically = false
+            webView.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             CookieManager.getInstance().setAcceptCookie(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
             webView.webViewClient = object : WebViewClient() {

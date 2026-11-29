@@ -38,7 +38,15 @@ class AppDns @Inject constructor(
         cache[key]?.takeIf { it.expiresAtMs > now }?.let { return it.addresses }
 
         return try {
-            resolver.lookup(hostname).also { cache[key] = CachedAnswer(it, now + CACHE_TTL_MS) }
+            resolver.lookup(hostname).also {
+                // Streaming sources touch a long tail of CDN hosts; drop expired answers before
+                // the map can grow for the life of the process.
+                if (cache.size >= MAX_CACHE_ENTRIES) {
+                    cache.entries.removeIf { entry -> entry.value.expiresAtMs <= now }
+                    if (cache.size >= MAX_CACHE_ENTRIES) cache.clear()
+                }
+                cache[key] = CachedAnswer(it, now + CACHE_TTL_MS)
+            }
         } catch (e: IOException) {
             Dns.SYSTEM.lookup(hostname)
         }
@@ -62,5 +70,6 @@ class AppDns @Inject constructor(
 
     private companion object {
         const val CACHE_TTL_MS = 5 * 60_000L
+        const val MAX_CACHE_ENTRIES = 256
     }
 }
