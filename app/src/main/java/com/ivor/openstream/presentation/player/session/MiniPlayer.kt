@@ -228,7 +228,9 @@ fun MiniPlayer(
                         tracker.addPosition(change.uptimeMillis, change.position)
                         total += delta
                         if (axis == null) {
-                            axis = if (abs(total.x) >= abs(total.y)) DragAxis.Horizontal else DragAxis.Vertical
+                            // Sideways dismisses and stops playback, so it needs a clearly sideways
+                            // hand; anything near diagonal is the far more common pull up to open.
+                            axis = if (abs(total.x) > abs(total.y) * 1.5f) DragAxis.Horizontal else DragAxis.Vertical
                         }
                         dragPosition = when (axis) {
                             DragAxis.Horizontal -> Offset(start.x + total.x, start.y)

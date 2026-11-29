@@ -59,6 +59,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
 import com.ivor.openstream.presentation.components.ExpressiveMotion
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -97,9 +101,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -1314,7 +1316,9 @@ fun ExoPlayerView(
             }
             .pointerInput(exoPlayer, showSettingsDialog) {
                 if (showSettingsDialog) return@pointerInput
-                detectVerticalDragGestures(
+                // Claimed only once the swipe is clearly vertical; see detectAxisDragGestures.
+                detectAxisDragGestures(
+                    axis = DragAxis.VERTICAL,
                     onDragStart = { offset ->
                         returnJob?.cancel()
                         returningSwipe = false
@@ -1369,7 +1373,7 @@ fun ExoPlayerView(
                         showBrightnessOverlay = false
                         showVolumeOverlay = false
                     },
-                    onVerticalDrag = { change, dragAmount ->
+                    onDrag = { change, dragAmount ->
                         change.consume()
                         val delta = -dragAmount / size.height // Swipe up to increase
                         when (verticalMode) {
@@ -1403,7 +1407,8 @@ fun ExoPlayerView(
             }
             .pointerInput(exoPlayer, showSettingsDialog) {
                 if (showSettingsDialog) return@pointerInput
-                detectHorizontalDragGestures(
+                detectAxisDragGestures(
+                    axis = DragAxis.HORIZONTAL,
                     onDragStart = {
                         if (isLocked) {
                             revealUnlockButton()
@@ -1433,7 +1438,7 @@ fun ExoPlayerView(
                         }
                     },
                     onDragCancel = { isScrubbing = false },
-                    onHorizontalDrag = { change, dragAmount ->
+                    onDrag = { change, dragAmount ->
                         change.consume()
                         if (isSpeedBoosted) {
                             // One step per BOOST_SPEED_STEP_TRAVEL of travel, banked and spent a
@@ -1932,11 +1937,7 @@ fun ExoPlayerView(
                 )
                 .padding(horizontal = if (isFullscreen) 72.dp else 28.dp)
         ) {
-            Surface(
-                shape = ExpressiveShapes.extraLarge,
-                color = Color.Black.copy(alpha = 0.62f),
-                contentColor = Color.White
-            ) {
+            FeedbackPill(shape = ExpressiveShapes.extraLarge, color = Color.Black.copy(alpha = 0.62f)) {
                 Column(
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -1968,11 +1969,7 @@ fun ExoPlayerView(
                 .align(Alignment.TopCenter)
                 .padding(top = 24.dp)
         ) {
-            Surface(
-                shape = ExpressiveShapes.extraLarge,
-                color = Color.Black.copy(alpha = 0.62f),
-                contentColor = Color.White
-            ) {
+            FeedbackPill(shape = ExpressiveShapes.extraLarge, color = Color.Black.copy(alpha = 0.62f)) {
                 Row(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -2067,7 +2064,7 @@ fun ExoPlayerView(
             exit = scaleOut() + fadeOut(),
             modifier = Modifier.align(Alignment.Center)
         ) {
-            Surface(shape = CircleShape, color = Color.Black.copy(alpha = 0.55f), contentColor = Color.White) {
+            FeedbackPill(shape = CircleShape, color = Color.Black.copy(alpha = 0.55f)) {
                 Icon(
                     if (isPlaying) Icons.Default.PlayArrow else Icons.Default.Pause,
                     contentDescription = null,
@@ -2161,11 +2158,7 @@ fun ExoPlayerView(
             modifier = Modifier.align(Alignment.Center)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Surface(
-                    shape = ExpressiveShapes.large,
-                    color = Color.Black.copy(alpha = 0.72f),
-                    contentColor = Color.White
-                ) {
+                FeedbackPill(shape = ExpressiveShapes.large, color = Color.Black.copy(alpha = 0.72f)) {
                     Row(
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -2543,13 +2536,24 @@ private fun tapZone(x: Float, width: Int): Int = when {
 /** A full-width horizontal swipe scrubs at most this far. */
 private const val SCRUB_FULL_WIDTH_MS = 180_000L
 
+/**
+ * The container for feedback drawn over the video (seek amount, play/pause, the boosted rate,
+ * the scrub target, "Connecting"). Not a [Surface]: a Material surface takes every touch that
+ * lands on it so nothing behind it can be pressed, and these sit above the controls. The seek
+ * pill covers the rewind and forward buttons on a phone-width player, so with a surface the
+ * second tap on rewind landed on the pill, fell through to the video's tap handler and hid the
+ * controls instead of seeking again. This box only draws.
+ */
+@Composable
+private fun FeedbackPill(shape: Shape, color: Color, content: @Composable () -> Unit) {
+    Box(modifier = Modifier.clip(shape).background(color), propagateMinConstraints = true) {
+        CompositionLocalProvider(LocalContentColor provides Color.White, content = content)
+    }
+}
+
 @Composable
 private fun ScrubPreview(targetMs: Long, deltaMs: Long, durationMs: Long) {
-    Surface(
-        shape = ExpressiveShapes.extraLarge,
-        color = Color.Black.copy(alpha = 0.7f),
-        contentColor = Color.White
-    ) {
+    FeedbackPill(shape = ExpressiveShapes.extraLarge, color = Color.Black.copy(alpha = 0.7f)) {
         Column(
             modifier = Modifier
                 .padding(horizontal = 24.dp, vertical = 16.dp)
