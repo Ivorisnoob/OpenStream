@@ -70,6 +70,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LoadingIndicator
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -87,7 +93,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class MiniPlayerViewModel @Inject constructor(
-    val session: PlaybackSession
+    val session: PlaybackSession,
+    val handoff: PlaybackHandoff
 ) : ViewModel()
 
 /**
@@ -107,7 +114,11 @@ fun MiniPlayer(
     val castStatus by session.castStatus.collectAsState()
     val nativeHdr by session.nativeHdr.collectAsState()
     val generation by session.playerGeneration.collectAsState()
-    val item = nowPlaying ?: return
+    val pending by viewModel.handoff.pending.collectAsState()
+    val item = nowPlaying ?: run {
+        pending?.let { PendingSearchCard(it, onOpen = { onExpand(it.item) }, onClose = viewModel.handoff::cancel, modifier = modifier) }
+        return
+    }
 
     var progress by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(item.mediaUri) {
@@ -378,3 +389,75 @@ fun MiniPlayer(
 }
 
 private enum class DragAxis { Horizontal, Vertical }
+
+/**
+ * The mini player while a search that outlived the player screen is still looking for a source
+ * (PlaybackHandoff), or after it found none. Tapping opens the player for the episode, which
+ * searches again; closing ends the search.
+ */
+@kotlin.OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PendingSearchCard(
+    pending: PendingPlayback,
+    onOpen: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val item = pending.item
+    Surface(
+        onClick = onOpen,
+        shape = ExpressiveShapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        tonalElevation = 6.dp,
+        shadowElevation = 10.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(width = 112.dp, height = 63.dp)
+                    .clip(ExpressiveShapes.medium)
+                    .background(Color.Black),
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = (item.stillPath ?: item.backdropPath ?: item.posterPath)?.let { "https://image.tmdb.org/t/p/w300$it" },
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.6f,
+                    modifier = Modifier.fillMaxSize()
+                )
+                if (!pending.failed) LoadingIndicator(modifier = Modifier.size(32.dp), color = Color.White)
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 14.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+            ) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = when {
+                        pending.failed -> stringResource(R.string.player_source_not_found)
+                        pending.total > 0 -> stringResource(R.string.player_finding_source_progress, pending.checked, pending.total)
+                        else -> stringResource(R.string.player_finding_source)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (pending.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(onClick = onClose) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.player_cancel_search))
+            }
+        }
+    }
+}
+

@@ -1,5 +1,12 @@
 package com.ivor.openstream.presentation.player
 
+import com.ivor.openstream.data.streaming.StreamProbe
+import com.ivor.openstream.presentation.player.session.PlaybackHandoff
+import com.ivor.openstream.data.streaming.ProbeVerdict
+import com.ivor.openstream.data.streaming.DeadStreamLinks
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.sync.withPermit
 import com.ivor.openstream.data.local.entity.LOCAL_MEDIA_TYPE
 import com.ivor.openstream.data.local.entity.LocalMediaEntity
 import com.ivor.openstream.data.repository.LocalMediaRepository
@@ -86,6 +93,8 @@ import androidx.mediarouter.media.MediaRouteSelector
 import javax.inject.Inject
 
 private const val MAX_AUTOMATIC_FAILOVERS = 3
+/** How many of the next episode's links are checked ahead of time; each costs a request or three. */
+private const val WARM_PROBED_SERVERS = 3
 private const val STREAM_REFRESH_AGE_MS = 6 * 60 * 60 * 1_000L
 /** Episode stills preloaded behind the player, so the Up Next card and panel have them ready. */
 private const val UP_NEXT_PRELOAD_EPISODES = 3
@@ -138,7 +147,10 @@ class PlayerViewModel @Inject constructor(
     private val artworkPrefetcher: ArtworkPrefetcher,
     @ApplicationContext private val context: Context,
     private val streamDataGuard: StreamDataGuard,
-    private val localMediaRepository: LocalMediaRepository
+    private val localMediaRepository: LocalMediaRepository,
+    private val streamProbe: StreamProbe,
+    private val deadLinks: DeadStreamLinks,
+    private val handoff: PlaybackHandoff
 ) : ViewModel() {
     /** A sideloaded subtitle's text, downloaded and unwrapped by the data layer. */
     suspend fun loadSubtitleText(url: String, headers: Map<String, String>, language: String?): String =
@@ -220,7 +232,8 @@ class PlayerViewModel @Inject constructor(
         return launched
     }
 
-    fun applyRequestHeaders(headers: Map<String, String>) = playbackSession.setRequestHeaders(headers)
+    fun applyRequestHeaders(headers: Map<String, String>, streamUrl: String) =
+        playbackSession.setRequestHeaders(headers, streamUrl)
 
     val sleepTimer: StateFlow<SleepTimer?> = playbackSession.sleepTimer
 
@@ -430,6 +443,8 @@ class PlayerViewModel @Inject constructor(
     private var resolutionJob: Job? = null
     private val failedServerIds = linkedSetOf<String>()
     private var automaticFailovers = 0
+    /** The server [checkFirstPick] last checked, so one pick is probed once. */
+    private var probedFirstPickId: String? = null
     private var backupSourcesSearched = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -460,6 +475,7 @@ class PlayerViewModel @Inject constructor(
     fun loadLocalMedia(id: Long) {
         loadJob?.cancel()
         resolutionJob?.cancel()
+        handoff.cancel()
         stopOtherTitle(LOCAL_MEDIA_TYPE, id.toInt(), season = 1, episode = 1)
         _mediaType.value = LOCAL_MEDIA_TYPE
         currentSeason = 1
@@ -526,6 +542,7 @@ class PlayerViewModel @Inject constructor(
 
     // Declared after every state flow it reads, so they are initialised when this runs.
     init {
+        handoff.screenOpened()
         viewModelScope.launch {
             combine(_mediaDetails, _currentEpisode, _nextEpisode, _activeServer, _mediaUri) { details, episode, next, server, media ->
                 if (details == null || media == null) return@combine null
@@ -587,10 +604,14 @@ class PlayerViewModel @Inject constructor(
         _serversState.value = ServersState.Idle
         _activeServer.value = null
         failedServerIds.clear()
+        probedFirstPickId = null
         automaticFailovers = 0
         backupSourcesSearched = false
         switchedFrom = null
 
+        // This screen owns the search again; a stream the handoff already started is continued
+        // below like any other in the mini player.
+        handoff.cancel()
         val continuing = playbackSession.nowPlaying.value
             ?.takeIf { it.matches(mediaType, tmdbId, seasonNumber, currentEpisodeNumber) }
         if (continuing == null) stopOtherTitle(mediaType, tmdbId, seasonNumber, currentEpisodeNumber)
@@ -752,16 +773,58 @@ class PlayerViewModel @Inject constructor(
                     duration - active.currentPosition in 0L..300_000L
                 ) {
                     // Use the same bounded, provider-aware cache as foreground resolution.
+                    var found = emptyList<VideoServer>()
                     streamingRepository.resolveServers(
                         identity.copy(season = next.season, episode = next.episode),
                         includeFallbacks = false,
                         preferLastWorking = true
                     ).catch { error -> android.util.Log.w("PlayerViewModel", "Next episode lookup failed", error) }
-                        .collect { }
+                        .collect { progress -> found = progress.servers }
+                    // A search proves a source produced a link, not that the link serves video.
+                    // Check the ones the next episode would open on, now, while there is time,
+                    // so the open after this one skips a dead link instead of failing on it.
+                    checkLinks(found.take(WARM_PROBED_SERVERS))
                     return
                 }
             }
             delay(2_000)
+        }
+    }
+
+    /** Probes [servers], two at a time, and remembers the ones that answered dead. */
+    private suspend fun checkLinks(servers: List<VideoServer>) = coroutineScope {
+        val gate = kotlinx.coroutines.sync.Semaphore(2)
+        servers.filterNot { deadLinks.isDead(it.url) }.map { server ->
+            launch {
+                gate.withPermit {
+                    if (streamProbe.verdict(server) == ProbeVerdict.DEAD) deadLinks.markDead(server.url)
+                }
+            }
+        }.joinAll()
+    }
+
+    /**
+     * The first automatic pick for this load, checked while the player opens it. A link that
+     * answers dead is skipped quietly, before ExoPlayer spends its own timeouts and retries on it
+     * and the viewer sees "could not play, trying the next one". A slow answer changes nothing,
+     * and nothing happens once playback has started or for a source the viewer picked.
+     */
+    private fun checkFirstPick(server: VideoServer) {
+        if (server.id == probedFirstPickId) return
+        probedFirstPickId = server.id
+        // Server ids repeat between episodes; the answer only counts for the load that asked.
+        val askedFor = currentIdentity
+        viewModelScope.launch {
+            if (streamProbe.verdict(server) != ProbeVerdict.DEAD) return@launch
+            deadLinks.markDead(server.url)
+            if (currentIdentity !== askedFor || playbackStarted || userChosenServerId != null ||
+                _activeServer.value?.id != server.id
+            ) return@launch
+            failedServerIds += server.id
+            val next = availableServers().firstOrNull { it.id !in failedServerIds }
+            _activeServer.value = next
+            setActiveId(next?.id)
+            next?.let(::checkFirstPick)
         }
     }
 
@@ -806,6 +869,7 @@ class PlayerViewModel @Inject constructor(
         if (playbackSession.isRecoveringFromNetworkDrop) return
         val failed = _activeServer.value ?: return
         failedServerIds += failed.id
+        deadLinks.markDead(failed.url)
         // Its links may have expired: the next open of this episode searches the sources again.
         currentIdentity?.let(streamingRepository::forgetResolvedServers)
         // A source the user picked by hand (often a dub) failed: go back to what was playing rather
@@ -877,11 +941,16 @@ class PlayerViewModel @Inject constructor(
                 val candidates = adoptedServer?.let { adopted ->
                     listOf(adopted) + progress.servers.filterNot { it.id == adopted.id }
                 } ?: progress.servers
+                // Links that answered dead lately go last: still there if nothing else plays.
                 val healthyServers = candidates.filterNot { it.id in failedServerIds }
+                    .sortedBy { it.id != adoptedServer?.id && deadLinks.isDead(it.url) }
                 val active = healthyServers.firstOrNull { it.id == targetServerId }
                     ?: _activeServer.value?.takeIf { current -> healthyServers.any { it.id == current.id } }
                     ?: healthyServers.firstOrNull()
                 _activeServer.value = active
+                if (active != null && !playbackStarted && targetServerId == null && active.id != adoptedServer?.id) {
+                    checkFirstPick(active)
+                }
 
                 _serversState.value = when {
                     progress.isComplete && healthyServers.isEmpty() ->
@@ -899,6 +968,49 @@ class PlayerViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * The screen is going away. If this episode has not started playing, its search would die
+     * with this view model and nothing would ever play; PlaybackHandoff carries it on instead,
+     * from what was found so far, and the mini player shows it as "Finding a source".
+     */
+    override fun onCleared() {
+        super.onCleared()
+        // Another player screen is up (Next episode opens before this one closes): it owns playback.
+        if (!handoff.screenClosed()) return
+        val identity = currentIdentity ?: return
+        val details = _mediaDetails.value ?: return
+        if (playbackStarted || _mediaType.value == LOCAL_MEDIA_TYPE) return
+        val searching = _serversState.value is ServersState.Resolving || _serversState.value is ServersState.Ready
+        if (!searching) return
+        val playing = playbackSession.nowPlaying.value
+            ?.takeIf { it.matches(_mediaType.value, identity.tmdbId, currentSeason, currentEpisodeNumber) }
+        // A download plays from the phone and never needed a search.
+        if (playing?.downloadId != null) return
+        val item = playing ?: NowPlaying(
+            mediaType = _mediaType.value,
+            tmdbId = details.id,
+            season = currentSeason,
+            episode = currentEpisodeNumber,
+            downloadId = null,
+            mediaUri = "",
+            title = details.name,
+            episodeTitle = _currentEpisode.value?.name.takeUnless { _mediaType.value == "movie" },
+            posterPath = details.posterPath,
+            backdropPath = details.backdropPath,
+            stillPath = _currentEpisode.value?.stillPath,
+            next = _nextEpisode.value,
+            server = null,
+            startPositionMs = _startPositionMs.value ?: 0L
+        )
+        handoff.takeOver(
+            item = item,
+            identity = identity,
+            known = availableServers().filterNot { it.id in failedServerIds },
+            failed = failedServerIds.toSet(),
+            loading = playing?.server
+        )
     }
 
     private fun availableServers(): List<VideoServer> = when (val state = _serversState.value) {

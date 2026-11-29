@@ -186,7 +186,7 @@ fun ExoPlayerView(
     /** The app-wide player from `PlaybackSession`; this view attaches to it but never releases it. */
     exoPlayer: ExoPlayer,
     /** Applies the stream's headers to the shared player's requests before a new item loads. */
-    applyRequestHeaders: (Map<String, String>) -> Unit,
+    applyRequestHeaders: (headers: Map<String, String>, streamUrl: String) -> Unit,
     isFullscreen: Boolean,
     onFullscreenToggle: () -> Unit,
     onBackClick: () -> Unit,
@@ -993,7 +993,7 @@ fun ExoPlayerView(
 
         // CASE 1: Video URL changed (Episode switch) -> Full Reset
         if (currentUri != newUri || appliedHeaders != requestHeaders) {
-            applyRequestHeaders(requestHeaders)
+            applyRequestHeaders(requestHeaders, videoUrl)
             appliedHeaders = requestHeaders
             val mediaItemBuilder = buildMediaItem()
             val configs = buildSubtitleConfigs(remoteSubtitles)

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.ivor.openstream.R
 import android.net.Uri
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import android.os.Bundle
 import android.util.Log
 import androidx.annotation.OptIn
@@ -34,6 +35,7 @@ import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.ivor.openstream.data.streaming.StreamCache
+import com.ivor.openstream.data.streaming.isRemoteMediaUrl
 import com.ivor.openstream.data.playback.requiresHdrOutput
 import com.ivor.openstream.data.playback.selectedVideoRanges
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
@@ -195,13 +197,20 @@ class PlaybackSession @Inject constructor(
 
     /** Headers the current stream needs (Referer, Origin...). Applied to every request it makes. */
     @Volatile
-    private var requestHeaders: Map<String, String> = emptyMap()
+    private var requestHeaders: StreamRequestHeaders = StreamRequestHeaders.NONE
 
     private val _nowPlaying = MutableStateFlow<NowPlaying?>(null)
     val nowPlaying: StateFlow<NowPlaying?> = _nowPlaying.asStateFlow()
 
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
+
+    /**
+     * The key of an item whose stream failed on the phone's player for good: not a dropped
+     * connection being ridden out. PlaybackHandoff fails over on it while no player screen is up.
+     */
+    private val _playbackFailures = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val playbackFailures: kotlinx.coroutines.flow.SharedFlow<String> = _playbackFailures
 
     private val _sleepTimer = MutableStateFlow<SleepTimer?>(null)
     val sleepTimer: StateFlow<SleepTimer?> = _sleepTimer.asStateFlow()
@@ -663,8 +672,51 @@ class PlaybackSession @Inject constructor(
 
     // endregion
 
-    fun setRequestHeaders(headers: Map<String, String>) {
-        requestHeaders = headers
+    /**
+     * The headers the source asked for, for the stream at [streamUrl]. Presentation headers
+     * (Referer, Origin, User-Agent and the like) go with every request the stream makes, because
+     * a playlist and its segments routinely live on different CDN hosts that check them. Cookie
+     * and Authorization go only to the stream's own site, as a browser would send them: they are
+     * the source's credentials, and a playlist can name any host. Without [streamUrl] the site is
+     * unknown and everything is sent, as before.
+     */
+    fun setRequestHeaders(headers: Map<String, String>, streamUrl: String? = null) {
+        requestHeaders = StreamRequestHeaders.of(headers, streamUrl)
+    }
+
+    /**
+     * Starts [server] for [item] with no player screen up: a search that outlived the screen
+     * (PlaybackHandoff) found it. Loads the shared player the way the screen would (the source's
+     * headers, its MIME hint, the resume point, the notification's metadata), so the mini
+     * player, the notification and progress saving all carry on as for a normal open.
+     * False when the link is not one a source may hand to the player.
+     */
+    fun playFromSearch(item: NowPlaying, server: VideoServer): Boolean {
+        if (!server.url.isRemoteMediaUrl()) return false
+        val playing = item.copy(mediaUri = server.url, server = server)
+        if (castConnected) {
+            update(playing)
+            return true
+        }
+        setRequestHeaders(server.headers, server.url)
+        val artwork = (item.stillPath ?: item.backdropPath ?: item.posterPath)?.let { "https://image.tmdb.org/t/p/w780$it" }
+        val mediaItem = MediaItem.Builder()
+            .setUri(server.url)
+            .setMimeType(server.mimeType)
+            .setMediaMetadata(
+                androidx.media3.common.MediaMetadata.Builder()
+                    .setTitle(item.title)
+                    .setSubtitle(item.subtitle.takeIf { it.isNotEmpty() })
+                    .setArtworkUri(artwork?.let(Uri::parse))
+                    .build()
+            )
+            .build()
+        val local = player
+        local.setMediaItem(mediaItem, item.startPositionMs.coerceAtLeast(0L))
+        local.prepare()
+        local.play()
+        update(playing)
+        return true
     }
 
     /** Called by the player screen whenever the playing item or its metadata changes. */
@@ -737,7 +789,7 @@ class PlaybackSession @Inject constructor(
         }
         volumeBooster.release()
         _nowPlaying.value = null
-        requestHeaders = emptyMap()
+        requestHeaders = StreamRequestHeaders.NONE
         if (_nativeHdr.value) {
             _nativeHdr.value = false
             if (supportsInterpolation || _videoShaders.value.masterEnabled) replacePlayer()
@@ -910,7 +962,7 @@ class PlaybackSession @Inject constructor(
         val uri = Uri.parse(item.mediaUri)
         val local = player
         if (local.currentMediaItem?.localConfiguration?.uri != uri) {
-            setRequestHeaders(headersFor(item))
+            setRequestHeaders(headersFor(item), item.mediaUri)
             local.setMediaItem(MediaItem.fromUri(uri), lastCastPositionMs)
         } else {
             local.seekTo(lastCastPositionMs)
@@ -1256,7 +1308,9 @@ class PlaybackSession @Inject constructor(
         // reopening while the links still work, reads them from the phone.
         val playbackHttp = streamCache.wrap(network)
         val upstream = ResolvingDataSource.Factory(DefaultDataSource.Factory(context, playbackHttp)) { spec ->
-            spec.withAdditionalHeaders(requestHeaders)
+            // One read of the volatile snapshot, so headers and their site always belong together.
+            val headers = requestHeaders
+            spec.withAdditionalHeaders(headers.forUri(spec.uri))
         }
         // Downloads live in this cache, so offline copies play without a connection.
         val dataSource = CacheDataSource.Factory()
@@ -1364,8 +1418,11 @@ class PlaybackSession @Inject constructor(
                         // A source that failed (not a dropped connection) may have cached what
                         // made it fail; a retry or the next server must not read it back.
                         if (!error.isConnectionDrop()) streamCache.discardCurrentItem()
-                        if (!streamHasPlayed || !error.isConnectionDrop()) return
-                        if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) return
+                        val failedKey = _nowPlaying.value?.key
+                        if (!streamHasPlayed || !error.isConnectionDrop() || reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+                            failedKey?.let(_playbackFailures::tryEmit)
+                            return
+                        }
                         reconnectAttempts++
                         val wait = RECONNECT_STEP_MS * reconnectAttempts
                         reconnectJob = scope.launch {
@@ -1514,5 +1571,34 @@ class PlaybackSession @Inject constructor(
         const val EXTRA_PROVIDER_NAME = "openstream.provider_name"
         const val EXTRA_SERVER_NAME = "openstream.server_name"
         const val EXTRA_SERVER_QUALITY = "openstream.server_quality"
+    }
+}
+
+/** A source's request headers and the site they were given for; see setRequestHeaders. */
+private class StreamRequestHeaders(
+    private val all: Map<String, String>,
+    private val site: String?
+) {
+    /** Without the source's credentials, for hosts outside [site]. */
+    private val presentation: Map<String, String> =
+        all.filterKeys { name -> name.lowercase() !in CREDENTIAL_HEADERS }
+
+    fun forUri(uri: Uri): Map<String, String> {
+        if (site == null || presentation.size == all.size) return all
+        return if (siteOf(uri.toString()) == site) all else presentation
+    }
+
+    companion object {
+        val NONE = StreamRequestHeaders(emptyMap(), null)
+        private val CREDENTIAL_HEADERS = setOf("cookie", "authorization")
+
+        fun of(headers: Map<String, String>, streamUrl: String?) =
+            if (headers.isEmpty()) NONE else StreamRequestHeaders(headers, streamUrl?.let(::siteOf))
+
+        /** The registrable domain (example.co.uk for cdn.example.co.uk), or the host for an IP. */
+        private fun siteOf(url: String): String? {
+            val parsed = url.toHttpUrlOrNull() ?: return null
+            return parsed.topPrivateDomain() ?: parsed.host
+        }
     }
 }
