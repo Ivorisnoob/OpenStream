@@ -306,6 +306,8 @@ class SettingsViewModel @Inject constructor(
 
     fun setAmoledBlack(enabled: Boolean) = appSettingsStore.update { it.copy(amoledBlack = enabled) }
 
+    fun setIgnoreSafeAreas(enabled: Boolean) = appSettingsStore.update { it.copy(ignoreSafeAreas = enabled) }
+
     fun setFloatingNavBar(floating: Boolean) = appSettingsStore.update {
         it.copy(navBarStyle = if (floating) NavBarStyle.FLOATING else NavBarStyle.DOCKED)
     }

@@ -33,11 +33,9 @@ import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import com.ivor.openstream.data.streaming.RewindDataSource
+import com.ivor.openstream.data.streaming.StreamCache
 import com.ivor.openstream.data.playback.requiresHdrOutput
 import com.ivor.openstream.data.playback.selectedVideoRanges
-import com.ivor.openstream.di.PlaybackBuffer
-import java.util.UUID
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.util.EventLogger
 import androidx.media3.session.MediaSession
@@ -184,7 +182,7 @@ class PlaybackSession @Inject constructor(
     private val cache: Cache,
     private val watchProgressRepository: WatchProgressRepository,
     private val castProxy: CastMediaProxy,
-    @PlaybackBuffer private val rewindBuffer: Cache,
+    private val streamCache: StreamCache,
     private val downloadHeaders: DownloadRequestHeaderStore,
     private val deviceDecoders: DeviceDecoders,
     private val streamDataGuard: StreamDataGuard,
@@ -198,7 +196,6 @@ class PlaybackSession @Inject constructor(
     /** Headers the current stream needs (Referer, Origin...). Applied to every request it makes. */
     @Volatile
     private var requestHeaders: Map<String, String> = emptyMap()
-    @Volatile private var bufferSessionId = UUID.randomUUID().toString()
 
     private val _nowPlaying = MutableStateFlow<NowPlaying?>(null)
     val nowPlaying: StateFlow<NowPlaying?> = _nowPlaying.asStateFlow()
@@ -667,7 +664,6 @@ class PlaybackSession @Inject constructor(
     // endregion
 
     fun setRequestHeaders(headers: Map<String, String>) {
-        bufferSessionId = UUID.randomUUID().toString()
         requestHeaders = headers
     }
 
@@ -742,7 +738,6 @@ class PlaybackSession @Inject constructor(
         volumeBooster.release()
         _nowPlaying.value = null
         requestHeaders = emptyMap()
-        bufferSessionId = UUID.randomUUID().toString()
         if (_nativeHdr.value) {
             _nativeHdr.value = false
             if (supportsInterpolation || _videoShaders.value.masterEnabled) replacePlayer()
@@ -1257,13 +1252,9 @@ class PlaybackSession @Inject constructor(
                 })
             }
         }
-        val rewind = CacheDataSource.Factory()
-            .setCache(rewindBuffer)
-            .setUpstreamDataSourceFactory(network)
-            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-        val playbackHttp = DataSource.Factory {
-            RewindDataSource(network.createDataSource(), rewind.createDataSource()) { bufferSessionId }
-        }
+        // Media bytes already fetched are kept on disk (see StreamCache) so seeking back, or
+        // reopening while the links still work, reads them from the phone.
+        val playbackHttp = streamCache.wrap(network)
         val upstream = ResolvingDataSource.Factory(DefaultDataSource.Factory(context, playbackHttp)) { spec ->
             spec.withAdditionalHeaders(requestHeaders)
         }
@@ -1360,6 +1351,7 @@ class PlaybackSession @Inject constructor(
 
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                         if (basePlayer !== localPlayer) return
+                        streamCache.onNewItem()
                         streamHasPlayed = false
                         reconnectAttempts = 0
                         reconnectJob?.cancel()
@@ -1368,7 +1360,11 @@ class PlaybackSession @Inject constructor(
                     // Registered before the screen's listener, so a drop being ridden out is known
                     // by the time the screen decides whether this source has failed.
                     override fun onPlayerError(error: PlaybackException) {
-                        if (basePlayer !== localPlayer || castConnected || !streamHasPlayed || !error.isConnectionDrop()) return
+                        if (basePlayer !== localPlayer || castConnected) return
+                        // A source that failed (not a dropped connection) may have cached what
+                        // made it fail; a retry or the next server must not read it back.
+                        if (!error.isConnectionDrop()) streamCache.discardCurrentItem()
+                        if (!streamHasPlayed || !error.isConnectionDrop()) return
                         if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) return
                         reconnectAttempts++
                         val wait = RECONNECT_STEP_MS * reconnectAttempts

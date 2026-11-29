@@ -11,6 +11,7 @@ import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import com.ivor.openstream.data.cache.CacheBudget
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.scheduler.Requirements
 import com.ivor.openstream.data.downloads.DownloadStorage
@@ -53,8 +54,18 @@ object DownloadModule {
     @Provides
     @Singleton
     @PlaybackBuffer
-    fun providePlaybackBuffer(@ApplicationContext context: Context, database: DatabaseProvider): Cache =
-        SimpleCache(File(context.cacheDir, "playback_buffer"), LeastRecentlyUsedCacheEvictor(1L shl 30), database)
+    fun providePlaybackBuffer(
+        @ApplicationContext context: Context,
+        database: DatabaseProvider,
+        settings: AppSettingsStore
+    ): Cache {
+        // The stream cache (StreamCache): sized by the Cache size setting, and never more than a
+        // tenth of the free space, like artwork and title info. Read once; SimpleCache opens its
+        // folder once per process, so a new size takes effect on the next start.
+        val directory = File(context.cacheDir, CacheBudget.STREAM_DIR)
+        val bytes = CacheBudget.bytesFor(directory, settings.current.cacheSize.streamBytes)
+        return SimpleCache(directory, LeastRecentlyUsedCacheEvictor(bytes), database)
+    }
 
     @Provides
     @Singleton

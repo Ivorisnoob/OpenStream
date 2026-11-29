@@ -89,6 +89,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.collect
@@ -111,6 +112,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.ivor.openstream.presentation.components.LocalIgnoreSafeAreas
+import com.ivor.openstream.presentation.components.applyAppWindowChrome
+import com.ivor.openstream.presentation.components.applyImmersiveWindowChrome
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
@@ -348,16 +352,14 @@ fun PlayerScreen(
         "S$season:E$episode • $epName"
     }
 
+    val ignoreSafeAreas = LocalIgnoreSafeAreas.current
+    val latestIgnoreSafeAreas by rememberUpdatedState(ignoreSafeAreas)
+
     // Fullscreen management
     fun enterFullscreen() {
         activity?.let { act ->
             act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            val window = act.window
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-            val controller = WindowInsetsControllerCompat(window, window.decorView)
-            controller.hide(WindowInsetsCompat.Type.systemBars())
-            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            setCutoutMode(window, drawIntoCutout = true)
+            applyImmersiveWindowChrome(act.window)
         }
         isFullscreen = true
     }
@@ -383,11 +385,9 @@ fun PlayerScreen(
         isRotationLocked = false
         activity?.let { act ->
             act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            val window = act.window
-            WindowCompat.setDecorFitsSystemWindows(window, true)
-            val controller = WindowInsetsControllerCompat(window, window.decorView)
-            controller.show(WindowInsetsCompat.Type.systemBars())
-            setCutoutMode(window, drawIntoCutout = false)
+            // Back to the app's own window: edge-to-edge, and bars hidden if the viewer chose to
+            // ignore safe areas. Showing them unconditionally undid that setting on every exit.
+            applyAppWindowChrome(act.window, latestIgnoreSafeAreas)
         }
         isFullscreen = false
     }
@@ -426,10 +426,7 @@ fun PlayerScreen(
             activity?.let { act ->
                 act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 val window = act.window
-                WindowCompat.setDecorFitsSystemWindows(window, true)
-                val controller = WindowInsetsControllerCompat(window, window.decorView)
-                controller.show(WindowInsetsCompat.Type.systemBars())
-                setCutoutMode(window, drawIntoCutout = false)
+                applyAppWindowChrome(window, latestIgnoreSafeAreas)
                 // Hand brightness back to the system after the player's swipe gesture.
                 window.attributes = window.attributes.apply {
                     screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
@@ -1047,17 +1044,3 @@ fun PlayerScreen(
     }
 }
 
-/**
- * Lets fullscreen video use the area beside a notch or punch-hole instead of letterboxing around it.
- * Android 15+ already draws there for edge-to-edge apps; this covers older versions.
- */
-private fun setCutoutMode(window: android.view.Window, drawIntoCutout: Boolean) {
-    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) return
-    val mode = when {
-        !drawIntoCutout -> android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
-        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R ->
-            android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        else -> android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-    }
-    window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = mode }
-}
