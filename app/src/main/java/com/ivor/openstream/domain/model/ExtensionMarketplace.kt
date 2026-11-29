@@ -37,6 +37,10 @@ enum class ExtensionEngineType(val key: String) {
     ANIMEPAHE("animepahe"),
     FOURANIMO("fouranimo"),
     ANIMEGG("animegg"),
+    /** AniPM's beta server: a direct HLS master per episode (multi-audio). */
+    ANIPM("anipm"),
+    /** AniPM's default server: Settlar's embed, resolved in a hidden WebView. */
+    ANIPM_DEFAULT("anipm-default"),
     /** A Stremio add-on; `endpoint` is its base URL (the manifest URL without `/manifest.json`). */
     STREMIO("stremio"),
     UNSUPPORTED("unsupported");
@@ -67,7 +71,9 @@ data class ExtensionEngine(
             ExtensionEngineType.REANIME,
             ExtensionEngineType.ANIMEPAHE,
             ExtensionEngineType.FOURANIMO,
-            ExtensionEngineType.ANIMEGG -> endpoint.startsWith("https://")
+            ExtensionEngineType.ANIMEGG,
+            ExtensionEngineType.ANIPM,
+            ExtensionEngineType.ANIPM_DEFAULT -> endpoint.startsWith("https://")
             ExtensionEngineType.STREMIO ->
                 endpoint.startsWith("https://") || endpoint.startsWith("http://")
             ExtensionEngineType.UNSUPPORTED -> false

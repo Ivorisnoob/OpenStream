@@ -19,6 +19,14 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+-keepattributes JavascriptInterface
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keepclassmembers class com.ivor.openstream.data.streaming.providers.WebEmbedResolver$MetadataBridge {
+    public *;
+}
+
 # Named only in the manifest (Cast framework options), so R8 can't see it's used.
 -keep class com.ivor.openstream.data.cast.CastOptionsProvider { *; }
 

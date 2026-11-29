@@ -6,7 +6,11 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -15,6 +19,7 @@ import android.webkit.WebViewClient
 import com.ivor.openstream.data.streaming.BROWSER_USER_AGENT
 import com.ivor.openstream.data.streaming.StreamProvider
 import com.ivor.openstream.data.streaming.VIDKING_ORIGIN
+import com.ivor.openstream.data.streaming.isRemoteMediaUrl
 import com.ivor.openstream.domain.model.MediaIdentity
 import com.ivor.openstream.domain.model.StreamAudio
 import com.ivor.openstream.domain.model.StreamQuality
@@ -23,6 +28,8 @@ import com.ivor.openstream.domain.model.VideoServer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -30,6 +37,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import java.io.ByteArrayInputStream
 import javax.inject.Inject
 import javax.inject.Named
 import com.ivor.openstream.data.streaming.hosters.HosterExtractors
@@ -111,38 +119,87 @@ class WebEmbedResolver @Inject constructor(
     private val hosters: HosterExtractors,
     @Named("StreamingClient") private val client: OkHttpClient
 ) {
+    private val webViewSemaphore = Semaphore(MAX_CONCURRENT_WEBVIEWS)
+
     /**
      * Native streams first: when the embed is (or directly frames) a hoster [HosterExtractors]
-     * knows, its stream is pulled out with plain requests. Only when that finds nothing does the
-     * hidden WebView load the page.
+     * knows, its stream is pulled out with plain requests. Only when that finds nothing (and the
+     * host wasn't conclusively 404/NXDOMAIN) does the hidden WebView load the page.
      */
     suspend fun resolve(spec: WebEmbedSpec, identity: MediaIdentity): List<VideoServer> {
         val embedUrl = spec.embedUrl(identity) ?: return emptyList()
         val native = runCatching { withTimeoutOrNull(NATIVE_TIMEOUT_MS) { nativeStreams(spec, embedUrl) } }
-            .getOrNull().orEmpty()
-        if (native.isNotEmpty()) return native
+            .getOrNull()
+        if (native != null) {
+            if (native.isDeadHost) return emptyList()
+            if (native.servers.isNotEmpty()) return native.servers
+        }
         return sniff(spec, embedUrl)
     }
 
-    private suspend fun nativeStreams(spec: WebEmbedSpec, embedUrl: String): List<VideoServer> {
+    /**
+     * Sniffs a player URL that is computed per episode instead of from a template, such as a
+     * signed embed link. [referer] is what that page would see as its parent.
+     */
+    suspend fun sniffDirect(
+        id: String,
+        name: String,
+        providerName: String,
+        embedUrl: String,
+        referer: String? = null,
+        timeoutMs: Long = TIMEOUT_MS
+    ): List<VideoServer> {
+        if (!embedUrl.startsWith("https://")) return emptyList()
+        val spec = WebEmbedSpec(
+            id = id,
+            name = name,
+            providerName = providerName,
+            movieUrl = null,
+            tvUrl = null,
+            priority = 0,
+            isFallback = true
+        )
+        return sniff(spec, embedUrl, referer, timeoutMs)
+    }
+
+    private data class NativeLookupResult(
+        val servers: List<VideoServer> = emptyList(),
+        val isDeadHost: Boolean = false
+    )
+
+    private suspend fun nativeStreams(spec: WebEmbedSpec, embedUrl: String): NativeLookupResult {
         val candidates = if (hosters.supports(embedUrl)) {
             listOf(embedUrl)
         } else {
-            val html = withContext(Dispatchers.IO) {
-                client.newCall(
-                    Request.Builder().url(embedUrl)
-                        .header("User-Agent", BROWSER_USER_AGENT)
-                        .header("Referer", originHeaders(embedUrl).getValue("Referer"))
-                        .build()
-                ).execute().use { if (it.isSuccessful) it.body?.string() else null }
-            } ?: return emptyList()
+            val fetchResult = withContext(Dispatchers.IO) {
+                try {
+                    client.newCall(
+                        Request.Builder().url(embedUrl)
+                            .header("User-Agent", BROWSER_USER_AGENT)
+                            .header("Referer", originHeaders(embedUrl).getValue("Referer"))
+                            .build()
+                    ).execute().use { response ->
+                        when {
+                            response.code == 404 || response.code == 410 -> NativeLookupResult(isDeadHost = true) to null
+                            response.isSuccessful -> null to response.body?.string()
+                            else -> null to null
+                        }
+                    }
+                } catch (_: java.net.UnknownHostException) {
+                    NativeLookupResult(isDeadHost = true) to null
+                } catch (_: Throwable) {
+                    null to null
+                }
+            }
+            fetchResult.first?.let { return it }
+            val html = fetchResult.second ?: return NativeLookupResult()
             HOSTER_LINK.findAll(html).map { it.groupValues[1] }
                 .filter { hosters.supports(it) }
                 .distinct()
                 .take(MAX_NATIVE_CANDIDATES)
                 .toList()
         }
-        return coroutineScope {
+        val servers = coroutineScope {
             candidates.map { url -> async { hosters.extract(url, embedUrl) } }.awaitAll().flatten()
         }.distinctBy { it.url }.map { stream ->
             VideoServer(
@@ -156,137 +213,207 @@ class WebEmbedResolver @Inject constructor(
                 mimeType = if (stream.isHls) HLS_MIME_TYPE else null
             )
         }
+        return NativeLookupResult(servers = servers)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private suspend fun sniff(spec: WebEmbedSpec, embedUrl: String): List<VideoServer> {
+    private suspend fun sniff(
+        spec: WebEmbedSpec,
+        embedUrl: String,
+        referer: String? = null,
+        timeoutMs: Long = TIMEOUT_MS
+    ): List<VideoServer> {
         val embedHost = Uri.parse(embedUrl).host.orEmpty()
-        val defaultHeaders = originHeaders(embedUrl)
+        val defaultHeaders = originHeaders(embedUrl).let { headers ->
+            if (referer.isNullOrBlank()) headers else headers + ("Referer" to referer)
+        }
 
-        return withContext(Dispatchers.Main.immediate) {
-            suspendCancellableCoroutine { continuation ->
-                val handler = Handler(Looper.getMainLooper())
-                val streams = linkedMapOf<String, SniffedStream>()
-                val subtitles = linkedMapOf<String, StreamSubtitle>()
-                var finished = false
-                var settleRunnable: Runnable? = null
-                lateinit var webView: WebView
+        return webViewSemaphore.withPermit {
+            withContext(Dispatchers.Main.immediate) {
+                suspendCancellableCoroutine { continuation ->
+                    val handler = Handler(Looper.getMainLooper())
+                    val streams = linkedMapOf<String, SniffedStream>()
+                    val subtitles = linkedMapOf<String, StreamSubtitle>()
+                    var finished = false
+                    var settleRunnable: Runnable? = null
+                    lateinit var webView: WebView
 
-                fun cleanup() {
-                    settleRunnable?.let(handler::removeCallbacks)
-                    webView.stopLoading()
-                    webView.loadUrl("about:blank")
-                    webView.removeJavascriptInterface(BRIDGE_NAME)
-                    webView.destroy()
-                }
-
-                fun finish() {
-                    if (finished) return
-                    finished = true
-                    val servers = streams.values.toVideoServers(spec, subtitles.values.toList())
-                    Log.i(TAG, "${spec.id}: ${servers.size} stream(s) from $embedHost")
-                    cleanup()
-                    if (continuation.isActive) continuation.resume(servers)
-                }
-
-                val timeoutRunnable = Runnable { finish() }
-
-                fun completeAfterSettle() {
-                    settleRunnable?.let(handler::removeCallbacks)
-                    settleRunnable = Runnable {
-                        handler.removeCallbacks(timeoutRunnable)
-                        finish()
-                    }.also { handler.postDelayed(it, SETTLE_DELAY_MS) }
-                }
-
-                fun addStream(url: String, quality: String?, requestHeaders: Map<String, String>) {
-                    if (finished || !url.isPlayableStream()) return
-                    streams[url] = SniffedStream(
-                        url = url,
-                        quality = quality ?: inferQuality(url),
-                        headers = defaultHeaders + requestHeaders.filterKeys { name ->
-                            PASSTHROUGH_HEADERS.any { it.equals(name, ignoreCase = true) }
-                        }
-                    )
-                    completeAfterSettle()
-                }
-
-                fun addSubtitle(url: String, label: String? = null) {
-                    if (finished || !url.isSubtitle()) return
-                    subtitles[url] = StreamSubtitle(
-                        url = url,
-                        label = label ?: "Detected subtitle ${subtitles.size + 1}",
-                        headers = defaultHeaders
-                    )
-                }
-
-                val bridge = MetadataBridge { payload ->
-                    handler.post {
-                        parseMetadata(payload).forEach { candidate ->
-                            if (candidate.url.isSubtitle()) {
-                                addSubtitle(candidate.url, candidate.label)
-                            } else {
-                                addStream(candidate.url, candidate.quality, emptyMap())
-                            }
-                        }
+                    fun cleanup() {
+                        settleRunnable?.let(handler::removeCallbacks)
+                        webView.stopLoading()
+                        webView.loadUrl("about:blank")
+                        webView.removeJavascriptInterface(BRIDGE_NAME)
+                        webView.destroy()
                     }
-                }
 
-                webView = WebView(context).apply {
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    settings.mediaPlaybackRequiresUserGesture = false
-                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                    settings.cacheMode = WebSettings.LOAD_NO_CACHE
-                    settings.userAgentString = BROWSER_USER_AGENT
-                    // Popup ads call window.open; without multi-window support those calls go nowhere.
-                    settings.setSupportMultipleWindows(false)
-                    settings.javaScriptCanOpenWindowsAutomatically = false
-                    addJavascriptInterface(bridge, BRIDGE_NAME)
-                    webViewClient = object : WebViewClient() {
-                        override fun onPageFinished(view: WebView, url: String) {
-                            super.onPageFinished(view, url)
-                            view.evaluateJavascript(INJECTION_SCRIPT, null)
-                        }
-
-                        override fun shouldOverrideUrlLoading(
-                            view: WebView,
-                            request: WebResourceRequest
-                        ): Boolean {
-                            // Stay on the player: follow server redirects, drop ad navigations.
-                            if (!request.isForMainFrame || request.isRedirect) return false
-                            val host = request.url.host.orEmpty()
-                            return !host.sharesRootWith(embedHost)
-                        }
-
-                        override fun shouldInterceptRequest(
-                            view: WebView?,
-                            request: WebResourceRequest?
-                        ): WebResourceResponse? {
-                            val url = request?.url?.toString().orEmpty()
-                            if (url.isPlayableStream()) {
-                                val headers = request?.requestHeaders.orEmpty()
-                                handler.post { addStream(url, inferQuality(url), headers) }
-                            } else if (url.isSubtitle()) {
-                                handler.post { addSubtitle(url) }
-                            }
-                            return super.shouldInterceptRequest(view, request)
-                        }
+                    fun finish() {
+                        if (finished) return
+                        finished = true
+                        val servers = streams.values.toVideoServers(spec, subtitles.values.toList())
+                        Log.i(TAG, "${spec.id}: ${servers.size} stream(s) from $embedHost")
+                        cleanup()
+                        if (continuation.isActive) continuation.resume(servers)
                     }
-                }
 
-                continuation.invokeOnCancellation {
-                    handler.post {
-                        if (!finished) {
-                            finished = true
+                    val timeoutRunnable = Runnable { finish() }
+
+                    fun completeAfterSettle() {
+                        settleRunnable?.let(handler::removeCallbacks)
+                        settleRunnable = Runnable {
                             handler.removeCallbacks(timeoutRunnable)
-                            cleanup()
+                            finish()
+                        }.also { handler.postDelayed(it, SETTLE_DELAY_MS) }
+                    }
+
+                    fun addStream(url: String, quality: String?, requestHeaders: Map<String, String>) {
+                        if (finished || !url.isPlayableStream() || !url.isRemoteMediaUrl()) return
+                        streams[url] = SniffedStream(
+                            url = url,
+                            quality = quality ?: inferQuality(url),
+                            headers = defaultHeaders + requestHeaders.filterKeys { name ->
+                                PASSTHROUGH_HEADERS.any { it.equals(name, ignoreCase = true) }
+                            }
+                        )
+                        completeAfterSettle()
+                    }
+
+                    fun addSubtitle(url: String, label: String? = null) {
+                        if (finished || !url.isSubtitle() || !url.isRemoteMediaUrl()) return
+                        subtitles[url] = StreamSubtitle(
+                            url = url,
+                            label = label ?: "Detected subtitle ${subtitles.size + 1}",
+                            headers = defaultHeaders
+                        )
+                    }
+
+                    val bridge = MetadataBridge { payload ->
+                        handler.post {
+                            parseMetadata(payload).forEach { candidate ->
+                                if (candidate.url.isSubtitle()) {
+                                    addSubtitle(candidate.url, candidate.label)
+                                } else {
+                                    addStream(candidate.url, candidate.quality, emptyMap())
+                                }
+                            }
                         }
                     }
-                }
 
-                handler.postDelayed(timeoutRunnable, TIMEOUT_MS)
-                webView.loadUrl(embedUrl, mapOf("Referer" to defaultHeaders.getValue("Referer")))
+                    webView = WebView(context).apply {
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.mediaPlaybackRequiresUserGesture = false
+                        settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
+                        settings.setGeolocationEnabled(false)
+                        settings.cacheMode = WebSettings.LOAD_NO_CACHE
+                        settings.userAgentString = BROWSER_USER_AGENT
+                        // Popup ads call window.open; without multi-window support those calls go nowhere.
+                        settings.setSupportMultipleWindows(false)
+                        settings.javaScriptCanOpenWindowsAutomatically = false
+                        addJavascriptInterface(bridge, BRIDGE_NAME)
+                        webChromeClient = object : WebChromeClient() {
+                            override fun onJsAlert(view: WebView?, url: String?, message: String?, result: android.webkit.JsResult?): Boolean {
+                                result?.cancel()
+                                return true
+                            }
+                            override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: android.webkit.JsResult?): Boolean {
+                                result?.cancel()
+                                return true
+                            }
+                            override fun onJsPrompt(view: WebView?, url: String?, message: String?, defaultValue: String?, result: android.webkit.JsPromptResult?): Boolean {
+                                result?.cancel()
+                                return true
+                            }
+                            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean = true
+                        }
+                        webViewClient = object : WebViewClient() {
+                            override fun onPageFinished(view: WebView, url: String) {
+                                super.onPageFinished(view, url)
+                                view.evaluateJavascript(INJECTION_SCRIPT, null)
+                            }
+
+                            override fun shouldOverrideUrlLoading(
+                                view: WebView,
+                                request: WebResourceRequest
+                            ): Boolean {
+                                val scheme = request.url.scheme?.lowercase()
+                                if (scheme != "http" && scheme != "https") return true
+                                // Stay on the player: follow server redirects, drop ad navigations.
+                                if (!request.isForMainFrame || request.isRedirect) return false
+                                val host = request.url.host.orEmpty()
+                                return !host.sharesRootWith(embedHost)
+                            }
+
+                            override fun shouldInterceptRequest(
+                                view: WebView?,
+                                request: WebResourceRequest?
+                            ): WebResourceResponse? {
+                                val url = request?.url?.toString().orEmpty()
+                                if (isAdOrTrackerUrl(url)) {
+                                    return EMPTY_BLOCKED_RESPONSE
+                                }
+                                if (url.isPlayableStream()) {
+                                    val headers = request?.requestHeaders.orEmpty()
+                                    handler.post { addStream(url, inferQuality(url), headers) }
+                                } else if (url.isSubtitle()) {
+                                    handler.post { addSubtitle(url) }
+                                }
+                                return super.shouldInterceptRequest(view, request)
+                            }
+
+                            override fun onReceivedHttpError(
+                                view: WebView?,
+                                request: WebResourceRequest?,
+                                errorResponse: WebResourceResponse?
+                            ) {
+                                if (request?.isForMainFrame == true && (errorResponse?.statusCode ?: 0) >= 400 && streams.isEmpty()) {
+                                    handler.post {
+                                        handler.removeCallbacks(timeoutRunnable)
+                                        finish()
+                                    }
+                                }
+                            }
+
+                            override fun onReceivedError(
+                                view: WebView?,
+                                request: WebResourceRequest?,
+                                error: WebResourceError?
+                            ) {
+                                if (request?.isForMainFrame == true && streams.isEmpty()) {
+                                    handler.post {
+                                        handler.removeCallbacks(timeoutRunnable)
+                                        finish()
+                                    }
+                                }
+                            }
+
+                            override fun onRenderProcessGone(
+                                view: WebView?,
+                                detail: RenderProcessGoneDetail?
+                            ): Boolean {
+                                handler.post {
+                                    handler.removeCallbacks(timeoutRunnable)
+                                    finish()
+                                }
+                                return true
+                            }
+                        }
+                    }
+
+                    continuation.invokeOnCancellation {
+                        handler.post {
+                            if (!finished) {
+                                finished = true
+                                handler.removeCallbacks(timeoutRunnable)
+                                cleanup()
+                            }
+                        }
+                    }
+
+                    handler.postDelayed(timeoutRunnable, timeoutMs)
+                    webView.loadUrl(embedUrl, mapOf("Referer" to defaultHeaders.getValue("Referer")))
+                }
             }
         }
     }
@@ -394,18 +521,39 @@ class WebEmbedResolver @Inject constructor(
         val label: String?
     )
 
+    private fun isAdOrTrackerUrl(url: String): Boolean {
+        val lower = url.lowercase()
+        return AD_AND_TRACKER_MARKERS.any(lower::contains)
+    }
+
     private companion object {
         const val TAG = "WebEmbedResolver"
         const val BRIDGE_NAME = "OpenStreamSniffer"
-        const val TIMEOUT_MS = 17_000L
-        const val SETTLE_DELAY_MS = 1_500L
+        const val MAX_CONCURRENT_WEBVIEWS = 3
+        const val TIMEOUT_MS = 12_000L
+        const val SETTLE_DELAY_MS = 900L
         const val MAX_NATIVE_CANDIDATES = 4
         /** The native pass must not hold up the WebView fallback for long. */
-        const val NATIVE_TIMEOUT_MS = 6_000L
+        const val NATIVE_TIMEOUT_MS = 5_000L
         /** iframe/data-src/link targets and quoted URLs in an embed page. */
         val HOSTER_LINK = Regex("""["'](https?://[^"'\s<>]+)["']""")
         val PASSTHROUGH_HEADERS = listOf("Referer", "Origin", "User-Agent")
         val BLOCKED_HOST_MARKERS = listOf("googleads", "doubleclick", "telemetry", "/ads/", "vast")
+        val AD_AND_TRACKER_MARKERS = listOf(
+            "doubleclick.net",
+            "googlesyndication.com",
+            "googletagmanager.com",
+            "google-analytics.com",
+            "adsterra",
+            "monetag",
+            "popads",
+            "popcash",
+            "propellerads",
+            "histats.com",
+            "mc.yandex.ru",
+            "disable-devtool"
+        )
+        val EMPTY_BLOCKED_RESPONSE = WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
 
         /**
          * Reports XHR/fetch bodies (players often receive their source list as JSON) and nudges
