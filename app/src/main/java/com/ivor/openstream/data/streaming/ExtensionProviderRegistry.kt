@@ -4,6 +4,8 @@ import com.ivor.openstream.data.extensions.BundledExtensionCatalog
 import com.ivor.openstream.data.streaming.anime.AnikotoProvider
 import com.ivor.openstream.data.streaming.anime.AnimeEpisodeMapper
 import com.ivor.openstream.data.streaming.anime.AnimePaheProvider
+import com.ivor.openstream.data.streaming.anime.AnipmBetaProvider
+import com.ivor.openstream.data.streaming.anime.AnipmDefaultProvider
 import com.ivor.openstream.data.streaming.hosters.HosterExtractors
 import com.ivor.openstream.data.streaming.anime.AnimeGGProvider
 import com.ivor.openstream.data.streaming.anime.FourAnimoProvider
@@ -48,7 +50,9 @@ class ExtensionStreamProvider(
     override val isFallback: Boolean = delegate.isFallback
 
     override suspend fun resolve(identity: MediaIdentity): Result<List<VideoServer>> {
-        val result = delegate.resolve(identity)
+        // Every installed source passes through here, so this is where a stream URL with a
+        // local scheme is refused (see isRemoteMediaUrl).
+        val result = delegate.resolve(identity).map { it.withRemoteUrlsOnly() }
         val stamp = origin ?: return result
         return result.map { servers -> servers.map { it.copy(origin = stamp) } }
     }
@@ -173,6 +177,19 @@ class ExtensionProviderRegistry @Inject constructor(
                 spec = animeSiteSpec(manifest),
                 mapper = animeEpisodeMapper,
                 client = streamingClient
+            )
+            ExtensionEngineType.ANIPM -> AnipmBetaProvider(
+                spec = animeSiteSpec(manifest),
+                mapper = animeEpisodeMapper,
+                client = streamingClient,
+                json = json
+            )
+            ExtensionEngineType.ANIPM_DEFAULT -> AnipmDefaultProvider(
+                spec = animeSiteSpec(manifest),
+                mapper = animeEpisodeMapper,
+                client = streamingClient,
+                json = json,
+                webEmbed = webEmbedResolver
             )
             ExtensionEngineType.STREMIO -> StremioAddonProvider(
                 id = "stremio-${manifest.id}",

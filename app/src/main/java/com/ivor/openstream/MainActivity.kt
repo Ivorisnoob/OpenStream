@@ -3,10 +3,17 @@ package com.ivor.openstream
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.core.view.ViewCompat
+import com.ivor.openstream.presentation.components.LocalIgnoreSafeAreas
+import com.ivor.openstream.presentation.components.applyAppWindowChrome
+import com.ivor.openstream.presentation.components.reassertHiddenBars
+import com.ivor.openstream.presentation.components.withoutCutout
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -19,6 +26,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.ivor.openstream.presentation.navigation.AppNavigation
 import com.ivor.openstream.presentation.navigation.DeepLinkRequest
@@ -104,9 +112,29 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleLaunchIntent(intent)
 
         enableEdgeToEdge()
+
+        // "Ignore safe areas": the camera cutout is reported as no inset to every Compose inset
+        // reader below, so content can use the area beside a notch. Installed once; it reads the
+        // live setting, so a toggle only needs a fresh dispatch. The bars are handled by hiding
+        // them (applyAppWindowChrome), not here.
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById<View>(android.R.id.content)) { _, insets ->
+            if (appSettings.current.ignoreSafeAreas) insets.withoutCutout() else insets
+        }
+        // Before the first frame, so the app does not open with bars that vanish a moment later.
+        if (appSettings.current.ignoreSafeAreas) applyAppWindowChrome(window, ignoreSafeAreas = true)
+
         setContent {
             val windowSizeClass = calculateWindowSizeClass(this)
             val settings by appSettings.settings.collectAsState()
+            val ignoreSafeAreas = settings.ignoreSafeAreas
+            // Only on a change: the initial state was applied above.
+            var appliedSafeAreas by remember { mutableStateOf(ignoreSafeAreas) }
+            LaunchedEffect(ignoreSafeAreas) {
+                if (appliedSafeAreas == ignoreSafeAreas) return@LaunchedEffect
+                appliedSafeAreas = ignoreSafeAreas
+                applyAppWindowChrome(window, ignoreSafeAreas)
+                ViewCompat.requestApplyInsets(window.decorView)
+            }
             val tvMode = rememberTvMode()
             val amoled = settings.amoledBlack
             val darkTheme = if (tvMode) true else when (settings.themeMode) {
@@ -114,6 +142,7 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
+            CompositionLocalProvider(LocalIgnoreSafeAreas provides ignoreSafeAreas) {
             OpenStreamTheme(
                 darkTheme = darkTheme,
                 dynamicColor = if (tvMode) false else settings.dynamicColor,
@@ -139,7 +168,14 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            }
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // A dialog, sheet, the keyboard or recents brought the bars back; put them away again.
+        if (hasFocus && appSettings.current.ignoreSafeAreas) reassertHiddenBars(window)
     }
 
     override fun onNewIntent(intent: Intent) {

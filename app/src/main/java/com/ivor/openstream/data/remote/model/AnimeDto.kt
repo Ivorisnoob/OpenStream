@@ -164,3 +164,13 @@ data class VideoDto(
     @SerialName("site") val site: String,
     @SerialName("type") val type: String
 )
+
+/**
+ * A key for a title in a list. TMDB numbers movies and series separately, so a film and a show can
+ * share an id; a lazy list keyed by the id alone throws the moment both land in one row (Trending
+ * mixes them). [defaultType] stands in when the answer did not say which kind it is.
+ */
+fun AnimeDto.listKey(defaultType: String? = null): String = "${mediaType ?: defaultType}:$id"
+
+/** [this] with repeats of the same title dropped, so every [listKey] in a row is unique. */
+fun List<AnimeDto>.distinctTitles(defaultType: String? = null): List<AnimeDto> = distinctBy { it.listKey(defaultType) }

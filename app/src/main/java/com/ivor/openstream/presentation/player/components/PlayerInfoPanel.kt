@@ -1,5 +1,7 @@
 package com.ivor.openstream.presentation.player.components
 
+import com.ivor.openstream.data.remote.model.distinctTitles
+import com.ivor.openstream.data.remote.model.listKey
 import android.content.Intent
 import com.ivor.openstream.R
 import androidx.compose.animation.animateContentSize
@@ -50,6 +52,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -339,7 +342,7 @@ fun PlayerInfoPanel(
                 }
                 // A column of its own lists them vertically, like an up-next queue.
                 if (sections == PlayerInfoSections.Queue) {
-                    items(recommendations, key = { "rec:${it.id}" }) { anime ->
+                    items(recommendations.distinctTitles(), key = { "rec:${it.listKey()}" }) { anime ->
                         RecommendationListItem(anime, onOpenTitle)
                     }
                 }
@@ -416,7 +419,12 @@ private fun PanelTile(
 
 @Composable
 private fun ExpandableText(text: String) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    // A new episode's overview starts collapsed again.
+    var expanded by rememberSaveable(text) { mutableStateOf(false) }
+    // Whether three lines actually cut the text off at this width and font size. A character
+    // count guesses wrong both ways: short text wraps past three lines on a narrow phone, and
+    // long text fits on a tablet.
+    var truncated by remember(text) { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .padding(start = 20.dp, end = 20.dp, top = 20.dp)
@@ -426,9 +434,10 @@ private fun ExpandableText(text: String) {
             text = text,
             style = MaterialTheme.typography.bodyLarge,
             maxLines = if (expanded) Int.MAX_VALUE else 3,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { layout -> if (!expanded) truncated = layout.hasVisualOverflow }
         )
-        if (text.length > 160) {
+        if (truncated || expanded) {
             TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(0.dp)) {
                 Text(if (expanded) stringResource(R.string.action_show_less) else stringResource(R.string.more_short))
             }
@@ -477,7 +486,7 @@ private fun RecommendationRow(items: List<AnimeDto>, onOpen: (Int, String) -> Un
         contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(items, key = { it.id }) { anime ->
+        items(items.distinctTitles(), key = { it.listKey() }) { anime ->
             Column(
                 modifier = Modifier
                     .width(116.dp)

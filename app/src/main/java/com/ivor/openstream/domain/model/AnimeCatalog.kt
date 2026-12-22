@@ -17,5 +17,8 @@ enum class AnimeCatalog {
     /** Trending series narrowed to Japanese animation. */
     TRENDING_ANIME,
 
+    /** Anime series with an episode that aired in the last week. */
+    RECENT_ANIME_EPISODES,
+
     ANIME_MOVIES
 }

@@ -288,6 +288,12 @@ class HomeViewModel @Inject constructor(
                 HomeRail("popular-movies", context.getString(R.string.home_popular_movies), RailStyle.POSTER, catalogs.getValue(AnimeCatalog.POPULAR_MOVIES)),
                 HomeRail("popular-series", context.getString(R.string.home_popular_series), RailStyle.POSTER, catalogs.getValue(AnimeCatalog.POPULAR_SERIES)),
                 HomeRail("anime", context.getString(R.string.home_trending_anime), RailStyle.POSTER, catalogs.getValue(AnimeCatalog.TRENDING_ANIME)),
+                HomeRail(
+                    "recent-anime-episodes",
+                    context.getString(R.string.home_recent_anime_episodes),
+                    RailStyle.LANDSCAPE,
+                    catalogs.getValue(AnimeCatalog.RECENT_ANIME_EPISODES).filter { it.backdropPath != null }
+                ),
                 HomeRail("top-rated", context.getString(R.string.home_critically_acclaimed), RailStyle.POSTER, catalogs.getValue(AnimeCatalog.TOP_RATED_MOVIES)),
                 HomeRail("anime-movies", context.getString(R.string.home_anime_movies), RailStyle.POSTER, catalogs.getValue(AnimeCatalog.ANIME_MOVIES))
             ).filter { it.items.isNotEmpty() }

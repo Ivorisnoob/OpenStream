@@ -19,6 +19,7 @@
     <string name="action_delete">삭제</string>
     <string name="action_remove">제거</string>
     <string name="action_retry">다시 시도</string>
+    <string name="details_episodes_failed">에피소드를 불러오지 못했습니다.</string>
     <string name="action_try_again">다시 시도</string>
     <string name="action_search_again">다시 검색</string>
     <string name="action_open">열기</string>
@@ -79,6 +80,7 @@
     <string name="home_top_charts">인기 차트</string>
     <string name="home_trending_now">지금 뜨는 콘텐츠</string>
     <string name="home_trending_anime">인기 애니메이션</string>
+    <string name="home_recent_anime_episodes">새 애니메이션 에피소드</string>
     <string name="home_popular_movies">인기 영화</string>
     <string name="home_popular_series">인기 시리즈</string>
     <string name="home_top_rated">높은 평점</string>
@@ -184,7 +186,14 @@
     <string name="player_up_next">다음 콘텐츠</string>
     <string name="player_next_prefix">다음: %1$s</string>
     <string name="player_no_source_ready">준비된 소스가 없어요</string>
+    <string name="player_no_source_matches_filters">이 필터에 맞는 소스가 없어요</string>
+    <string name="player_no_source_matches_filters_hint">다른 화질이나 오디오를 고르거나, 필터를 지워 모든 소스를 보세요.</string>
+    <string name="player_ends_at">%1$s에 종료</string>
     <string name="player_no_source_responded">응답한 소스가 없어요</string>
+    <string name="player_finding_source">소스를 찾는 중…</string>
+    <string name="player_finding_source_progress">소스를 찾는 중 (%1$d/%2$d)…</string>
+    <string name="player_source_not_found">소스를 찾지 못했습니다 · 탭하여 다시 시도</string>
+    <string name="player_cancel_search">소스 찾기 중지</string>
     <string name="player_no_servers">응답한 서버가 없어요</string>
     <string name="player_no_healthy_servers">사용 가능한 서버가 더 없어요</string>
     <string name="player_no_healthy_action">사용 가능한 서버가 더 없어요. 소스를 선택하거나 다시 시도하세요.</string>
@@ -248,6 +257,10 @@
 
     <!-- Player settings sheet -->
     <string name="sheet_audio">오디오</string>
+    <string name="sheet_group_stream_playback">스트림 및 재생</string>
+    <string name="sheet_group_audio_subtitles">오디오 및 자막</string>
+    <string name="sheet_group_picture">화면</string>
+    <string name="sheet_group_tools">도구</string>
     <string name="sheet_quality">화질</string>
     <string name="sheet_speed">속도</string>
     <string name="sheet_subtitles">자막</string>
@@ -364,6 +377,8 @@
     <string name="st_theme_dark">다크</string>
     <string name="st_amoled_black">AMOLED 블랙</string>
     <string name="st_amoled_black_hint">앱이 어두운 동안 순수 검정 표면을 사용합니다.</string>
+    <string name="st_ignore_safe_areas">안전 영역 무시</string>
+    <string name="st_ignore_safe_areas_hint">카메라 옆까지 화면 전체를 사용합니다. 상태 표시줄과 탐색 메뉴는 숨겨지며, 가장자리에서 스와이프하면 나타납니다.</string>
     <string name="st_floating_nav_bar">플로팅 탐색 바</string>
     <string name="st_floating_nav_bar_hint">끄면 화면 하단에 일반 바가 고정됩니다.</string>
     <string name="st_dynamic_color">다이내믹 컬러</string>
@@ -391,11 +406,11 @@
     <string name="st_clear_crash">충돌 보고서 지우기</string>
     <string name="st_crash_cleared">충돌 보고서가 지워졌어요</string>
     <string name="st_clear_all_cache">캐시 지우기</string>
-    <string name="st_cache_used">아트워크와 작품 정보에 %1$s 사용 중</string>
-    <string name="st_cache_hint">페이지가 빨리 열리도록 아트워크와 작품 정보를 보관해요</string>
+    <string name="st_cache_used">아트워크, 작품 정보, 스트리밍 동영상에 %1$s 사용 중</string>
+    <string name="st_cache_hint">페이지를 빠르게 열고 되감기를 빠르게 하도록 아트워크, 작품 정보, 스트리밍 동영상을 보관합니다</string>
     <string name="st_cache_cleared_all">캐시가 지워졌어요</string>
     <string name="st_cache_limit">캐시 크기</string>
-    <string name="st_cache_limit_hint">아트워크와 작품 정보가 사용할 수 있는 공간이에요. 다음에 앱을 열 때 적용돼요.</string>
+    <string name="st_cache_limit_hint">아트워크, 작품 정보, 스트리밍 동영상이 사용할 수 있는 공간입니다. 다음에 앱을 시작할 때 적용됩니다.</string>
     <string name="st_preload_artwork">아트워크 미리 불러오기</string>
     <string name="st_preload_artwork_hint">Wi-Fi에서는 스크롤하기 전에 줄의 포스터를 미리 불러와요</string>
     <string name="st_show_hidden">숨긴 작품 표시</string>

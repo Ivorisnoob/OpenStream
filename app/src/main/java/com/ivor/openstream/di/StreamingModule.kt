@@ -1,6 +1,8 @@
 package com.ivor.openstream.di
 
+import com.ivor.openstream.data.streaming.StreamProbe
 import com.ivor.openstream.data.streaming.StreamingRepositoryImpl
+import com.ivor.openstream.data.streaming.StreamAvailabilityProbe
 import com.ivor.openstream.domain.repository.StreamingRepository
 import dagger.Binds
 import dagger.Module
@@ -16,4 +18,7 @@ import dagger.hilt.components.SingletonComponent
 abstract class StreamingBindingsModule {
     @Binds
     abstract fun bindStreamingRepository(implementation: StreamingRepositoryImpl): StreamingRepository
+
+    @Binds
+    abstract fun bindStreamAvailabilityProbe(implementation: StreamProbe): StreamAvailabilityProbe
 }

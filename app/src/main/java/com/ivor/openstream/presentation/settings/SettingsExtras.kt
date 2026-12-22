@@ -499,6 +499,7 @@ private val LIBRARIES = listOf(
     Library("Jetpack Compose and Material 3", "Google", "Apache License 2.0", "https://developer.android.com/jetpack/compose"),
     Library("AndroidX (Activity, Core, Lifecycle, Navigation, Room)", "Google", "Apache License 2.0", "https://github.com/androidx/androidx"),
     Library("Media3 and ExoPlayer", "Google", "Apache License 2.0", "https://github.com/androidx/media"),
+    Library("Anime4K (the Anime4K Restore and Denoise looks)", "bloc97", "MIT License", "https://github.com/bloc97/Anime4K"),
     Library("Compose for TV", "Google", "Apache License 2.0", "https://developer.android.com/jetpack/androidx/releases/tv"),
     Library("Material Components for Android", "Google", "Apache License 2.0", "https://github.com/material-components/material-components-android"),
     Library("Dagger and Hilt", "Google", "Apache License 2.0", "https://github.com/google/dagger"),

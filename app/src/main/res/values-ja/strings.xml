@@ -14,6 +14,7 @@
     <string name="action_delete">削除</string>
     <string name="action_remove">削除</string>
     <string name="action_retry">再試行</string>
+    <string name="details_episodes_failed">エピソードを読み込めませんでした。</string>
     <string name="action_try_again">もう一度試す</string>
     <string name="action_search_again">再検索</string>
     <string name="action_open">開く</string>
@@ -72,6 +73,7 @@
     <string name="home_top_charts">トップチャート</string>
     <string name="home_trending_now">今話題</string>
     <string name="home_trending_anime">話題のアニメ</string>
+    <string name="home_recent_anime_episodes">新着アニメエピソード</string>
     <string name="home_popular_movies">人気映画</string>
     <string name="home_popular_series">人気シリーズ</string>
     <string name="home_top_rated">高評価</string>
@@ -169,7 +171,14 @@
     <string name="player_up_next">次に再生</string>
     <string name="player_next_prefix">次：%1$s</string>
     <string name="player_no_source_ready">準備できたソースがありません</string>
+    <string name="player_no_source_matches_filters">このフィルターに合うソースがありません</string>
+    <string name="player_no_source_matches_filters_hint">別の画質か音声を選ぶか、フィルターをクリアしてすべてのソースを表示してください。</string>
+    <string name="player_ends_at">%1$sに終了</string>
     <string name="player_no_source_responded">応答したソースがありません</string>
+    <string name="player_finding_source">ソースを探しています…</string>
+    <string name="player_finding_source_progress">ソースを探しています（%1$d/%2$d）…</string>
+    <string name="player_source_not_found">ソースが見つかりません · タップして再試行</string>
+    <string name="player_cancel_search">ソースの検索をやめる</string>
     <string name="player_no_servers">応答したサーバーがありません</string>
     <string name="player_no_healthy_servers">利用可能なサーバーがありません</string>
     <string name="player_no_healthy_action">利用可能なサーバーがありません。ソースを選ぶか再試行してください。</string>
@@ -231,6 +240,10 @@
     <string name="player_not_responding">応答なし：%1$s</string>
     <string name="player_failed_count">%1$s・%2$dが応答なし</string>
     <string name="sheet_audio">音声</string>
+    <string name="sheet_group_stream_playback">ストリームと再生</string>
+    <string name="sheet_group_audio_subtitles">音声と字幕</string>
+    <string name="sheet_group_picture">映像</string>
+    <string name="sheet_group_tools">ツール</string>
     <string name="sheet_quality">画質</string>
     <string name="sheet_speed">再生速度</string>
     <string name="sheet_subtitles">字幕</string>
@@ -343,6 +356,8 @@
     <string name="st_theme_dark">ダーク</string>
     <string name="st_amoled_black">AMOLEDブラック</string>
     <string name="st_amoled_black_hint">ダーク表示中は純黒の背景を使います。</string>
+    <string name="st_ignore_safe_areas">セーフエリアを無視</string>
+    <string name="st_ignore_safe_areas_hint">カメラの横も含めて画面全体を使います。ステータスバーとナビゲーションバーは非表示になり、端からスワイプすると表示されます。</string>
     <string name="st_floating_nav_bar">フローティングナビゲーションバー</string>
     <string name="st_floating_nav_bar_hint">オフにすると画面下端に通常のバーを固定します。</string>
     <string name="st_dynamic_color">ダイナミックカラー</string>
@@ -370,11 +385,11 @@
     <string name="st_clear_crash">クラッシュレポートをクリア</string>
     <string name="st_crash_cleared">クラッシュレポートをクリアしました</string>
     <string name="st_clear_all_cache">キャッシュをクリア</string>
-    <string name="st_cache_used">アートワークと作品情報で%1$s使用中</string>
-    <string name="st_cache_hint">ページをすばやく開くためアートワークと作品情報を保持</string>
+    <string name="st_cache_used">アートワーク、作品情報、ストリーミング動画で %1$s 使用中</string>
+    <string name="st_cache_hint">ページの表示や巻き戻しを速くするため、アートワーク、作品情報、ストリーミング動画を保存します</string>
     <string name="st_cache_cleared_all">キャッシュをクリアしました</string>
     <string name="st_cache_limit">キャッシュサイズ</string>
-    <string name="st_cache_limit_hint">アートワークと作品情報が使える容量。次回アプリ起動時に反映されます。</string>
+    <string name="st_cache_limit_hint">アートワーク、作品情報、ストリーミング動画が使える容量です。次回アプリ起動時に反映されます。</string>
     <string name="st_preload_artwork">アートワークを先読み</string>
     <string name="st_preload_artwork_hint">Wi-Fi接続時、スクロールする前に各列のポスターを読み込みます</string>
     <string name="st_show_hidden">非表示のタイトルを表示</string>

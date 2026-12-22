@@ -6,6 +6,7 @@ import com.ivor.openstream.data.remote.TmdbApi
 import com.ivor.openstream.data.remote.model.AnimeDetailsDto
 import com.ivor.openstream.data.remote.model.AnimeDto
 import com.ivor.openstream.data.remote.model.SeasonDetailsDto
+import com.ivor.openstream.data.settings.AppSettingsStore
 import com.ivor.openstream.domain.repository.AnimeRepository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -27,7 +28,8 @@ class AnimeRepositoryImpl @Inject constructor(
     @Named(NetworkModule.FRESH_TMDB) private val freshApi: TmdbApi,
     private val sharedPreferences: SharedPreferences,
     private val json: Json,
-    private val kids: KidsContentFilter
+    private val kids: KidsContentFilter,
+    private val appSettings: AppSettingsStore
 ) : AnimeRepository {
 
     private val HISTORY_KEY = "watch_history_list"
@@ -106,6 +108,20 @@ class AnimeRepositoryImpl @Inject constructor(
                     .flatten()
                     .filter { it.originalLanguage == "ja" && it.genreIds.orEmpty().contains(ANIMATION_GENRE) }
             }.ifEmpty { api.discoverTvWith(anime + ("sort_by" to "popularity.desc") + tvKids).results }
+            AnimeCatalog.RECENT_ANIME_EPISODES -> {
+                // Discover's air_date range matches any episode airing in it, so this is the
+                // anime counterpart of "New episodes this week". Anime pages hold a lot of
+                // long-dormant shows with a stray special; vote_count keeps the row to real ones.
+                val today = java.time.LocalDate.now()
+                api.discoverTvWith(
+                    anime + mapOf(
+                        "air_date.gte" to today.minusDays(RECENT_EPISODE_DAYS).toString(),
+                        "air_date.lte" to today.toString(),
+                        "sort_by" to "popularity.desc",
+                        "vote_count.gte" to "10"
+                    ) + tvKids
+                ).results.map { it.copy(mediaType = "tv") }
+            }
             AnimeCatalog.ANIME_MOVIES -> api.discoverMovieWith(
                 anime + mapOf("sort_by" to "popularity.desc", "vote_count.gte" to "100") + movieKids
             ).results.map { it.copy(mediaType = "movie") }
@@ -246,6 +262,9 @@ class AnimeRepositoryImpl @Inject constructor(
     }
 
     override suspend fun addToWatchHistory(anime: AnimeDto) {
+        // "Pause watch history" covers everything that records a title, so it is checked here
+        // rather than at each caller (Details, the player).
+        if (appSettings.current.pauseWatchHistory) return
         val history = getWatchHistory().toMutableList()
         history.removeIf { it.id == anime.id }
         history.add(0, anime)
@@ -274,6 +293,7 @@ class AnimeRepositoryImpl @Inject constructor(
         const val ANIMATION_GENRE = 16
         const val CATALOG_TTL_MS = 3 * 60 * 60 * 1000L
         const val SERVICE_ROW_SIZE = 20
+        const val RECENT_EPISODE_DAYS = 7L
         const val DEFAULT_WATCH_REGION = "US"
     }
 }

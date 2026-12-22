@@ -187,6 +187,7 @@ fun AppNavigation(
     val isOnPlayer = currentDestination?.route?.startsWith("player/") == true
     val miniPlayerViewModel: MiniPlayerViewModel = hiltViewModel()
     val nowPlaying by miniPlayerViewModel.session.nowPlaying.collectAsState()
+    val pendingPlayback by miniPlayerViewModel.handoff.pending.collectAsState()
     val appViewModel: AppViewModel = hiltViewModel()
     // The tab Settings says to open on; fixed for this NavHost, which can't change its start.
     val startRoute = remember {
@@ -608,7 +609,7 @@ fun AppNavigation(
             )
             val miniPlayerFade = ExpressiveMotion.finiteEffectsSpec()
             androidx.compose.animation.AnimatedVisibility(
-                visible = !isOnPlayer && !playerOnScreen && nowPlaying != null,
+                visible = !isOnPlayer && !playerOnScreen && (nowPlaying != null || pendingPlayback != null),
                 enter = fadeIn(miniPlayerFade),
                 exit = fadeOut(miniPlayerFade),
                 modifier = Modifier

@@ -459,8 +459,8 @@ private fun lookSource(preset: VideoShaderPreset): String = when (preset) {
     VideoShaderPreset.COMIC -> LOOK_COMIC
     VideoShaderPreset.SKETCH -> LOOK_SKETCH
     VideoShaderPreset.NIGHT_VISION -> LOOK_NIGHT_VISION
-    VideoShaderPreset.ANIMATION_RESTORE -> LINE_RESTORE
-    VideoShaderPreset.ANIMATION_DENOISE -> FLAT_COLOR_DENOISE
+    VideoShaderPreset.ANIMATION_RESTORE -> LOOK_ANIME4K
+    VideoShaderPreset.ANIMATION_DENOISE -> LOOK_ANIME4K_DENOISE
 }
 
 /** The frame as it is, for Sharpen and the picture sliders on their own. */
@@ -737,41 +737,111 @@ vec3 look(vec2 uv) {
 """
 
 
-// A local-contrast pass for line art. Limit the output to the sampled colour range.
-private const val LINE_RESTORE = """
+/*
+ * Anime4K — https://github.com/bloc97/Anime4K — MIT License
+ *
+ * Copyright (c) 2019-2021 bloc97
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+ * and associated documentation files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use, copy, modify, merge, publish,
+ * distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all copies or
+ * substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+ * BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+ * DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ *
+ * What is ported, and what is not:
+ *
+ * Anime4K's fast stages are chains of small mpv GLSL passes. This stage draws a frame in one pass,
+ * so the two looks below fold the parts that compose into one another into single shaders, with
+ * the same constants as the originals:
+ *
+ *  - ANIMATION_RESTORE (shown as Anime4K Restore) is Restore: De-Ring (Clamp_Highlights) plus Deblur (Upscale_Deblur_DoG_x2's apply
+ *    step, STRENGTH 0.6, BLUR_CURVE 0.6, BLUR_THRESHOLD 0.1, NOISE_THRESHOLD 0.001).
+ *  - ANIMATION_DENOISE (Anime4K Denoise) is Denoise_Bilateral_Mean with its INTENSITY_SIGMA 0.1 and a 3x3 window.
+ *
+ * The CNN / GAN models (Restore_CNN_*, Upscale_CNN_x2_*, Upscale_GAN_*) are not included: they are
+ * dozens of passes and hundreds of kilobytes of weights, sized for an offline player, not for a
+ * per-frame effect on a phone. Their x2 output is also discarded here, because the player's surface
+ * is the screen. The looks are restoration, not colour grades, so the picture keeps its own look.
+ */
+
+/** Anime4K's luma weights, as the GLSL originals use them (BT.601). */
+private const val LOOK_ANIME4K = """
+const vec3 A4K_LUMA = vec3(0.299, 0.587, 0.114);
+
+float a4kLumaAt(vec2 uv) {
+  return dot(texture2D(uTex, uv).rgb, A4K_LUMA);
+}
+
 vec3 look(vec2 uv) {
-  vec2 stepSize = 1.0 / max(uResolution, vec2(1.0));
-  vec3 center = frameAt(uv);
-  vec3 left = texture2D(uTex, uv - vec2(stepSize.x, 0.0)).rgb;
-  vec3 right = texture2D(uTex, uv + vec2(stepSize.x, 0.0)).rgb;
-  vec3 top = texture2D(uTex, uv - vec2(0.0, stepSize.y)).rgb;
-  vec3 bottom = texture2D(uTex, uv + vec2(0.0, stepSize.y)).rgb;
-  vec3 lower = min(center, min(min(left, right), min(top, bottom)));
-  vec3 upper = max(center, max(max(left, right), max(top, bottom)));
-  vec3 detail = center - (left + right + top + bottom) * 0.25;
-  float strength = smoothstep(0.015, 0.12, length(detail));
-  return clamp(center + detail * strength * 0.45, lower, upper);
+  vec2 px = 1.0 / max(uResolution, vec2(1.0));
+  vec3 rgb = frameAt(uv);
+  float l = dot(rgb, A4K_LUMA);
+
+  float xm1 = a4kLumaAt(uv - vec2(px.x, 0.0));
+  float xp1 = a4kLumaAt(uv + vec2(px.x, 0.0));
+  float ym1 = a4kLumaAt(uv - vec2(0.0, px.y));
+  float yp1 = a4kLumaAt(uv + vec2(0.0, px.y));
+  float xm2 = a4kLumaAt(uv - vec2(2.0 * px.x, 0.0));
+  float xp2 = a4kLumaAt(uv + vec2(2.0 * px.x, 0.0));
+  float ym2 = a4kLumaAt(uv - vec2(0.0, 2.0 * px.y));
+  float yp2 = a4kLumaAt(uv + vec2(0.0, 2.0 * px.y));
+
+  // Anime4K's lumGaussian7 on the four arms of a cross. The weights are the original's; the
+  // divisor is their sum over these taps, so the blur keeps the frame's brightness.
+  float blur = (l * 0.38774
+    + (xm1 + xp1 + ym1 + yp1) * 0.24477
+    + (xm2 + xp2 + ym2 + yp2) * 0.06136) / 1.61226;
+
+  // Deblur, with the original's power curve: already sharp edges are left alone and sensor noise
+  // is not amplified.
+  float c = (l - blur) * 0.6;
+  float t = abs(c);
+  if (t > 0.001 && t < 0.1) {
+    t = pow((t - 0.001) / 0.099, 0.6) * 0.099 + 0.001;
+    c = t * sign(c);
+  }
+
+  // Clamp_Highlights' rule: the result may not leave the range of its neighbours, which is what
+  // stops the deblur from ringing around line art.
+  float lo = min(l, min(min(xm1, xp1), min(ym1, yp1)));
+  float hi = max(l, max(max(xm1, xp1), max(ym1, yp1)));
+  float restored = clamp(l + c, lo, hi);
+
+  return rgb + (restored - l);
 }
 """
 
-// A bilateral filter to smooth grain within a flat region while preserving colour edges.
-private const val FLAT_COLOR_DENOISE = """
+/** Anime4K's edge-preserving 3x3 denoise: a bilateral mean over luma and colour together. */
+private const val LOOK_ANIME4K_DENOISE = """
 vec3 look(vec2 uv) {
-  vec2 stepSize = 1.0 / max(uResolution, vec2(1.0));
-  vec3 center = texture2D(uTex, uv).rgb;
-  vec3 result = center;
-  float total = 1.0;
-  for (int row = -1; row <= 1; row++) {
-    for (int col = -1; col <= 1; col++) {
-      if (row == 0 && col == 0) continue;
-      vec2 offset = vec2(float(col), float(row));
-      vec3 sampleColor = texture2D(uTex, uv + offset * stepSize).rgb;
-      vec3 delta = sampleColor - center;
-      float weight = exp(-42.0 * dot(delta, delta)) / (1.0 + dot(offset, offset));
-      result += sampleColor * weight;
-      total += weight;
+  vec2 px = 1.0 / max(uResolution, vec2(1.0));
+  vec3 centre = texture2D(uTex, uv).rgb;
+  // INTENSITY_SIGMA 0.1 of the original: how far in colour a neighbour may be and still count.
+  vec3 window = (centre + 0.0001) * 0.1;
+  vec3 sum = vec3(0.0);
+  float total = 0.0;
+
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec3 v = texture2D(uTex, uv + vec2(float(x), float(y)) * px).rgb;
+      vec3 scaled = (v - centre) / window;
+      float colour = exp(-0.5 * dot(scaled, scaled));
+      // SPATIAL_SIGMA 1.0: the far corners count for e^-1 of the centre.
+      float space = exp(-0.5 * float(x * x + y * y));
+      float w = colour * space;
+      sum += v * w;
+      total += w;
     }
   }
-  return result / total;
+  return sum / max(total, 0.00001);
 }
 """

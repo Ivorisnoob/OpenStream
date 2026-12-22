@@ -61,6 +61,7 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CallToAction
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -362,7 +363,15 @@ fun SettingsScreen(
                             )
                         } else {
                             null
-                        }
+                        },
+                        entry.switch(
+                            key = "ignore-safe-areas",
+                            icon = Icons.Default.Fullscreen,
+                            title = stringResource(R.string.st_ignore_safe_areas),
+                            summary = stringResource(R.string.st_ignore_safe_areas_hint),
+                            checked = appSettings.ignoreSafeAreas,
+                            onCheckedChange = viewModel::setIgnoreSafeAreas
+                        )
                     )
                 )
             )
@@ -1360,6 +1369,7 @@ private fun homeRowLabel(key: String): Pair<ImageVector, String> = when (key) {
     HomeRows.POPULAR_MOVIES -> Icons.Default.Movie to stringResource(R.string.home_popular_movies)
     HomeRows.POPULAR_SERIES -> Icons.Default.Tv to stringResource(R.string.home_popular_series)
     HomeRows.ANIME -> Icons.Default.Animation to stringResource(R.string.home_trending_anime)
+    HomeRows.RECENT_ANIME_EPISODES -> Icons.Default.NewReleases to stringResource(R.string.home_recent_anime_episodes)
     HomeRows.TOP_RATED -> Icons.Default.Star to stringResource(R.string.home_critically_acclaimed)
     HomeRows.ANIME_MOVIES -> Icons.Default.Theaters to stringResource(R.string.home_anime_movies)
     else -> {

@@ -1,5 +1,7 @@
 package com.ivor.openstream.presentation.details
 
+import com.ivor.openstream.data.remote.model.distinctTitles
+import com.ivor.openstream.data.remote.model.listKey
 import com.ivor.openstream.ui.theme.onScrim
 import com.ivor.openstream.presentation.components.bottomContentPadding
 import androidx.compose.foundation.layout.widthIn
@@ -101,6 +103,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -314,7 +317,7 @@ fun DetailsScreen(
                 }
                 // Swiping sideways across the episode list moves to the next or previous season.
                 val orderedSeasons = details.orderedSeasons().map { it.seasonNumber }
-                val selectedSeason = state.selectedSeasonDetails?.seasonNumber
+                val selectedSeason = state.failedSeason ?: state.selectedSeasonDetails?.seasonNumber
                 val seasonSwipe = Modifier.seasonSwipe(
                     onPrevious = {
                         val index = orderedSeasons.indexOf(selectedSeason)
@@ -342,7 +345,7 @@ fun DetailsScreen(
                             SectionTitle(stringResource(R.string.details_episodes))
                             SeasonPicker(
                                 details = details,
-                                selected = state.selectedSeasonDetails?.seasonNumber,
+                                selected = state.failedSeason ?: state.selectedSeasonDetails?.seasonNumber,
                                 onSelect = viewModel::loadSeason,
                                 latest = latestEpisode,
                                 onLatest = viewModel::jumpToLatest
@@ -352,6 +355,24 @@ fun DetailsScreen(
                             item(key = "episodes-loading") {
                                 Box(Modifier.fillMaxWidth().height(160.dp).then(seasonSwipe), contentAlignment = Alignment.Center) {
                                     LoadingIndicator()
+                                }
+                            }
+                        } else if (state.failedSeason != null) {
+                            val failed = state.failedSeason
+                            item(key = "episodes-failed") {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 20.dp).then(seasonSwipe),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Text(
+                                        stringResource(R.string.details_episodes_failed),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    FilledTonalButton(onClick = { viewModel.loadSeason(failed) }) {
+                                        Text(stringResource(R.string.action_retry))
+                                    }
                                 }
                             }
                         } else {
@@ -1684,7 +1705,7 @@ private fun RecommendationRail(
         contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(items, key = { it.id }) { anime ->
+        items(items.distinctTitles(defaultMediaType), key = { it.listKey(defaultMediaType) }) { anime ->
             Column(
                 modifier = Modifier
                     .width(124.dp)

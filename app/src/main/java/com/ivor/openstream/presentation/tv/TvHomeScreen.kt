@@ -1,5 +1,7 @@
 package com.ivor.openstream.presentation.tv
 
+import com.ivor.openstream.data.remote.model.distinctTitles
+import com.ivor.openstream.data.remote.model.listKey
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -331,7 +333,7 @@ private fun ContinueCard(progress: WatchProgress, onClick: () -> Unit, onFocused
 @Composable
 private fun TitleRail(rail: HomeRail, onOpen: (AnimeDto) -> Unit, onFocused: (AnimeDto) -> Unit) {
     TvRail(title = rail.title) {
-        items(rail.items, key = { "${rail.key}:${it.id}" }) { item ->
+        items(rail.items.distinctTitles(), key = { "${rail.key}:${it.listKey()}" }) { item ->
             TvPosterCard(
                 title = item.name,
                 posterPath = item.posterPath,

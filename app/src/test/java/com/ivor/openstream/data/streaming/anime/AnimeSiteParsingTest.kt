@@ -56,4 +56,43 @@ class AnimeSiteParsingTest {
             dataAttributes(tag)
         )
     }
+
+    @Test
+    fun `anipm beta folder moves the id in front of the watch slug`() {
+        assertEquals("21-one-piece", anipmBetaFolder("/watch/one-piece-21", 21))
+        assertEquals(
+            "180136-the-exiled-heavy-knight-knows-how-to-game-the-system",
+            anipmBetaFolder("/watch/the-exiled-heavy-knight-knows-how-to-game-the-system-180136", 180136)
+        )
+        // A nested route still resolves from its last segment.
+        assertEquals("21-one-piece", anipmBetaFolder("/watch/anime/one-piece-21/", 21))
+    }
+
+    @Test
+    fun `anipm beta folder is rejected when it is not this title`() {
+        assertEquals(null, anipmBetaFolder("/watch/one-piece-21", 22))
+        assertEquals(null, anipmBetaFolder("/watch/one-piece", 21))
+        assertEquals(null, anipmBetaFolder(null, 21))
+    }
+
+    @Test
+    fun `anipm library folder reads the authoritative cdn folder`() {
+        val library = """
+            {
+              "built": "2026-11-27T09:29:04.363Z",
+              "titles": [
+                {"id": 21, "title": "One Piece", "lib": {"folder": "21-one-piece", "eps": [1]}},
+                {"id": 185575, "title": "My Awkward Senpai", "lib": {"folder": "185575-awkward-senpai", "eps": [1, 2]}},
+                {"id": 999, "title": "No folder", "lib": {"eps": [1]}}
+              ]
+            }
+        """.trimIndent()
+
+        assertEquals("185575-awkward-senpai", anipmLibraryFolder(library, 185575))
+        assertEquals("21-one-piece", anipmLibraryFolder(library, 21))
+        assertEquals(null, anipmLibraryFolder(library, 999))
+        assertEquals(null, anipmLibraryFolder(library, 123456))
+        assertEquals(null, anipmLibraryFolder("{}", 185575))
+        assertEquals(null, anipmLibraryFolder("not json", 185575))
+    }
 }

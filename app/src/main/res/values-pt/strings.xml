@@ -14,6 +14,7 @@
     <string name="action_delete">Excluir</string>
     <string name="action_remove">Remover</string>
     <string name="action_retry">Tentar de novo</string>
+    <string name="details_episodes_failed">Não foi possível carregar estes episódios.</string>
     <string name="action_try_again">Tente de novo</string>
     <string name="action_search_again">Buscar de novo</string>
     <string name="action_open">Abrir</string>
@@ -72,6 +73,7 @@
     <string name="home_top_charts">Tops</string>
     <string name="home_trending_now">Em alta agora</string>
     <string name="home_trending_anime">Animes em alta</string>
+    <string name="home_recent_anime_episodes">Novos episódios de anime</string>
     <string name="home_popular_movies">Filmes populares</string>
     <string name="home_popular_series">Séries populares</string>
     <string name="home_top_rated">Bem avaliados</string>
@@ -169,7 +171,14 @@
     <string name="player_up_next">A seguir</string>
     <string name="player_next_prefix">Próximo: %1$s</string>
     <string name="player_no_source_ready">Nenhuma fonte pronta</string>
+    <string name="player_no_source_matches_filters">Nenhuma fonte corresponde a estes filtros</string>
+    <string name="player_no_source_matches_filters_hint">Escolha outra qualidade ou outro áudio, ou limpe os filtros para ver todas as fontes.</string>
+    <string name="player_ends_at">Termina às %1$s</string>
     <string name="player_no_source_responded">Nenhuma fonte respondeu</string>
+    <string name="player_finding_source">A procurar uma fonte…</string>
+    <string name="player_finding_source_progress">A procurar uma fonte (%1$d/%2$d)…</string>
+    <string name="player_source_not_found">Nenhuma fonte encontrada · Toque para tentar novamente</string>
+    <string name="player_cancel_search">Parar de procurar uma fonte</string>
     <string name="player_no_servers">Nenhum servidor respondeu</string>
     <string name="player_no_healthy_servers">Sem mais servidores íntegros</string>
     <string name="player_no_healthy_action">Sem mais servidores íntegros. Escolha uma fonte ou tente de novo.</string>
@@ -231,6 +240,10 @@
     <string name="player_not_responding">Sem resposta: %1$s</string>
     <string name="player_failed_count">%1$s · %2$d sem resposta</string>
     <string name="sheet_audio">Áudio</string>
+    <string name="sheet_group_stream_playback">Transmissão e reprodução</string>
+    <string name="sheet_group_audio_subtitles">Áudio e legendas</string>
+    <string name="sheet_group_picture">Imagem</string>
+    <string name="sheet_group_tools">Ferramentas</string>
     <string name="sheet_quality">Qualidade</string>
     <string name="sheet_speed">Velocidade</string>
     <string name="sheet_subtitles">Legendas</string>
@@ -343,6 +356,8 @@
     <string name="st_theme_dark">Escuro</string>
     <string name="st_amoled_black">Preto AMOLED</string>
     <string name="st_amoled_black_hint">Superfícies totalmente pretas quando a app está escura.</string>
+    <string name="st_ignore_safe_areas">Ignorar áreas seguras</string>
+    <string name="st_ignore_safe_areas_hint">Utilize o ecrã inteiro, incluindo junto à câmara. As barras de estado e de navegação ficam ocultas; deslize a partir de uma margem para as ver.</string>
     <string name="st_floating_nav_bar">Barra de navegação flutuante</string>
     <string name="st_floating_nav_bar_hint">Desativada, uma barra normal fica fixa no fundo.</string>
     <string name="st_dynamic_color">Cor dinâmica</string>
@@ -370,11 +385,11 @@
     <string name="st_clear_crash">Limpar relatórios de crash</string>
     <string name="st_crash_cleared">Relatórios de crash apagados</string>
     <string name="st_clear_all_cache">Limpar cache</string>
-    <string name="st_cache_used">%1$s usados por artes e informações dos títulos</string>
-    <string name="st_cache_hint">Artes e informações dos títulos guardadas para abrir páginas mais rápido</string>
+    <string name="st_cache_used">%1$s usados por imagens, informações dos títulos e vídeo transmitido</string>
+    <string name="st_cache_hint">Imagens, informações dos títulos e vídeo transmitido guardados para abrir páginas e recuar mais depressa</string>
     <string name="st_cache_cleared_all">Cache limpo</string>
     <string name="st_cache_limit">Tamanho do cache</string>
-    <string name="st_cache_limit_hint">Espaço que as artes e informações dos títulos podem usar. Aplica-se na próxima abertura da app.</string>
+    <string name="st_cache_limit_hint">Espaço que as imagens, as informações dos títulos e o vídeo transmitido podem usar. Aplica-se na próxima vez que a app abrir.</string>
     <string name="st_preload_artwork">Pré-carregar artes</string>
     <string name="st_preload_artwork_hint">No Wi-Fi, carrega os posters das filas antes de lá chegar</string>
     <string name="st_show_hidden">Mostrar títulos ocultos</string>

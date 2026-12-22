@@ -44,14 +44,17 @@ object NetworkModule {
     fun provideAuthInterceptor(): Interceptor = Interceptor { chain ->
         val original = chain.request()
         val originalHttpUrl = original.url
+        // The key is TMDB's alone: a redirect or an absolute URL to another host on this client
+        // must not carry it there.
+        if (originalHttpUrl.host != "api.themoviedb.org") return@Interceptor chain.proceed(original)
         val url = originalHttpUrl.newBuilder()
             .addQueryParameter("api_key", BuildConfig.TMDB_API_KEY)
             .apply {
                 // No adult titles anywhere in the app, for every profile.
-                if (originalHttpUrl.host == "api.themoviedb.org" && originalHttpUrl.queryParameter("include_adult") == null) addQueryParameter("include_adult", "false")
+                if (originalHttpUrl.queryParameter("include_adult") == null) addQueryParameter("include_adult", "false")
             }
             .build()
-        
+
         val request = original.newBuilder()
             .url(url)
             .build()

@@ -14,6 +14,7 @@ object HomeRows {
     const val POPULAR_MOVIES = "popular-movies"
     const val POPULAR_SERIES = "popular-series"
     const val ANIME = "anime"
+    const val RECENT_ANIME_EPISODES = "recent-anime-episodes"
     const val TOP_RATED = "top-rated"
     const val ANIME_MOVIES = "anime-movies"
 
@@ -30,16 +31,25 @@ object HomeRows {
         POPULAR_MOVIES,
         POPULAR_SERIES,
         ANIME,
+        RECENT_ANIME_EPISODES,
         TOP_RATED,
         ANIME_MOVIES
     ) + StreamingService.entries.map(::serviceKey)
 
     /**
-     * Every row in the user's [order]; rows the order does not mention (new ones after an update)
-     * go after it, in their default order. Unknown keys are dropped.
+     * Every row in the user's [order]. A row the order does not mention (one added by an update)
+     * goes right after the row it follows by default, so a new anime row lands beside the other
+     * anime rows instead of at the bottom of a reordered Home. Unknown keys are dropped.
      */
-    fun ordered(order: List<String>): List<String> =
-        order.filter { it in DEFAULT_ORDER }.distinct() + DEFAULT_ORDER.filterNot { it in order }
+    fun ordered(order: List<String>): List<String> {
+        val rows = order.filter { it in DEFAULT_ORDER }.distinct().toMutableList()
+        DEFAULT_ORDER.forEachIndexed { index, key ->
+            if (key in rows) return@forEachIndexed
+            val anchor = DEFAULT_ORDER.subList(0, index).lastOrNull { it in rows }
+            rows.add(if (anchor == null) 0 else rows.indexOf(anchor) + 1, key)
+        }
+        return rows
+    }
 
     /** [key] moved by [delta] places in the full order. */
     fun move(order: List<String>, key: String, delta: Int): List<String> {

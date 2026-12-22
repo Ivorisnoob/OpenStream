@@ -91,11 +91,23 @@ Rules:
   episode plus a fingerprint of the installed sources, order and search mode) and only keeps complete
   searches that found something; `onPlaybackError` drops the episode's entry. No source documents
   how long its links stay valid, which is why the window is short.
+  `StreamProbe` reads a prefix of a link (first bytes, or playlist plus first segment) to tell
+  playable, dead (error status/page, empty) and no answer apart; `DeadStreamLinks` remembers dead
+  links for 10 minutes and the player sorts them last (never drops them). The player probes its
+  first automatic pick while it loads and skips it silently if dead; the next-episode warm-up
+  (last 5 minutes) probes the next episode's top 3. When the player screen closes before
+  anything played, `PlaybackHandoff` carries the search on in the app scope, probes and starts
+  servers through `PlaybackSession.playFromSearch` (failing over up to 4 times, waiting for the
+  app to be in the foreground unless background playback is on), and the mini player shows a
+  "Finding a source" card. Opening the player again cancels it.
   Engines: `vidking-direct` (`VidkingDirectApi`, encrypted payload, prefers the master playlist so
   quality switches in-player), `web-embed` and `vidking-webview` (`WebEmbedResolver`: first a native
   pass through `HosterExtractors` (Filemoon, StreamWish/VidHide, Voe, Mp4Upload, Vidmoly, ok.ru) when
   the embed is or frames a known hoster, else a hidden WebView that records media requests).
-  Anime engines (`data/streaming/anime`): `anikoto`, `reanime`, `animepahe`, `fouranimo`, `animegg`.
+  Anime engines (`data/streaming/anime`): `anikoto`, `reanime`, `animepahe`, `fouranimo`, `animegg`,
+  `anipm-beta` (direct HLS on AniPM's CDN) and `anipm-default` (its Settlar embed in the WebView).
+  Every server a source returns must be an http(s) link (`StreamUrlPolicy`, applied in
+  `ExtensionStreamProvider`): Media3's DefaultDataSource would otherwise open `file:`/`content:`.
   `stremio` (`StremioAddonProvider`): any Stremio add-on by base URL; direct-`url` streams only
   (no torrents/debrid). A pasted Stremio `manifest.json` becomes a one-add-on repository
   (`ExtensionIndexParser`), installed right away when it can play.
@@ -112,6 +124,12 @@ Rules:
   to it and never releases it; leaving the player keeps playback going in `MiniPlayer`. The session
   also records watch progress (`WatchProgressRepository`) and queues the next episode for
   Continue Watching. Debug builds log player events under `EventLogger`.
+  `StreamCache` keeps bytes streams already sent (`cacheDir/playback_buffer`, LRU sized by the
+  Cache size setting, a tenth of free space at most), keyed by URL + headers so a reopen within
+  the links' life reads from disk; playlists are never cached, a stream that fails as a source
+  drops what it wrote, and entries untouched for a day are trimmed at startup. Request headers
+  go to every host a stream touches, except Cookie and Authorization, which only go to the
+  stream's own site (registrable domain).
   The session also owns a `MediaSession`; `PlaybackService` (Media3 `MediaSessionService`) shows it
   as the media notification and keeps playback going in the background. The service is started
   with a plain `startService` and adds the session itself in `onCreate`: Media3 1.3 ignores a plain
@@ -163,7 +181,9 @@ Rules:
   disk cache for Home rows and Details rails off screen: unmetered network only, not with Data Saver,
   battery saver or on low-RAM devices, two at a time, after a 1.5 s head start, skipping anything
   already on disk. `AppCaches` measures and clears all of it for Settings.
-- **Settings.** `AppSettingsStore` (SharedPreferences) holds theme, dynamic color, the phone tab bar style
+- **Settings.** `AppSettingsStore` (SharedPreferences) holds theme, dynamic color, Ignore safe areas
+  (`WindowChrome`: bars hidden, cutout inset zeroed by a listener in `MainActivity`, re-hidden on
+  window focus; the player restores it on leaving fullscreen), the phone tab bar style
   (floating toolbar or docked `ShortNavigationBar`), DNS,
   Wi-Fi-only and charging-only downloads, the subtitle languages saved with downloads, cache size and
   artwork preload, haptics (off: `MainActivity` provides a no-op `LocalHapticFeedback`), paused watch

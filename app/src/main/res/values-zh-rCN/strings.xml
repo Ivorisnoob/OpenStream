@@ -14,6 +14,7 @@
     <string name="action_delete">删除</string>
     <string name="action_remove">移除</string>
     <string name="action_retry">重试</string>
+    <string name="details_episodes_failed">无法加载这些剧集。</string>
     <string name="action_try_again">再试一次</string>
     <string name="action_search_again">重新搜索</string>
     <string name="action_open">打开</string>
@@ -72,6 +73,7 @@
     <string name="home_top_charts">热门榜单</string>
     <string name="home_trending_now">正在热播</string>
     <string name="home_trending_anime">热门动画</string>
+    <string name="home_recent_anime_episodes">最新动画剧集</string>
     <string name="home_popular_movies">热门电影</string>
     <string name="home_popular_series">热门剧集</string>
     <string name="home_top_rated">高分推荐</string>
@@ -169,7 +171,14 @@
     <string name="player_up_next">接下来</string>
     <string name="player_next_prefix">下一个：%1$s</string>
     <string name="player_no_source_ready">暂无可用来源</string>
+    <string name="player_no_source_matches_filters">没有符合这些筛选条件的来源</string>
+    <string name="player_no_source_matches_filters_hint">换一个画质或音轨，或清除筛选以查看全部来源。</string>
+    <string name="player_ends_at">%1$s 结束</string>
     <string name="player_no_source_responded">没有来源响应</string>
+    <string name="player_finding_source">正在查找片源…</string>
+    <string name="player_finding_source_progress">正在查找片源（%1$d/%2$d）…</string>
+    <string name="player_source_not_found">未找到片源 · 点按重试</string>
+    <string name="player_cancel_search">停止查找片源</string>
     <string name="player_no_servers">没有服务器响应</string>
     <string name="player_no_healthy_servers">没有可用的健康服务器</string>
     <string name="player_no_healthy_action">没有可用的健康服务器。请选择来源或重试。</string>
@@ -231,6 +240,10 @@
     <string name="player_not_responding">无响应：%1$s</string>
     <string name="player_failed_count">%1$s · %2$d 无响应</string>
     <string name="sheet_audio">音频</string>
+    <string name="sheet_group_stream_playback">串流与播放</string>
+    <string name="sheet_group_audio_subtitles">音频与字幕</string>
+    <string name="sheet_group_picture">画面</string>
+    <string name="sheet_group_tools">工具</string>
     <string name="sheet_quality">清晰度</string>
     <string name="sheet_speed">倍速</string>
     <string name="sheet_subtitles">字幕</string>
@@ -343,6 +356,8 @@
     <string name="st_theme_dark">深色</string>
     <string name="st_amoled_black">AMOLED 纯黑</string>
     <string name="st_amoled_black_hint">深色模式下使用纯黑背景。</string>
+    <string name="st_ignore_safe_areas">忽略安全区域</string>
+    <string name="st_ignore_safe_areas_hint">使用整个屏幕，包括摄像头旁边的区域。状态栏和导航栏保持隐藏；从边缘滑入即可查看。</string>
     <string name="st_floating_nav_bar">悬浮导航栏</string>
     <string name="st_floating_nav_bar_hint">关闭后改用固定在底部的标准导航栏。</string>
     <string name="st_dynamic_color">动态配色</string>
@@ -370,11 +385,11 @@
     <string name="st_clear_crash">清除崩溃报告</string>
     <string name="st_crash_cleared">崩溃报告已清除</string>
     <string name="st_clear_all_cache">清除缓存</string>
-    <string name="st_cache_used">封面和影片信息占用 %1$s</string>
-    <string name="st_cache_hint">保留封面和影片信息，让页面打开更快</string>
+    <string name="st_cache_used">图片、作品信息和串流视频已使用 %1$s</string>
+    <string name="st_cache_hint">保存图片、作品信息和串流视频，让页面打开和回退更快</string>
     <string name="st_cache_cleared_all">缓存已清除</string>
     <string name="st_cache_limit">缓存大小</string>
-    <string name="st_cache_limit_hint">封面和影片信息可占用的空间。下次启动应用时生效。</string>
+    <string name="st_cache_limit_hint">图片、作品信息和串流视频可使用的空间。下次启动应用时生效。</string>
     <string name="st_preload_artwork">预加载封面</string>
     <string name="st_preload_artwork_hint">连接 Wi-Fi 时，在你滚动到之前预先加载各行的海报</string>
     <string name="st_show_hidden">显示已隐藏的标题</string>

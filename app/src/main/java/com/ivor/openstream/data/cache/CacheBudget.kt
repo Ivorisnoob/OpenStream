@@ -8,6 +8,8 @@ object CacheBudget {
     /** Coil's default folder, kept so artwork cached before this setting existed survives. */
     const val IMAGE_DIR = "coil3_disk_cache"
     const val METADATA_DIR = "tmdb_http"
+    /** Bytes streams already sent; see StreamCache. The folder name predates that class. */
+    const val STREAM_DIR = "playback_buffer"
 
     private const val MIN_BYTES = 10L * 1024 * 1024
 
