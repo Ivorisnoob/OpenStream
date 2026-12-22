@@ -65,6 +65,7 @@ import com.ivor.openstream.data.settings.AppSettingsStore
 import com.ivor.openstream.data.streaming.DownloadRequestHeaderStore
 import com.ivor.openstream.data.streaming.BROWSER_USER_AGENT
 import com.ivor.openstream.data.streaming.ImagePrefixStrippingDataSource
+import com.ivor.openstream.data.streaming.MatroskaSeekExtractorsFactory
 import com.ivor.openstream.domain.model.VideoServer
 import com.ivor.openstream.domain.model.StreamQuality
 import com.ivor.openstream.domain.model.WatchProgress
@@ -1318,6 +1319,7 @@ class PlaybackSession @Inject constructor(
             .setUpstreamDataSourceFactory(upstream)
             .setCacheWriteDataSinkFactory(null)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        val strippingFactory = ImagePrefixStrippingDataSource.Factory(dataSource)
         val trackSelector = DefaultTrackSelector(context).apply {
             parameters = codecPreferences()
         }
@@ -1335,8 +1337,10 @@ class PlaybackSession @Inject constructor(
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setMediaSourceFactory(
-                DefaultMediaSourceFactory(context)
-                    .setDataSourceFactory(ImagePrefixStrippingDataSource.Factory(dataSource))
+                DefaultMediaSourceFactory(
+                    strippingFactory,
+                    MatroskaSeekExtractorsFactory(strippingFactory)
+                )
             )
             .setTrackSelector(trackSelector)
             .build()

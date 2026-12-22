@@ -78,10 +78,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
@@ -798,7 +800,8 @@ fun ExoPlayerView(
                                 format.label?.takeIf { languageName != null && it != languageName },
                                 channels
                             ).joinToString(" · ").ifEmpty { null },
-                            isSelected = group.isTrackSelected(trackIndex)
+                            isSelected = group.isTrackSelected(trackIndex),
+                            formatKey = audioFormatKey(format)
                         )
                     }
                 }
@@ -2264,15 +2267,14 @@ fun ExoPlayerView(
                 onVideoShadersChange = onVideoShadersChange,
                 onZoomToFillChange = { zoomToFill = it },
                 onAudioSelected = { option ->
-                    val tracks = exoPlayer.currentTracks
-                    if (option.groupIndex < tracks.groups.size) {
+                    findAudioTrack(exoPlayer.currentTracks, option)?.let { (trackGroup, trackIndex) ->
                         exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
                             .buildUpon()
                             .setPreferredAudioLanguage(option.language)
                             .setOverrideForType(
                                 TrackSelectionOverride(
-                                    tracks.groups[option.groupIndex].mediaTrackGroup,
-                                    listOf(option.trackIndex)
+                                    trackGroup,
+                                    listOf(trackIndex)
                                 )
                             )
                             .build()
@@ -2600,6 +2602,33 @@ private fun currentBrightness(activity: Activity?): Float {
         Settings.System.getInt(activity.contentResolver, Settings.System.SCREEN_BRIGHTNESS)
     }.getOrNull() ?: return 0.5f
     return (system / 255f).coerceIn(0f, 1f)
+}
+
+private fun audioFormatKey(format: Format): String = listOf(
+    format.id,
+    format.label,
+    format.language,
+    format.codecs,
+    format.channelCount.toString(),
+    format.sampleRate.toString(),
+    format.bitrate.toString()
+).joinToString("|")
+
+private fun findAudioTrack(tracks: Tracks, option: AudioOption): Pair<TrackGroup, Int>? {
+    val key = option.formatKey
+    if (key != null) {
+        for (group in tracks.groups) {
+            if (group.type != C.TRACK_TYPE_AUDIO) continue
+            for (trackIndex in 0 until group.length) {
+                if (audioFormatKey(group.getTrackFormat(trackIndex)) == key) {
+                    return group.mediaTrackGroup to trackIndex
+                }
+            }
+        }
+    }
+    val indexed = tracks.groups.getOrNull(option.groupIndex) ?: return null
+    if (indexed.type != C.TRACK_TYPE_AUDIO || option.trackIndex !in 0 until indexed.length) return null
+    return indexed.mediaTrackGroup to option.trackIndex
 }
 
 /** English name for a real ISO 639 code (`ja`, `jpn`, `pt-BR`), or null for junk and `und`. */

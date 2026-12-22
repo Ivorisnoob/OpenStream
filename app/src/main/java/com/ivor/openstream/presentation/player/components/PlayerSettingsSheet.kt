@@ -153,7 +153,8 @@ data class AudioOption(
     val groupIndex: Int,
     val trackIndex: Int,
     val detail: String?,
-    val isSelected: Boolean
+    val isSelected: Boolean,
+    val formatKey: String? = null
 )
 
 /**
