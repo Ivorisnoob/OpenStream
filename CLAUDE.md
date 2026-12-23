@@ -30,13 +30,14 @@ releases. Detail: `docs/CI.md`.
 
 Versions live only in `gradle/libs.versions.toml`; never hard-code them in Gradle files.
 
-- Gradle 9.9.2 (pinned in `gradle/wrapper/gradle-wrapper.properties`), AGP 9.4 with **built-in Kotlin**: the app module does not apply
+- Gradle 9.9.4 (pinned in `gradle/wrapper/gradle-wrapper.properties`), AGP 9.5 with **built-in Kotlin**: the app module does not apply
   `org.jetbrains.kotlin.android` and has no `kotlinOptions`. The root build declares the Kotlin plugin
-  only to pin its version (2.3.21).
-- compileSdk 37, targetSdk 36, minSdk 26.
-- Compose BOM 2026.09.00 with **Material 3 `1.5.0-alpha29`** (Expressive). KSP, Hilt, Room 2.8,
-  kotlinx-serialization, Retrofit/OkHttp, Coil 3, Media3 1.3.
-- Alpha APIs change between releases. Before using a Material 3 API, confirm it exists in alpha29
+  only to pin its version (2.4.21). Hilt 2.61 reads Kotlin metadata up to 2.4, so Kotlin 2.5 waits
+  for a newer Hilt.
+- compileSdk 37.1 (Compose 1.13 and Coil 3.7 need the minor version), targetSdk 36, minSdk 26.
+- Compose BOM 2026.12.00 with **Material 3 `1.5.0`** (Expressive). KSP, Hilt, Room 2.8,
+  kotlinx-serialization, Retrofit 3, OkHttp 5, Coil 3, Media3 1.11 (SmoothMotion needs 1.11).
+- Expressive APIs change between releases. Before using a Material 3 API, confirm it exists in 1.5.0
   (for example, `javap` on the cached AAR under `~/.gradle/caches/modules-2`). Known change: `Slider`
   with custom `thumb`/`track` is now state-based (`rememberSliderState`).
 

@@ -78,7 +78,7 @@ Moved from CLAUDE.md. One heading per feature.
   stream's own site (registrable domain).
   The session also owns a `MediaSession`; `PlaybackService` (Media3 `MediaSessionService`) shows it
   as the media notification and keeps playback going in the background. The service is started
-  with a plain `startService` and adds the session itself in `onCreate`: Media3 1.3 ignores a plain
+  with a plain `startService` and adds the session itself in `onCreate`: Media3 1.3 ignored a plain
   start intent, and `startForegroundService` crashes the app when `startForeground` doesn't follow.
 
 ## Casting

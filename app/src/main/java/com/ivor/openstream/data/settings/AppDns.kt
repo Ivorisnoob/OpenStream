@@ -59,8 +59,7 @@ class AppDns @Inject constructor(
                 .client(bootstrapClient)
                 .url(url.toHttpUrl())
                 .bootstrapDnsHosts(provider.bootstrapHosts.map(InetAddress::getByName))
-                // OkHttp 4 tries addresses one by one, so an unreachable IPv6 route would stall
-                // every connection until it timed out.
+                // IPv4 only, so an unreachable IPv6 route can never hold up a connection.
                 .includeIPv6(false)
                 .build()
         }

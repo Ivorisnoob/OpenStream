@@ -108,7 +108,7 @@ Without a key the app falls back to TMDB's `DEMO_KEY`, which is heavily rate-lim
 
 | Area | What's used |
 | --- | --- |
-| UI | Jetpack Compose, Material 3 Expressive (`1.5.0-alpha29`) |
+| UI | Jetpack Compose, Material 3 Expressive (`1.5.0`) |
 | Language and build | Kotlin 2.3, AGP 9 with built-in Kotlin, Gradle version catalog |
 | Architecture | Single activity, Navigation Compose, MVVM with `StateFlow`, Hilt |
 | Data | Retrofit, OkHttp, kotlinx-serialization, Room, Coil 3 |
