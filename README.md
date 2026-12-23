@@ -48,26 +48,36 @@ quality switching, subtitles, dubs, downloads and picture-in-picture.
 **Discover**
 - A Home screen with a trending carousel, a top 10, new episodes this week, and popular movies,
   series and anime
+- Like titles to get a row of matches picked for you
 - Search that runs as you type, with filters, genres, trending picks and recent searches
-- Title pages with seasons and episodes, cast, trailers and similar titles
+- Title pages with seasons and episodes, cast, trailers that play in the app, and similar titles
 
 **Watch**
 - Continue watching: resume from the exact spot, and the next episode is lined up for you
 - Auto-play the next episode, and watched marks on episodes you've finished
 - Switch quality in the player (up to 4K where the source has it)
 - Subtitles in many languages, from the stream or from OpenSubtitles
+- Cast to a TV with Chromecast, or install the app on Android TV
+- Smooth motion, picture looks and volume boost when you want them
 - Pick the audio: original, dub, or another language when a source carries it
 - A mini player keeps the video going while you browse, and picture-in-picture works outside the app
 
 **Keep**
 - Download a single episode or a whole season, with pause, resume and retry, and play it offline
+- Smart downloads that keep your next episodes ready, and saving a download as a normal video file
+- Profiles with their own lists and history, including kids profiles and PINs
+- New episode notifications, reminders and a calendar of what's coming
+- Back up your library to a file and restore it
+- A Continue watching widget for your home screen
+- Your stats: time watched, top genres, finished shows and most watched titles
 - Saved and History, each with its own search, filters and sorting
 - In-app updates: check GitHub for a new release, then download and install it without leaving the app
 
 **Feel**
 - Material 3 Expressive design with dynamic color on Android 12 and up
 - A themed app icon that follows your wallpaper colors
-- Layouts built for phones, tablets and landscape
+- Layouts built for phones, tablets, landscape and TV
+- Translated into 13 languages and regional variants
 
 ## How streams work
 

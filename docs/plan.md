@@ -1,5 +1,8 @@
 # Plan: Multi-Provider Streaming Architecture ("Option 1")
 
+> **Old planning document.** Kept for background only; it does not describe the app as it is now.
+> See `docs/FEATURES.md` for how things work.
+
 **Status:** Proposed · **Author:** Agent-assisted planning session · **Target:** OpenStream Android app
 
 ---

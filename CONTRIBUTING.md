@@ -96,7 +96,6 @@ list back as a user before committing.
    the testers' post comes out mangled).
 2. **For anything bigger than a small fix, open an issue first** so the
    approach can be agreed before you spend time on it.
-   [docs/ROADMAP.md](docs/ROADMAP.md) lists what is planned.
 
 3. **Read [CLAUDE.md](CLAUDE.md) before you write code.** It is short, and it
    holds the rules that are bugs to break even when the build passes (no
