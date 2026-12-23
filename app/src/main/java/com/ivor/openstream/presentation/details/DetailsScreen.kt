@@ -177,6 +177,12 @@ fun DetailsScreen(
     val rating by viewModel.rating.collectAsState()
     var showListSheet by remember { mutableStateOf(false) }
     var confirmUnwatched by remember { mutableStateOf(false) }
+    var openTrailer by remember { mutableStateOf<VideoDto?>(null) }
+    val playTrailer: (VideoDto) -> Unit = { video ->
+        viewModel.pauseForTrailer()
+        openTrailer = video
+    }
+    openTrailer?.let { video -> TrailerPlayerDialog(video, onDismiss = { openTrailer = null }) }
     val downloadOptions by viewModel.downloadOptions.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
@@ -277,6 +283,7 @@ fun DetailsScreen(
                             }
                         },
                         trailer = trailers.firstOrNull(),
+                        onTrailer = playTrailer,
                         modifier = actionsModifier
                     )
                 }
@@ -418,7 +425,7 @@ fun DetailsScreen(
                     if (trailers.isNotEmpty()) {
                         item(key = "trailers") {
                             SectionTitle(stringResource(R.string.trailers_title))
-                            TrailerRail(trailers)
+                            TrailerRail(trailers, onPlay = playTrailer)
                         }
                     }
 
@@ -920,6 +927,7 @@ private fun PrimaryActions(
     movieDownload: DownloadEntity?,
     hasTrailer: Boolean,
     trailer: VideoDto?,
+    onTrailer: (VideoDto) -> Unit,
     onPlay: () -> Unit,
     isWatched: Boolean,
     watchedBusy: Boolean,
@@ -936,7 +944,6 @@ private fun PrimaryActions(
     onRate: (Int) -> Unit,
     modifier: Modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp)
 ) {
-    val uriHandler = LocalUriHandler.current
     Column(modifier = modifier) {
         Button(
             onClick = onPlay,
@@ -1009,7 +1016,7 @@ private fun PrimaryActions(
                 ActionTile(
                     icon = Icons.Default.Theaters,
                     label = stringResource(R.string.details_trailer),
-                    onClick = { uriHandler.openUri("https://www.youtube.com/watch?v=${trailer.key}") },
+                    onClick = { onTrailer(trailer) },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -1642,8 +1649,7 @@ private fun CastRail(cast: List<CastDto>, onOpenPerson: (Int) -> Unit) {
 }
 
 @Composable
-private fun TrailerRail(trailers: List<VideoDto>) {
-    val uriHandler = LocalUriHandler.current
+private fun TrailerRail(trailers: List<VideoDto>, onPlay: (VideoDto) -> Unit) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -1653,8 +1659,8 @@ private fun TrailerRail(trailers: List<VideoDto>) {
                 modifier = Modifier
                     .width(240.dp)
                     .clip(ExpressiveShapes.medium)
-                    .clickable(onClickLabel = stringResource(R.string.play_on_youtube, video.name)) {
-                        uriHandler.openUri("https://www.youtube.com/watch?v=${video.key}")
+                    .clickable(onClickLabel = stringResource(R.string.trailer_play, video.name)) {
+                        onPlay(video)
                     }
                     .padding(bottom = 10.dp)
             ) {

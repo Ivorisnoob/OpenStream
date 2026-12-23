@@ -832,7 +832,6 @@
     <string name="play_episode">Play episode %1$s</string>
     <string name="coming_date">Coming %1$s</string>
     <string name="coming_soon">Coming soon</string>
-    <string name="play_on_youtube">Play %1$s on YouTube</string>
     <string name="info_released">Released</string>
     <string name="info_network">Network</string>
     <string name="info_studios">Studios</string>
@@ -1238,4 +1237,20 @@
     <string name="vsp_restore_description">Sharper line art without halos, from Anime4K</string>
     <string name="vsp_denoise">Anime4K Denoise</string>
     <string name="vsp_denoise_description">Smooths grain and banding, keeps edges</string>
+    <string name="stats_title">Your stats</string>
+    <string name="stats_time_watched">Time watched</string>
+    <string name="stats_episodes">Episodes</string>
+    <string name="stats_shows_finished">Shows finished</string>
+    <string name="stats_genres">Top genres</string>
+    <string name="stats_genres_hint">A title counts towards each of its genres.</string>
+    <string name="stats_most_watched">Most watched</string>
+    <string name="stats_empty_hint">Your time, genres and most watched titles show up here once you start watching.</string>
+    <string name="stats_incomplete">Genres and finished shows may be incomplete, because some titles could not be looked up.</string>
+    <string name="stats_note">Includes episodes and movies you marked as watched. Clearing your history resets your stats.</string>
+    <string name="trailer_play">Play %1$s</string>
+    <string name="trailer_open_youtube">Open on YouTube</string>
+    <string name="trailer_failed">This trailer can\'t be played here.</string>
+    <string name="widget_description">Pick up where you left off</string>
+    <string name="widget_locked">Hidden because this profile has a PIN</string>
+    <string name="widget_empty">Nothing to continue yet</string>
 </resources>

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -90,6 +91,7 @@ fun WatchHistoryScreen(
     onBackClick: () -> Unit,
     onResume: (WatchProgress) -> Unit,
     onOpenDetails: (mediaType: String, id: Int) -> Unit,
+    onOpenStats: () -> Unit,
     viewModel: WatchHistoryViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -139,6 +141,9 @@ fun WatchHistoryScreen(
                         onBackClick = onBackClick,
                         trailing = {
                             if (state.totalCount > 0) {
+                                IconButton(onClick = onOpenStats) {
+                                    Icon(Icons.Default.Insights, contentDescription = stringResource(R.string.stats_title))
+                                }
                                 IconButton(onClick = { confirmClear = true }) {
                                     Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(R.string.cd_clear_history))
                                 }

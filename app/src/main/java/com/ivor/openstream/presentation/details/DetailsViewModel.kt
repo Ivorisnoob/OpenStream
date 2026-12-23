@@ -32,6 +32,7 @@ import com.ivor.openstream.domain.repository.SourcePreference
 import com.ivor.openstream.domain.repository.StreamingRepository
 import com.ivor.openstream.domain.repository.WatchLaterRepository
 import com.ivor.openstream.domain.repository.WatchProgressRepository
+import com.ivor.openstream.presentation.player.session.PlaybackSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,6 +64,7 @@ class DetailsViewModel @Inject constructor(
     private val ratingRepository: TitleRatingRepository,
     private val settings: AppSettingsStore,
     private val artworkPrefetcher: ArtworkPrefetcher,
+    private val playbackSession: PlaybackSession,
     @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -238,6 +240,12 @@ class DetailsViewModel @Inject constructor(
                     }
             }
         }
+    }
+
+    /** Stops the mini player talking over a trailer. What plays on a TV is left alone. */
+    fun pauseForTrailer() {
+        if (playbackSession.nowPlaying.value == null || playbackSession.castStatus.value.isCasting) return
+        playbackSession.activePlayer.pause()
     }
 
     /** Marks an episode (or the movie) finished without playing it, e.g. watched elsewhere. */
@@ -566,7 +574,7 @@ private fun isFuture(date: String?): Boolean {
 }
 
 /** Episodes aired so far across the regular seasons, from season sizes and the next air date. */
-private fun AnimeDetailsDto.airedEpisodeCount(): Int {
+internal fun AnimeDetailsDto.airedEpisodeCount(): Int {
     val next = nextEpisodeToAir?.takeIf { it.seasonNumber > 0 && !isReleased(it.airDate) }
     return seasons.orEmpty()
         .filter { it.seasonNumber > 0 && isReleased(it.airDate) }

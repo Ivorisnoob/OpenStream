@@ -31,6 +31,10 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import com.ivor.openstream.presentation.details.DetailsScreen
+import com.ivor.openstream.presentation.stats.StatsScreen
+import com.ivor.openstream.presentation.widget.ResumeRequest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import com.ivor.openstream.presentation.person.PersonScreen
 import com.ivor.openstream.presentation.home.HomeScreen
 import com.ivor.openstream.presentation.downloads.DownloadsScreen
@@ -136,6 +140,7 @@ sealed class Screen(
     data object VideoShaders : Screen("video_shaders")
     data object Marketplace : Screen("marketplace")
     data object Calendar : Screen("calendar")
+    data object Stats : Screen("stats")
     data object Person : Screen("person/{personId}") {
         fun createRoute(personId: Int) = "person/$personId"
     }
@@ -176,7 +181,9 @@ fun AppNavigation(
     shortcutRequest: ShortcutRequest? = null,
     onShortcutHandled: () -> Unit = {},
     deepLinkRequest: DeepLinkRequest? = null,
-    onDeepLinkHandled: () -> Unit = {}
+    onDeepLinkHandled: () -> Unit = {},
+    resumeRequest: ResumeRequest? = null,
+    onResumeHandled: () -> Unit = {}
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -241,6 +248,28 @@ fun AppNavigation(
         val request = deepLinkRequest ?: return@LaunchedEffect
         navController.navigate(Screen.Details.createRoute(request.mediaType, request.tmdbId))
         onDeepLinkHandled()
+    }
+
+    // A row tapped on the home screen widget. The row says whose it is, which answers "Who's
+    // watching?" too, but never for a profile with a PIN or one that is no longer active.
+    LaunchedEffect(resumeRequest) {
+        val request = resumeRequest ?: return@LaunchedEffect
+        val profile = profilesViewModel.activeProfile.filterNotNull().first()
+        if (profile.id == request.profileId && !profile.hasPin) {
+            profilesViewModel.dismissLaunchPicker()
+            showProfilePicker = false
+            val open = navController.currentBackStackEntry
+                ?.takeIf { it.destination.route == Screen.Player.route }?.arguments
+            val alreadyOpen = open != null &&
+                open.getString("mediaType") == request.mediaType && open.getInt("animeId") == request.tmdbId &&
+                open.getInt("season") == request.season && open.getInt("episode") == request.episode
+            if (!alreadyOpen) {
+                navController.navigate(
+                    Screen.Player.createRoute(request.mediaType, request.tmdbId, request.season, request.episode)
+                ) { popUpTo(Screen.Player.route) { inclusive = true } }
+            }
+        }
+        onResumeHandled()
     }
 
     // Last top-level tab the user was on, so the rail keeps showing where they came from on Details etc.
@@ -429,11 +458,21 @@ fun AppNavigation(
                 composable(Screen.History.route) {
                     WatchHistoryScreen(
                         onBackClick = { navController.popBackStack() },
+                        onOpenStats = { navController.navigate(Screen.Stats.route) },
                         onResume = { entry ->
                             navController.navigate(
                                 Screen.Player.createRoute(entry.mediaType, entry.tmdbId, entry.season, entry.episode)
                             )
                         },
+                        onOpenDetails = { mediaType, id ->
+                            navController.navigate(Screen.Details.createRoute(mediaType, id))
+                        }
+                    )
+                }
+
+                composable(Screen.Stats.route) {
+                    StatsScreen(
+                        onBackClick = { navController.popBackStack() },
                         onOpenDetails = { mediaType, id ->
                             navController.navigate(Screen.Details.createRoute(mediaType, id))
                         }

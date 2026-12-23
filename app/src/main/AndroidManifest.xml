@@ -116,6 +116,19 @@
             </intent-filter>
         </receiver>
 
+        <!-- Home screen widget: resume what the active profile was watching. -->
+        <receiver
+            android:name=".presentation.widget.ContinueWatchingWidget"
+            android:exported="false"
+            android:label="@string/home_continue_watching">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/continue_watching_widget" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

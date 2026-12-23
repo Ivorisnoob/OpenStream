@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colors for the home screen widget, which the Compose theme can't reach. -->
+<resources>
+    <color name="widget_surface">#FF1C1B1F</color>
+    <color name="widget_text">#FFE6E1E5</color>
+    <color name="widget_text_secondary">#FFCAC4D0</color>
+    <color name="widget_accent">#FFD0BCFF</color>
+    <color name="widget_track">#FF49454F</color>
+</resources>

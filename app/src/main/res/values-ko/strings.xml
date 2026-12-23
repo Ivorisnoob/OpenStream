@@ -803,7 +803,6 @@
     <string name="play_episode">에피소드 %1$s 재생</string>
     <string name="coming_date">%1$s 공개 예정</string>
     <string name="coming_soon">곧 공개</string>
-    <string name="play_on_youtube">YouTube에서 %1$s 재생</string>
     <string name="info_released">공개일</string>
     <string name="info_network">방송사</string>
     <string name="info_studios">스튜디오</string>

@@ -41,6 +41,7 @@ import com.ivor.openstream.data.settings.ThemeMode
 import com.ivor.openstream.presentation.player.session.PlaybackSession
 import com.ivor.openstream.presentation.shortcuts.AppShortcut
 import com.ivor.openstream.presentation.shortcuts.ShortcutRequest
+import com.ivor.openstream.presentation.widget.ResumeRequest
 import com.ivor.openstream.ui.theme.OpenStreamTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -57,6 +58,7 @@ class MainActivity : ComponentActivity() {
 
     private var shortcutRequest by mutableStateOf<ShortcutRequest?>(null)
     private var deepLinkRequest by mutableStateOf<DeepLinkRequest?>(null)
+    private var resumeRequest by mutableStateOf<ResumeRequest?>(null)
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocale.wrap(newBase, AppLocale.savedTag(newBase)))
@@ -162,7 +164,9 @@ class MainActivity : ComponentActivity() {
                                 shortcutRequest = shortcutRequest,
                                 onShortcutHandled = { shortcutRequest = null },
                                 deepLinkRequest = deepLinkRequest,
-                                onDeepLinkHandled = { deepLinkRequest = null }
+                                onDeepLinkHandled = { deepLinkRequest = null },
+                                resumeRequest = resumeRequest,
+                                onResumeHandled = { resumeRequest = null }
                             )
                         }
                     }
@@ -187,6 +191,7 @@ class MainActivity : ComponentActivity() {
     private fun handleLaunchIntent(intent: Intent?) {
         AppShortcut.from(intent)?.let { shortcutRequest = ShortcutRequest(it) }
         DeepLinks.from(intent)?.let { deepLinkRequest = it }
+        ResumeRequest.from(intent)?.let { resumeRequest = it }
         if (DeepLinks.isUnrecognisedShare(intent)) {
             Toast.makeText(this, getString(R.string.er_tmdb_links), Toast.LENGTH_LONG).show()
         }

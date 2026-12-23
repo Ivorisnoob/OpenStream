@@ -762,7 +762,6 @@
     <string name="play_episode">エピソード%1$sを再生</string>
     <string name="coming_date">%1$s公開予定</string>
     <string name="coming_soon">近日公開</string>
-    <string name="play_on_youtube">YouTubeで%1$sを再生</string>
     <string name="info_released">公開日</string>
     <string name="info_network">ネットワーク</string>
     <string name="info_studios">スタジオ</string>
