@@ -67,6 +67,16 @@ class OfficialCatalogTest {
     }
 
     @Test
+    fun `retired entries are dropped and a default line-up remains`() {
+        val repo = parser.parseRepo(bundled.readText())
+        val live = CachedRepoSnapshot(url = "", name = "", extensions = repo.extensions).withoutRetired().extensions
+
+        assertTrue(live.none { it.id == "yoru" })
+        assertTrue(live.any { it.id == "web-fallback" && it.installedByDefault })
+        assertEquals(repo.extensions.count { it.status != 0 }, live.size)
+    }
+
+    @Test
     fun `web resolvers are only ever used as fallbacks`() {
         val repo = parser.parseRepo(bundled.readText())
         val webEngines = setOf(ExtensionEngineType.VIDKING_WEBVIEW.key, ExtensionEngineType.WEB_EMBED.key)

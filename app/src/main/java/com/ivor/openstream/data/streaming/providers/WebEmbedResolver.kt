@@ -83,8 +83,8 @@ data class WebEmbedSpec(
             id = "vidking-webview",
             name = "Web fallback",
             providerName = "Vidking",
-            movieUrl = "$VIDKING_ORIGIN/embed/movie/{tmdbId}?autoPlay=true",
-            tvUrl = "$VIDKING_ORIGIN/embed/tv/{tmdbId}/{season}/{episode}?autoPlay=true",
+            movieUrl = "$VIDKING_ORIGIN/movie/{tmdbId}?autoPlay=true",
+            tvUrl = "$VIDKING_ORIGIN/tv/{tmdbId}/{season}/{episode}?autoPlay=true",
             priority = 100,
             isFallback = true
         )
@@ -487,7 +487,8 @@ class WebEmbedResolver @Inject constructor(
         return path.endsWith(".m3u8") ||
             path.endsWith(".mp4") ||
             path.endsWith(".mpd") ||
-            "/manifest" in normalized
+            // Extensionless manifests only: "manifest.json" and players' own "manifest.vfm" are not streams.
+            MANIFEST_PATH.containsMatchIn(path)
     }
 
     private fun String.isSubtitle(): Boolean {
@@ -537,6 +538,7 @@ class WebEmbedResolver @Inject constructor(
         const val NATIVE_TIMEOUT_MS = 5_000L
         /** iframe/data-src/link targets and quoted URLs in an embed page. */
         val HOSTER_LINK = Regex("""["'](https?://[^"'\s<>]+)["']""")
+        val MANIFEST_PATH = Regex("""/manifest(?![.\w-])""")
         val PASSTHROUGH_HEADERS = listOf("Referer", "Origin", "User-Agent")
         val BLOCKED_HOST_MARKERS = listOf("googleads", "doubleclick", "telemetry", "/ads/", "vast")
         val AD_AND_TRACKER_MARKERS = listOf(

@@ -40,6 +40,9 @@ Moved from CLAUDE.md. One heading per feature.
   quality switches in-player), `web-embed` and `vidking-webview` (`WebEmbedResolver`: first a native
   pass through `HosterExtractors` (Filemoon, StreamWish/VidHide, Voe, Mp4Upload, Vidmoly, ok.ru) when
   the embed is or frames a known hoster, else a hidden WebView that records media requests).
+  No live catalog entry uses `vidking-direct`, `animepahe`, `fouranimo` or `anipm-default` since
+  2026-12-23; films and series come from the HdHub add-on
+  (on by default), then the web players, plus the optional Stremio add-ons.
   Anime engines (`data/streaming/anime`): `anikoto`, `reanime`, `animepahe`, `fouranimo`, `animegg`,
   `anipm-beta` (direct HLS on AniPM's CDN) and `anipm-default` (its Settlar embed in the WebView).
   Every server a source returns must be an http(s) link (`StreamUrlPolicy`, applied in
@@ -58,7 +61,8 @@ Moved from CLAUDE.md. One heading per feature.
 
 - **Catalog.** `extensions/index.json` is published; `app/src/main/assets/extensions/official-repo.json`
   must be a byte-identical copy (`OfficialCatalogTest` checks). Bundled and fetched copies are merged
-  per entry by `versionCode`. Contributor guide: `extensions/README.md`; format: `docs/EXTENSIONS.md`.
+  per entry by `versionCode`; official entries with `status: 0` are retired and dropped after the merge
+  (`withoutRetired`). Contributor guide: `extensions/README.md`; format: `docs/EXTENSIONS.md`.
 
 ## Playback
 

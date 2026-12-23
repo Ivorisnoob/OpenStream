@@ -87,14 +87,14 @@ What reaches across features:
 
 ## Known external constraints
 
-- `vidking.net` (the web embed) is down. The Vidking API that `vidking-direct` uses
-  (`api.speedracelight.com`, the default `VIDKING_API_BASE_URL`) answered 404 to its `/seed` step on
-  2026-12-23, and every `vidking-direct` source needs that step. `desktop/README.md` describes the
-  replacement backend the Windows app moved to; the Android app has not been moved.
-- Vidking dub routes (English/Hindi) return links locked to Vidking's server IP, so their CDN often
-  answers 403 on devices. The player falls back to the previous stream when a picked source fails.
-- Before that, several Vidking routes already gave 404/500 for most titles; Yoru (`cdn`) was the
-  reliable one.
+- Sources were checked with the app's own engines on 2026-12-23, and 21 dead ones were retired
+  (`status: 0` in the catalog, each with its reason).
+- `vidking.net` is gone; the same player is at `www.vidy.st` (`VIDKING_ORIGIN`), which `web-fallback`
+  loads in the WebView. Its API (`api.wecollege.net`, used by the Windows app) answers browsers but
+  gives the app's OkHttp a Cloudflare 403, and the old API answers 404, so all nine `vidking-direct`
+  routes are retired.
+- Check a source in the app's WebView on a device before retiring it: desktop headless Edge found
+  nothing on Jett, which works in the app.
 - AniList (about 90 requests a minute) and AniSkip are unauthenticated and undocumented as a
   contract; skip buttons simply don't appear when they fail.
 - Casting relies on the receiver being allowed to load `http://` media from the phone's LAN address

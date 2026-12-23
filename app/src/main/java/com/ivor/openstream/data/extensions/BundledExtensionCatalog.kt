@@ -1,6 +1,7 @@
 package com.ivor.openstream.data.extensions
 
 import android.content.Context
+import com.ivor.openstream.domain.model.ExtensionStatus
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,7 +16,9 @@ class BundledExtensionCatalog @Inject constructor(
     @ApplicationContext private val context: Context,
     private val parser: ExtensionIndexParser
 ) {
-    fun load(): CachedRepoSnapshot? = runCatching {
+    fun load(): CachedRepoSnapshot? = read()?.withoutRetired()
+
+    private fun read(): CachedRepoSnapshot? = runCatching {
         val raw = context.assets.open(ASSET_PATH).bufferedReader().use { it.readText() }
         val repo = parser.parseRepo(raw)
         CachedRepoSnapshot(
@@ -33,17 +36,18 @@ class BundledExtensionCatalog @Inject constructor(
      * Reconciles a fetched or cached copy of the official repository with the one in this APK.
      * Per entry the higher `versionCode` wins, and entries only this APK knows about are kept, so a
      * new build's sources work before the published index catches up. Retiring a bundled entry
-     * therefore means publishing it with a higher `versionCode` (for example `status: 0`).
+     * therefore means publishing it with a higher `versionCode` and `status: 0`; retired entries are
+     * dropped after the merge, so an older copy cannot bring them back.
      */
     fun reconcile(remote: CachedRepoSnapshot): CachedRepoSnapshot {
-        val local = load() ?: return remote
+        val local = read() ?: return remote.withoutRetired()
         val merged = LinkedHashMap<String, ExtensionEntryDto>()
         remote.extensions.forEach { merged[it.id] = it }
         local.extensions.forEach { entry ->
             val current = merged[entry.id]
             if (current == null || entry.versionCode > current.versionCode) merged[entry.id] = entry
         }
-        return remote.copy(extensions = merged.values.toList())
+        return remote.copy(extensions = merged.values.toList()).withoutRetired()
     }
 
     companion object {
@@ -53,3 +57,7 @@ class BundledExtensionCatalog @Inject constructor(
         val OFFICIAL_REPO_ID: String = RepoUrlNormalizer.repoId(OFFICIAL_REPO_URL)
     }
 }
+
+/** The official repository without entries flagged down: there, `status: 0` means retired. */
+internal fun CachedRepoSnapshot.withoutRetired(): CachedRepoSnapshot =
+    copy(extensions = extensions.filter { it.status != ExtensionStatus.DOWN.code })
