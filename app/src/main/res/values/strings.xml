@@ -1583,4 +1583,12 @@
     <!-- Welcome -->
     <string name="welcome_title">Hi there</string>
     <string name="welcome_start">Let\'s go</string>
+    <string name="welcome_skip">Skip</string>
+    <string name="welcome_step">Step %1$d of %2$d</string>
+    <string name="welcome_who">Who are you?</string>
+    <string name="welcome_name">What should we call you?</string>
+    <string name="welcome_thats_me">That\'s me</string>
+    <string name="welcome_look">Light or dark?</string>
+    <string name="welcome_like_phone">Like my phone</string>
+    <string name="welcome_watch">Start watching</string>
 </resources>

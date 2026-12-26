@@ -240,7 +240,7 @@ internal fun ProfileEditorSheet(
 
 /** The picture, big and alive: it minds being poked. A new look rolls in. */
 @Composable
-private fun LivePicture(picture: ProfilePicture) {
+internal fun LivePicture(picture: ProfilePicture) {
     val still = ExpressiveMotion.reducedMotion()
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -282,7 +282,7 @@ private fun LivePicture(picture: ProfilePicture) {
 }
 
 @Composable
-private fun PhotoButtons(picture: ProfilePicture, onPickPhoto: suspend (Uri) -> String?, onChange: (ProfilePicture) -> Unit) {
+internal fun PhotoButtons(picture: ProfilePicture, onPickPhoto: suspend (Uri) -> String?, onChange: (ProfilePicture) -> Unit) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val latest by rememberUpdatedState(picture)
@@ -336,7 +336,7 @@ private enum class FacePart(val label: Int, val count: Int, val get: (StreamFace
 
 /** Start from a ready-made character or change one part at a time; every choice is shown on their own face. */
 @Composable
-private fun FaceMaker(picture: ProfilePicture, onChange: (ProfilePicture) -> Unit, modifier: Modifier = Modifier) {
+internal fun FaceMaker(picture: ProfilePicture, onChange: (ProfilePicture) -> Unit, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
     // A photo only has a shape and a colour to pick.
     val parts = if (picture.photo == null) FacePart.entries else listOf(FacePart.SHAPE, FacePart.COLOUR)

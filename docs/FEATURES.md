@@ -125,6 +125,12 @@ Moved from CLAUDE.md. One heading per feature.
   name, and scrolls with a handle. The newest episode is a card that plays. TV still scrolls to it.
 - **TV keeps its own look.** It uses none of the above. Its wording shares keys with the phone, so a
   key used in `presentation/tv` or a `Tv*` file is not reworded for the phone; the phone gets a new key.
+- **Welcome.** `WelcomeScreen` covers everything once for everyone, new or updated. Its "seen" mark has
+  its own file (`welcome`), which backups leave out, so a reinstall shows it too. It waits for "Who's
+  watching?" and for a video that a link or the widget opened. First hello with the profile
+  characters, then a name and picture for the active profile (left out for a kids profile under the
+  parental PIN), then light or dark and what to expect of sources. It uses the profile editor's own
+  `LivePicture`, `PhotoButtons` and `FaceMaker`. Skipping changes nothing. The TV never shows it.
 
 ## Player UI
 
@@ -138,8 +144,8 @@ Moved from CLAUDE.md. One heading per feature.
   A shorter one (a phone held upright) keeps subtitles, Settings and the menu at the top, and the
   menu takes the rest. Source, quality and picture-in-picture are always in the menu. In the page
   the title is left out, because it is written right under the video.
-  `WavyTrack` draws the timeline: it ripples while playing, lies flat when paused, dragged or with
-  animations off, and marks the intro, recap and credits. Everything but the timeline fades while it
+  `TimelineTrack` draws the timeline: always a straight line, playing or not, with the intro, recap
+  and credits marked. Everything but the timeline fades while it
   is dragged, with the time in `ScrubBubble`. Captions sit just above the footer whether or not the
   controls show, so a taller footer also lifts them. `VideoTheme` puts everything over the video in
   the night colours, since the light scheme's accents are too dark over a film; in the page the

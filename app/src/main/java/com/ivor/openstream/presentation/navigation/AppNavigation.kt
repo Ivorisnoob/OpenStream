@@ -132,7 +132,7 @@ import com.ivor.openstream.presentation.stats.StatsScreen
 import com.ivor.openstream.presentation.update.UpdateScreen
 import com.ivor.openstream.presentation.watch_history.WatchHistoryScreen
 import com.ivor.openstream.presentation.watch_later.WatchLaterScreen
-import com.ivor.openstream.presentation.welcome.WelcomeSheet
+import com.ivor.openstream.presentation.welcome.WelcomeScreen
 import com.ivor.openstream.presentation.widget.ResumeRequest
 import com.ivor.openstream.ui.theme.ExpressiveShapes
 import kotlinx.coroutines.flow.filterNotNull
@@ -734,9 +734,6 @@ fun AppNavigation(
             }
             }
 
-            // First launch only: sets expectations about which titles can play.
-            WelcomeSheet()
-
             val onDownloads = currentDestination?.route == Screen.Downloads.route
             androidx.compose.animation.AnimatedVisibility(
                 visible = !isOnline && !isOnPlayer,
@@ -878,6 +875,9 @@ fun AppNavigation(
             }
         )
     }
+
+    // Once for everyone, over everything, but not over a video that a link or the widget opened.
+    WelcomeScreen(waiting = showLaunchPicker || isOnPlayer)
 }
 
 /** A page of the app. It hands its own enter and exit down, for posters that travel between pages. */
