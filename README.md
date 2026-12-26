@@ -12,7 +12,7 @@ quality switching, subtitles, dubs, downloads and picture-in-picture.
 [![Latest release](https://img.shields.io/github/v/release/Ivorisnoob/OpenStream?color=FF5F8A&label=release)](https://github.com/Ivorisnoob/OpenStream/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A1030)](LICENSE)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.3-7F52FF?logo=kotlin&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
 
 [**Download the latest APK**](https://github.com/Ivorisnoob/OpenStream/releases/latest)
 
@@ -20,26 +20,40 @@ quality switching, subtitles, dubs, downloads and picture-in-picture.
 
 ## Screenshots
 
+<p align="center">
+  <img src="screenshots/player-fullscreen.jpg" width="740" alt="Full-screen player"><br><sub>Full-screen player</sub>
+</p>
+
 <table>
   <tr>
     <td align="center"><img src="screenshots/home.jpg" width="240" alt="Home"><br><sub>Home</sub></td>
-    <td align="center"><img src="screenshots/home-shelves.jpg" width="240" alt="Curated shelves"><br><sub>Curated shelves</sub></td>
-    <td align="center"><img src="screenshots/details.jpg" width="240" alt="Title page"><br><sub>Title page</sub></td>
+    <td align="center"><img src="screenshots/home-continue.jpg" width="240" alt="Pick up where you left off"><br><sub>Pick up where you left off</sub></td>
+    <td align="center"><img src="screenshots/home-shelves.jpg" width="240" alt="Made for you, and the top 10"><br><sub>Made for you, and the top 10</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="screenshots/details-more.jpg" width="240" alt="Cast, trailers and more like this"><br><sub>Cast, trailers and more like this</sub></td>
+    <td align="center"><img src="screenshots/details.jpg" width="240" alt="Title page"><br><sub>Title page</sub></td>
+    <td align="center"><img src="screenshots/episodes.jpg" width="240" alt="Episodes"><br><sub>Episodes</sub></td>
+    <td align="center"><img src="screenshots/details-more.jpg" width="240" alt="Cast and trailers"><br><sub>Cast and trailers</sub></td>
+  </tr>
+  <tr>
     <td align="center"><img src="screenshots/player.jpg" width="240" alt="Player"><br><sub>Player</sub></td>
     <td align="center"><img src="screenshots/player-settings.jpg" width="240" alt="Playback settings"><br><sub>Playback settings</sub></td>
+    <td align="center"><img src="screenshots/player-mini.jpg" width="240" alt="Mini player"><br><sub>Mini player</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="screenshots/search.jpg" width="240" alt="Search"><br><sub>Search</sub></td>
+    <td align="center"><img src="screenshots/search.jpg" width="240" alt="Search by mood"><br><sub>Search by mood</sub></td>
     <td align="center"><img src="screenshots/search-results.jpg" width="240" alt="Search results"><br><sub>Search results</sub></td>
-    <td align="center"><img src="screenshots/history.jpg" width="240" alt="History"><br><sub>History</sub></td>
+    <td align="center"><img src="screenshots/genre.jpg" width="240" alt="Genre page"><br><sub>Genre page</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="screenshots/saved.jpg" width="240" alt="Saved"><br><sub>Saved</sub></td>
-    <td align="center"><img src="screenshots/downloads.jpg" width="240" alt="Downloads"><br><sub>Downloads</sub></td>
-    <td></td>
+    <td align="center"><img src="screenshots/cant-decide.jpg" width="240" alt="Can't decide?"><br><sub>Can't decide?</sub></td>
+    <td align="center"><img src="screenshots/short-on-time.jpg" width="240" alt="Short on time?"><br><sub>Short on time?</sub></td>
+    <td align="center"><img src="screenshots/library.jpg" width="240" alt="Your stuff"><br><sub>Your stuff</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/history.jpg" width="240" alt="History"><br><sub>History</sub></td>
+    <td align="center"><img src="screenshots/stats.jpg" width="240" alt="Your stats"><br><sub>Your stats</sub></td>
+    <td align="center"><img src="screenshots/profiles.jpg" width="240" alt="Profiles"><br><sub>Profiles</sub></td>
   </tr>
 </table>
 
@@ -49,6 +63,7 @@ quality switching, subtitles, dubs, downloads and picture-in-picture.
 - A Home screen with a trending carousel, a top 10, new episodes this week, and popular movies,
   series and anime
 - Like titles to get a row of matches picked for you
+- "Can't decide?" picks something for you, and "Short on time?" finds what fits the minutes you have
 - Search that runs as you type, with filters, genres, trending picks and recent searches
 - Title pages with seasons and episodes, cast, trailers that play in the app, and similar titles
 
@@ -109,7 +124,7 @@ Without a key the app falls back to TMDB's `DEMO_KEY`, which is heavily rate-lim
 | Area | What's used |
 | --- | --- |
 | UI | Jetpack Compose, Material 3 Expressive (`1.5.0`) |
-| Language and build | Kotlin 2.3, AGP 9 with built-in Kotlin, Gradle version catalog |
+| Language and build | Kotlin 2.4, AGP 9 with built-in Kotlin, Gradle version catalog |
 | Architecture | Single activity, Navigation Compose, MVVM with `StateFlow`, Hilt |
 | Data | Retrofit, OkHttp, kotlinx-serialization, Room, Coil 3 |
 | Playback | Media3 ExoPlayer (HLS and MP4), a Media3 download service, and a hidden WebView fallback for web sources |
