@@ -57,6 +57,13 @@ Moved from CLAUDE.md. One heading per feature.
   megaplay embeds decrypt with a fixed AES key; `ImagePrefixStrippingDataSource` strips the fake
   PNG header some anime CDNs put before TS segments.
 
+- **How Sources looks (phone and tablet).** `MarketplaceScreen` has three pages (`SourcesPage`): Yours,
+  Find more and Collections; each row in Settings opens its own. Yours says how many are ready, how
+  they are asked, and offers to update or clear out ones marked `DOWN`; rows are carried by a handle
+  (`rememberRowCarry`, shared with Home rows in Settings). Find more leaves out what is already added
+  unless it is searched for, and folds the ones that stopped working away. A source's colour and shape
+  come from its key (`sourceSeed`). The TV has its own screen and shares only the view model.
+
 ## Catalog
 
 - **Catalog.** `extensions/index.json` is published; `app/src/main/assets/extensions/official-repo.json`
@@ -94,7 +101,10 @@ Moved from CLAUDE.md. One heading per feature.
   height (or its ceiling on automatic) and audio rendition into an `HlsSelection`, which rides in
   the master playlist URL's query, and `HlsRenditionSelector` narrows the master to those variants
   and that audio rendition (DEFAULT=YES) before the receiver sees it. `CastPlaybackView`'s settings
-  menu changes source, quality and audio by reloading at the TV's position. Downloads cast as stored.
+  sheet changes source, quality and audio by reloading at the TV's position. Downloads cast as stored.
+  The view is a remote built from the player's own controls (`TransportGroup`, `HudGroup`, `Timeline`),
+  and on a phone it is taller than the video it replaces. `CastDeviceSheet` stays open until the TV
+  answers, so a failed connection is shown.
 
 ## Look and navigation
 
@@ -122,6 +132,14 @@ Moved from CLAUDE.md. One heading per feature.
   name, and scrolls with a handle. The newest episode is a card that plays. TV still scrolls to it.
 - **TV keeps its own look.** It uses none of the above. Its wording shares keys with the phone, so a
   key used in `presentation/tv` or a `Tv*` file is not reworded for the phone; the phone gets a new key.
+- **Welcome.** `WelcomeScreen` covers everything once for everyone, new or updated. Its "seen" mark has
+  its own file (`welcome`), which backups leave out, so a reinstall shows it too. It waits for "Who's
+  watching?" and for a video that a link or the widget opened. First hello with the profile
+  characters, then a name and picture for the active profile (left out for a kids profile under the
+  parental PIN), then light or dark and what to expect of sources. It uses the profile editor's own
+  `LivePicture`, `PhotoButtons` and `FaceMaker`. Skipping changes nothing. The TV never shows it.
+- **Back on pages laid over another.** `rememberBackPeek` lifts the page off the one behind while a back
+  gesture is held: the profile picker, Pick for me and Time to spare.
 
 ## Player UI
 
@@ -130,6 +148,24 @@ Moved from CLAUDE.md. One heading per feature.
   `PlayerMoments` holds the touch-only parts: `SeekRipple` for a double tap (it only draws, so the next
   tap still lands), `EpisodeStrip` in fullscreen (its button or a swipe up) and `UpNextTakeover`, which
   counts down 8 seconds into the next episode. The TV uses `UpNextOverlay` and never counts down.
+- **Controls on a phone or tablet.** `PlayerControls` shows, hides and holds them; `TouchControls` is
+  how they look, fullscreen and in the page. A video at least 248dp tall gets the row of buttons.
+  A shorter one (a phone held upright) keeps subtitles, Settings and the menu at the top, and the
+  menu takes the rest. Source, quality and picture-in-picture are always in the menu. In the page
+  the title is left out, because it is written right under the video.
+  `TimelineTrack` draws the timeline: always a straight line, playing or not, with the intro, recap
+  and credits marked. Everything but the timeline fades while it
+  is dragged, with the time in `ScrubBubble`. Captions sit just above the footer whether or not the
+  controls show, so a taller footer also lifts them. `VideoTheme` puts everything over the video in
+  the night colours, since the light scheme's accents are too dark over a film; in the page the
+  settings sheet goes back to the page's own.
+- **Settings on a phone or tablet.** `TouchSettings` opens on a board of tiles, each saying how things
+  stand, lit when changed from normal; a setting that only flips does so on its tile. Each page fits
+  its subject: `Dial` for speed and volume, one card per choice for quality (with the data an hour
+  uses, when the stream says), language, episodes and `TouchSourcesPage`, and a subtitle sample that
+  stays put while its look changes. Choosing subtitles keeps the page open, so the timing buttons and
+  a file that won't load are seen. The TV keeps its lists in `PlayerSettingsSheet` and `SourcesPage`;
+  what a setting does is shared through `PlayerSettingsModel` and `PlayerSettingsActions`.
 
 ## Subtitles
 
@@ -193,6 +229,13 @@ Moved from CLAUDE.md. One heading per feature.
   history (`PlaybackSession` records nothing), the start tab, Home's row order and hidden rows
   (`HomeRows`), and when watched downloads are deleted (`WatchedDownloadCleaner`); plus the kids lock,
   a parental PIN asked before a kids profile switches to a profile without its own PIN.
+- **How Settings looks.** `SettingsScreen` lists every setting once, as `SettingsCategory` and
+  `SettingEntry`; search, tiles and pages are all drawn from that by `SettingsLayout`. The first page
+  is whose profile it is, then a tile per category with its `status`, how it stands right now. Beside
+  an open page (tablets, a phone on its side) the tiles are rows. `SettingsBoard` has the parts that
+  show rather than tell: `ThemeRow` (`ThemeLooks`, shared with the welcome), `SpaceRow` for downloads
+  and the cache, `HomeRowItem`, which is dragged by its handle (`RowDrag`), and the sheets for
+  languages and the kids lock. The TV has its own settings screen.
   `PlayerPreferences` keeps caption style and the preferred audio and subtitle language, shared by the
   player and Settings. `MainActivity` applies the theme. Cache size and preload are device settings
   and stay out of `LibraryBackup`. The phone screen is a list of categories (`SettingsLayout`: one
@@ -216,6 +259,16 @@ Moved from CLAUDE.md. One heading per feature.
   filters to discover calls and checks everything else against the US rating (G/PG,
   TV-Y..TV-PG; unrated is hidden); Home hides Settings and leaving takes a hold on the avatar.
   `include_adult=false` is added to every TMDB request.
+- **Profile pictures.** `profiles.avatar` holds a `ProfilePicture`: a drawn `StreamFace` (shape, colour,
+  eyes, mouth, what it wears, blush) and optionally a photo over it. The face is six saved numbers, so
+  its sets in `StreamFaceDrawing.kt` only grow at the end; the icons profiles used to have map to the
+  ready-made characters. Its colours are its own in every theme; pages about someone use a scheme from
+  the accent (`profileSeed`). Faces blink and look about (`FaceLife`) unless animations are off. A photo
+  is a 512 px square copy in `noBackupFilesDir/profile_photos` (`ProfilePhotos`); it is never in a
+  backup, which carries the face instead, and unused ones are deleted on launch and after an edit.
+- **"Who's watching?"** (`WhoIsWatching.kt`). The tapped picture's shape grows over the screen, then
+  fades into Home or becomes the PIN page (`PinPad`), where the face shuts its eyes while you type. The
+  parental PIN uses the same page. Making and editing is one sheet (`ProfileEditor.kt`).
 
 ## Home rows
 
@@ -301,6 +354,12 @@ Moved from CLAUDE.md. One heading per feature.
   `DownloadStorageExporter` copies a finished download to the public Downloads/Openstream folder as
   one file, with its saved subtitles. HLS segments are joined; encrypted segments and playlists with
   separate audio are refused with a reason, because the joined file would not play.
+- **How Downloads looks.** `DownloadsScreen` holds the page, the dialogs and which sheet is open;
+  `DownloadCards` what is on its way (`ActiveDownload`), the posters of what is ready and the sheet
+  behind each one (`ReadySheet`). A poster's play button starts `upNext`: the episode left half way,
+  or the first unwatched one after the last finished. From 900dp what is on its way stays in a column
+  of its own. My videos (`MyVideos`) shows a frame of each video, two read at a time and kept in
+  memory. The TV has its own screen on the same view model.
 
 ## Picture and sound
 
@@ -319,6 +378,15 @@ Moved from CLAUDE.md. One heading per feature.
   index, and to read the newer language tag; without it seeks in those files restart from zero.
   `ExternalPlayer` hands the stream, position, headers and plain web subtitles to another app using
   MX Player's extras, which is a convention and not a contract.
+
+- **How picture looks are shown.** `LookPainter` draws a still through `VideoShaderProgram`, the program
+  the player uses, so a preview is the real effect. The still is from what was watched or is playing, or
+  a drawn scene when there is none (`LookGallery.kt`). A look that moves (`moves`) moves in the big
+  preview, unless animations are off. Settings and the player's Looks page share the gallery; the TV
+  keeps its icon grid. A new preset needs a `LookGroup`, which the compiler asks for.
+- **App updates.** `UpdateScreen` shows one card that carries an update from found to installed.
+  `parseReleaseNotes` splits the GitHub notes: the first picture is the cover, a list whose points all
+  start in bold becomes cards, and other headings fold.
 
 ## Files on the device
 

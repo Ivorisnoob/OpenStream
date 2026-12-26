@@ -1,6 +1,5 @@
 package com.ivor.openstream.presentation.home
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -77,6 +76,7 @@ import com.ivor.openstream.presentation.components.ShareTint
 import com.ivor.openstream.presentation.components.ShelfHeader
 import com.ivor.openstream.presentation.components.SkeletonBox
 import com.ivor.openstream.presentation.components.byWidth
+import com.ivor.openstream.presentation.components.rememberBackPeek
 import com.ivor.openstream.presentation.components.squish
 
 /**
@@ -94,7 +94,7 @@ internal fun TimeToSpare(
     onClose: () -> Unit,
     viewModel: TimeToSpareViewModel = hiltViewModel()
 ) {
-    BackHandler(onBack = onClose)
+    val peek = rememberBackPeek(onBack = onClose)
     var time by rememberSaveable { mutableIntStateOf(START_MINUTES) }
     LaunchedEffect(time) { viewModel.setTime(time) }
     val found by viewModel.picks.collectAsState()
@@ -115,6 +115,7 @@ internal fun TimeToSpare(
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
+                .then(peek)
                 .drawBehind(paint)
                 // The page underneath must not feel these touches.
                 .pointerInput(Unit) { detectTapGestures { } }

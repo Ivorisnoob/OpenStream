@@ -233,3 +233,10 @@ private fun signedPercent(value: Float): String {
 
 /** How close to neutral, as a share of the slider's travel, the thumb snaps onto it. */
 private const val NEUTRAL_DETENT = 0.03f
+
+/**
+ * The look as it is on the picture. What is stored while looks are switched off is not on it, so it
+ * reads as the original; choosing anything from there switches them on.
+ */
+internal fun VideoShaderCustomization.asShown(): VideoShaderCustomization =
+    if (masterEnabled) this else selectPreset(VideoShaderPreset.NONE).copy(masterEnabled = true)

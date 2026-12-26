@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
  * Someone who watches on this device. Watch Later, progress (History, Continue Watching), hidden
  * titles and custom lists belong to a profile; downloads are shared by the whole device.
  *
- * [avatar] is a built-in avatar key (see `ProfileAvatar`).
+ * [avatar] is a saved `ProfilePicture`, or the key of one of the icons there used to be.
  */
 @Entity(tableName = "profiles")
 data class ProfileEntity(

@@ -1,6 +1,5 @@
 package com.ivor.openstream.presentation.navigation
 
-import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedVisibility
@@ -18,7 +17,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -38,7 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
@@ -48,12 +45,8 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Surface
@@ -69,11 +62,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -81,12 +72,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -123,6 +111,7 @@ import com.ivor.openstream.presentation.home.HomeScreen
 import com.ivor.openstream.presentation.library.LibraryScreen
 import com.ivor.openstream.presentation.lists.CustomListScreen
 import com.ivor.openstream.presentation.marketplace.MarketplaceScreen
+import com.ivor.openstream.presentation.marketplace.SourcesPage
 import com.ivor.openstream.presentation.person.PersonScreen
 import com.ivor.openstream.presentation.player.PlayerScreen
 import com.ivor.openstream.presentation.player.session.MiniPlayer
@@ -144,7 +133,7 @@ import com.ivor.openstream.presentation.stats.StatsScreen
 import com.ivor.openstream.presentation.update.UpdateScreen
 import com.ivor.openstream.presentation.watch_history.WatchHistoryScreen
 import com.ivor.openstream.presentation.watch_later.WatchLaterScreen
-import com.ivor.openstream.presentation.welcome.WelcomeSheet
+import com.ivor.openstream.presentation.welcome.WelcomeScreen
 import com.ivor.openstream.presentation.widget.ResumeRequest
 import com.ivor.openstream.ui.theme.ExpressiveShapes
 import kotlinx.coroutines.flow.filterNotNull
@@ -168,7 +157,9 @@ sealed class Screen(
     data object Update : Screen("update")
     data object Settings : Screen("settings")
     data object VideoShaders : Screen("video_shaders")
-    data object Marketplace : Screen("marketplace")
+    data object Marketplace : Screen("marketplace?page={page}") {
+        fun createRoute(page: SourcesPage?) = if (page == null) "marketplace" else "marketplace?page=$page"
+    }
     data object Calendar : Screen("calendar")
     data object Stats : Screen("stats")
     data object Person : Screen("person/{personId}") {
@@ -613,7 +604,7 @@ fun AppNavigation(
                 screen(Screen.Settings.route) {
                     SettingsScreen(
                         onBackClick = { navController.popBackStack() },
-                        onOpenMarketplace = { navController.navigate(Screen.Marketplace.route) },
+                        onOpenSources = { navController.navigate(Screen.Marketplace.createRoute(it)) },
                         onOpenProfiles = { navController.navigate(Screen.Profiles.route) },
                         onOpenVideoShaders = { navController.navigate(Screen.VideoShaders.route) },
                         onOpenUpdates = { navController.navigate(Screen.Update.route) }
@@ -633,9 +624,13 @@ fun AppNavigation(
                     )
                 }
 
-                screen(Screen.Marketplace.route) {
+                screen(
+                    route = Screen.Marketplace.route,
+                    arguments = listOf(navArgument("page") { type = NavType.StringType; nullable = true })
+                ) { entry ->
                     MarketplaceScreen(
-                        onBackClick = { navController.popBackStack() }
+                        onBackClick = { navController.popBackStack() },
+                        startPage = SourcesPage.entries.firstOrNull { it.name == entry.arguments?.getString("page") }
                     )
                 }
 
@@ -745,9 +740,6 @@ fun AppNavigation(
             }
             }
             }
-
-            // First launch only: sets expectations about which titles can play.
-            WelcomeSheet()
 
             val onDownloads = currentDestination?.route == Screen.Downloads.route
             androidx.compose.animation.AnimatedVisibility(
@@ -870,11 +862,14 @@ fun AppNavigation(
         enter = fadeIn(),
         exit = fadeOut()
     ) {
-        BackHandler(enabled = showProfilePicker && !showLaunchPicker) { showProfilePicker = false }
         WhoIsWatchingScreen(
             profiles = profiles,
             activeId = activeProfile?.id,
             viewModel = profilesViewModel,
+            // On launch someone has to be chosen.
+            onBack = if (showProfilePicker && !showLaunchPicker) {
+                { showProfilePicker = false }
+            } else null,
             onSelect = { profile ->
                 profilesViewModel.select(profile.id)
                 showProfilePicker = false
@@ -887,6 +882,9 @@ fun AppNavigation(
             }
         )
     }
+
+    // Once for everyone, over everything, but not over a video that a link or the widget opened.
+    WelcomeScreen(waiting = showLaunchPicker || isOnPlayer)
 }
 
 /** A page of the app. It hands its own enter and exit down, for posters that travel between pages. */

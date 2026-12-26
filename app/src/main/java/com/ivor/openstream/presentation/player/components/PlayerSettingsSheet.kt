@@ -230,7 +230,9 @@ class PlayerSettingsModel(
     /** Whether the picture fills the screen, cropping the small band that does not fit. */
     val zoomToFill: Boolean = false,
     /** False when a fill would crop more of the picture than is worth losing, which hides the row. */
-    val zoomToFillAvailable: Boolean = false
+    val zoomToFillAvailable: Boolean = false,
+    /** A picture from what is playing, for showing the looks on. */
+    val artwork: String? = null
 )
 
 class PlayerSettingsActions(
@@ -274,7 +276,14 @@ fun PlayerSettingsHost(
         onDismiss = onDismiss,
         tvControls = tvControls
     ) { listModifier, onClose ->
-        SettingsContent(
+        if (tvControls) SettingsContent(
+            initialPage = initialPage,
+            model = model,
+            actions = actions,
+            onClose = onClose,
+            onDismiss = onDismiss,
+            listModifier = listModifier
+        ) else TouchSettings(
             initialPage = initialPage,
             model = model,
             actions = actions,
@@ -285,6 +294,7 @@ fun PlayerSettingsHost(
     }
 }
 
+/** The TV's pages: lists a remote can walk through. Phones and tablets have [TouchSettings]. */
 @Composable
 private fun ColumnScope.SettingsContent(
     initialPage: PlayerSettingsPage,
@@ -996,9 +1006,9 @@ private fun SubtitleSyncRow(offsetMs: Long, onChange: (Long) -> Unit) {
     }
 }
 
-private const val SUBTITLE_OFFSET_STEP_MS = 250L
+internal const val SUBTITLE_OFFSET_STEP_MS = 250L
 
-private fun formatOffset(ms: Long): String = String.format(Locale.US, "%.2f s", ms / 1000f)
+internal fun formatOffset(ms: Long): String = String.format(Locale.US, "%.2f s", ms / 1000f)
 
 // endregion
 
@@ -1042,7 +1052,7 @@ private fun LazyListScope.episodesPage(
 
 // region Sleep timer
 
-private val SLEEP_TIMER_MINUTES = listOf(15, 30, 45, 60, 90)
+internal val SLEEP_TIMER_MINUTES = listOf(15, 30, 45, 60, 90)
 
 private fun LazyListScope.sleepPage(
     model: PlayerSettingsModel,
@@ -1085,7 +1095,7 @@ private fun LazyListScope.sleepPage(
 }
 
 @Composable
-private fun SleepTimer.After.remainingLabel(): String {
+internal fun SleepTimer.After.remainingLabel(): String {
     val minutesLeft = ((endsAtMs - System.currentTimeMillis()).coerceAtLeast(0L) + 59_999L) / 60_000L
     return stringResource(R.string.details_minutes_left, minutesLeft)
 }
@@ -1244,24 +1254,18 @@ private fun <T> CaptionChipRow(
 // region Video shaders
 
 /**
- * The panel's Shaders page: the looks, the sliders that tune every built-in one, and a way back to
+ * The Shaders page on a TV (phones have `LooksPage`): the looks, the sliders that tune every built-in one, and a way back to
  * a neutral picture.
  *
  * Always offered. With shaders switched off it reads as no look and a neutral picture, and choosing
  * a look or moving a slider switches them on (Settings has the switch to turn them off again).
  */
-private fun LazyListScope.shadersPage(
+internal fun LazyListScope.shadersPage(
     model: PlayerSettingsModel,
     actions: PlayerSettingsActions
 ) {
     // What is stored while switched off is not on the picture, so it is not shown either.
-    val settings = model.videoShaders.let { stored ->
-        if (stored.masterEnabled) {
-            stored
-        } else {
-            stored.selectPreset(VideoShaderPreset.NONE).copy(masterEnabled = true)
-        }
-    }
+    val settings = model.videoShaders.asShown()
     item(key = "shader-presets") {
         // Four to a row: the names are one or two words on purpose, so a wider cell would only
         // stretch them.
@@ -1369,7 +1373,7 @@ private fun PresetCell(
 // endregion
 
 @Composable
-private fun LabeledSlider(
+internal fun LabeledSlider(
     label: String,
     valueLabel: String,
     value: Float,
@@ -1486,7 +1490,7 @@ internal fun SelectableRow(
 
 // endregion
 
-private fun formatSpeed(speed: Float): String =
+internal fun formatSpeed(speed: Float): String =
     if (speed % 1f == 0f) speed.toInt().toString() else speed.toString().trimEnd('0')
 
 @Composable
@@ -1515,7 +1519,7 @@ private fun qualityOptionDescription(option: QualityOption, activeVideoHeight: I
 }
 
 /** Short name for a codec string from the stream (avc1.640028 -> H.264, hvc1.1.6... -> H.265). */
-private fun codecName(codec: String): String = when {
+internal fun codecName(codec: String): String = when {
     codec.startsWith("avc1", ignoreCase = true) ||
         codec.startsWith("avc3", ignoreCase = true) -> "H.264"
     codec.startsWith("hvc1", ignoreCase = true) ||
@@ -1538,7 +1542,7 @@ private fun AudioGroupLabel(text: String) {
 }
 
 /** One server per spoken language the other sources offer, excluding what is playing now. */
-private fun ServersState.otherLanguageServers(): List<VideoServer> {
+internal fun ServersState.otherLanguageServers(): List<VideoServer> {
     val activeId = when (this) {
         is ServersState.Resolving -> activeId
         is ServersState.Ready -> activeId
@@ -1550,6 +1554,6 @@ private fun ServersState.otherLanguageServers(): List<VideoServer> {
         .distinctBy { it.audioLanguage }
 }
 
-private fun PlayerSettingsModel.originalLanguageName(): String? =
+internal fun PlayerSettingsModel.originalLanguageName(): String? =
     originalLanguage?.let { Locale.forLanguageTag(it).getDisplayLanguage(Locale.ENGLISH) }
 

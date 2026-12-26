@@ -1,10 +1,14 @@
 package com.ivor.openstream.data.repository
 
+import com.ivor.openstream.data.images.ProfilePhotos
 import com.ivor.openstream.data.local.dao.ProfileDao
 import com.ivor.openstream.data.local.entity.ProfileEntity
 import com.ivor.openstream.data.settings.AppSettingsStore
 import com.ivor.openstream.data.settings.ProfilePin
 import com.ivor.openstream.domain.model.Profile
+import com.ivor.openstream.domain.model.ProfilePicture
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -14,8 +18,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Profiles and which one is active. The active id lives in [AppSettingsStore]; every library
@@ -24,7 +26,8 @@ import javax.inject.Singleton
 @Singleton
 class ProfileRepository @Inject constructor(
     private val dao: ProfileDao,
-    private val settings: AppSettingsStore
+    private val settings: AppSettingsStore,
+    private val photos: ProfilePhotos
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -49,6 +52,7 @@ class ProfileRepository @Inject constructor(
             }
             val all = dao.all()
             if (all.none { it.id == settings.activeProfileId.value }) all.firstOrNull()?.let { settings.setActiveProfile(it.id) }
+            tidyPhotos()
         }
     }
 
@@ -57,8 +61,12 @@ class ProfileRepository @Inject constructor(
     suspend fun create(name: String, avatar: String, isKids: Boolean): Long =
         dao.insert(ProfileEntity(name = name.trim(), avatar = avatar, isKids = isKids))
 
-    suspend fun update(id: Long, name: String, avatar: String, isKids: Boolean) =
+    suspend fun update(id: Long, name: String, avatar: String, isKids: Boolean) {
         dao.update(id, name.trim(), avatar, isKids)
+        tidyPhotos()
+    }
+
+    private suspend fun tidyPhotos() = photos.keepOnly(dao.all().mapNotNullTo(mutableSetOf()) { ProfilePicture.decode(it.avatar).photo })
 
     /** Sets (or replaces) the profile's PIN from a plaintext code. Returns false for bad codes. */
     suspend fun setPin(id: Long, pin: String): Boolean {
@@ -105,6 +113,7 @@ class ProfileRepository @Inject constructor(
         val all = dao.all()
         if (all.size <= 1 || all.none { it.id == id }) return false
         dao.deleteWithData(id)
+        tidyPhotos()
         if (settings.activeProfileId.value == id) all.first { it.id != id }.let { settings.setActiveProfile(it.id) }
         return true
     }

@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -548,14 +549,21 @@ fun PlayerScreen(
             val gutter = if (wide) 16.dp else 0.dp
             val queueWidth = if (wide) (maxWidth * 0.32f).coerceIn(340.dp, 420.dp) else 0.dp
             val columnWidth = (maxWidth - queueWidth - gutter).coerceAtLeast(0.dp)
-            val videoHeight = if (wide) {
+            val filmHeight = if (wide) {
                 // Leaves room under the video for the title and actions.
                 min((columnWidth - gutter) * 9f / 16f, maxHeight * 0.66f).coerceAtLeast(0.dp)
             } else {
                 // Tall tablets in portrait would otherwise give the video half the screen.
                 min(maxWidth * 9f / 16f, maxHeight * 0.45f)
             }
-            val videoWidth = if (wide) videoHeight * 16f / 9f else maxWidth
+            val videoWidth = if (wide) filmHeight * 16f / 9f else maxWidth
+            // There is no video to keep in shape while it plays on a TV, so the remote gets more room.
+            val remoteRoom by animateDpAsState(
+                if (isCasting && !wide && !isImmersive) (min(maxWidth, maxHeight * 0.52f) - filmHeight).coerceAtLeast(0.dp) else 0.dp,
+                ExpressiveMotion.effectsSpec(),
+                label = "Remote room"
+            )
+            val videoHeight = filmHeight + remoteRoom
 
             // 1. Video Player Area - Always present, size depends on isFullscreen
             // Fades follow the theme (instant with reduced motion).
@@ -590,8 +598,6 @@ fun PlayerScreen(
                     CastPlaybackView(
                         castPlayer = viewModel.castPlayer ?: return@AnimatedContent,
                         deviceName = castStatus.deviceName.orEmpty(),
-                        title = playerTitle,
-                        subtitle = playerSubtitle,
                         artworkUrl = (currentEpisode?.stillPath ?: mediaDetails?.backdropPath)
                             ?.let { "https://image.tmdb.org/t/p/w1280$it" },
                         isLoading = castLoading,

@@ -48,7 +48,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
@@ -67,7 +67,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
@@ -398,10 +397,8 @@ fun MiniPlayer(
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_stop_playback))
                     }
                 }
-                LinearWavyProgressIndicator(
+                LinearProgressIndicator(
                     progress = { smoothedProgress },
-                    // The wave settles flat when the film is paused.
-                    amplitude = { if (isPlaying && !reduceMotion) 1f else 0f },
                     trackColor = LocalContentColor.current.copy(alpha = 0.2f),
                     modifier = Modifier
                         .fillMaxWidth()

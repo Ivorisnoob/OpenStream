@@ -1,5 +1,7 @@
 package com.ivor.openstream.presentation.settings
 
+import com.ivor.openstream.domain.model.Profile
+import com.ivor.openstream.data.repository.ProfileRepository
 import io.github.ivorisnoob.smoothmotion.media3.SmoothMotion
 import android.content.Context
 import com.ivor.openstream.R
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
@@ -77,8 +80,12 @@ class SettingsViewModel @Inject constructor(
     private val appCaches: AppCaches,
     val streamDataGuard: StreamDataGuard,
     private val playerPreferences: PlayerPreferences,
-    private val downloadStorage: DownloadStorage
+    private val downloadStorage: DownloadStorage,
+    profileRepository: ProfileRepository
 ) : ViewModel() {
+
+    /** Whose settings these are; null while that is loading. */
+    val profile: StateFlow<Profile?> = profileRepository.activeProfile
 
     // region Subtitles and audio (shared with the player)
 
@@ -357,6 +364,10 @@ class SettingsViewModel @Inject constructor(
     fun setSmoothMotionEnabled(enabled: Boolean) = appSettingsStore.setSmoothMotionEnabled(enabled)
     fun setSmoothMotionMaxFps(fps: Int) = appSettingsStore.setSmoothMotionMaxFps(fps)
     fun setVideoShaders(shaders: VideoShaderCustomization) = appSettingsStore.setVideoShaders(shaders)
+
+    /** A picture from whatever was watched last, to show the looks on. */
+    suspend fun pictureForLooks(): String? =
+        watchProgressRepository.allProgress().first().sortedByDescending { it.updatedAt }.firstNotNullOfOrNull { it.stillPath ?: it.backdropPath }
     fun setVideoGestures(gestures: VideoGestureCustomization) = appSettingsStore.setVideoGestures(gestures)
 
     fun setWarnBeforeMeteredStream(enabled: Boolean) = appSettingsStore.setWarnBeforeMeteredStream(enabled)
