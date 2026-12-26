@@ -130,6 +130,17 @@ Moved from CLAUDE.md. One heading per feature.
   `PlayerMoments` holds the touch-only parts: `SeekRipple` for a double tap (it only draws, so the next
   tap still lands), `EpisodeStrip` in fullscreen (its button or a swipe up) and `UpNextTakeover`, which
   counts down 8 seconds into the next episode. The TV uses `UpNextOverlay` and never counts down.
+- **Controls on a phone or tablet.** `PlayerControls` shows, hides and holds them; `TouchControls` is
+  how they look, fullscreen and in the page. A video at least 248dp tall gets the row of buttons.
+  A shorter one (a phone held upright) keeps subtitles, Settings and the menu at the top, and the
+  menu takes the rest. Source, quality and picture-in-picture are always in the menu. In the page
+  the title is left out, because it is written right under the video.
+  `WavyTrack` draws the timeline: it ripples while playing, lies flat when paused, dragged or with
+  animations off, and marks the intro, recap and credits. Everything but the timeline fades while it
+  is dragged, with the time in `ScrubBubble`. Captions sit just above the footer whether or not the
+  controls show, so a taller footer also lifts them. `VideoTheme` puts everything over the video in
+  the night colours, since the light scheme's accents are too dark over a film; in the page the
+  settings sheet goes back to the page's own.
 
 ## Subtitles
 

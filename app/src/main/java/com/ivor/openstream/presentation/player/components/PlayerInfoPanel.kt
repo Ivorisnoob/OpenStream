@@ -2,8 +2,11 @@ package com.ivor.openstream.presentation.player.components
 
 import android.content.Intent
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,14 +17,15 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -32,16 +36,13 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
@@ -57,7 +58,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -69,6 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.ivor.openstream.R
+import com.ivor.openstream.data.images.TmdbImages
 import com.ivor.openstream.data.local.entity.DownloadEntity
 import com.ivor.openstream.data.remote.model.AnimeDetailsDto
 import com.ivor.openstream.data.remote.model.AnimeDto
@@ -77,8 +78,11 @@ import com.ivor.openstream.data.remote.model.distinctTitles
 import com.ivor.openstream.data.remote.model.listKey
 import com.ivor.openstream.domain.model.DownloadStatus
 import com.ivor.openstream.domain.model.WatchProgress
+import com.ivor.openstream.presentation.components.ExpressiveMotion
 import com.ivor.openstream.presentation.components.ListSkeleton
 import com.ivor.openstream.presentation.components.PosterCard
+import com.ivor.openstream.presentation.components.squish
+import com.ivor.openstream.presentation.details.ActionButton
 import com.ivor.openstream.presentation.player.NextEpisodeTarget
 import com.ivor.openstream.ui.theme.ExpressiveShapes
 import java.time.LocalDate
@@ -192,58 +196,43 @@ fun PlayerInfoPanel(
         if (showAbout) item(key = "actions") {
             Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp)) {
                 if (nextEpisode != null) {
-                    Button(
-                        onClick = { onPlayEpisode(nextEpisode.season, nextEpisode.episode) },
-                        shapes = ButtonDefaults.shapes(),
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp)
-                    ) {
-                        Icon(Icons.Default.SkipNext, contentDescription = null)
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(
-                                R.string.player_next_prefix,
-                                nextLabel(nextEpisode, nextEpisode.season == season)
-                            ),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
+                    NextEpisodeCard(
+                        target = nextEpisode,
+                        sameSeason = nextEpisode.season == season,
+                        fallbackArt = details?.backdropPath,
+                        onClick = { onPlayEpisode(nextEpisode.season, nextEpisode.episode) }
+                    )
+                    Spacer(Modifier.height(20.dp))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Close together on a wide window rather than spread across it.
+                Row(Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
                     val (downloadIcon, downloadLabel, busy) = when (download?.status) {
                         DownloadStatus.COMPLETED -> Triple(Icons.Default.DownloadDone, stringResource(R.string.cd_downloaded), false)
                         DownloadStatus.RUNNING -> Triple(Icons.Default.Download, "${download.progress}%", true)
                         DownloadStatus.RESOLVING, DownloadStatus.QUEUED -> Triple(Icons.Default.Download, stringResource(R.string.download_waiting), true)
                         else -> Triple(Icons.Default.Download, stringResource(R.string.action_download), false)
                     }
-                    PanelTile(
+                    ActionButton(
                         icon = downloadIcon,
                         label = downloadLabel,
                         busy = busy,
-                        highlighted = download?.status == DownloadStatus.COMPLETED,
+                        on = download?.status == DownloadStatus.COMPLETED,
                         enabled = canDownload || download != null,
                         onClick = if (download?.status == DownloadStatus.COMPLETED) onRemoveDownload else onDownload,
-                        clickLabel = if (download?.status == DownloadStatus.COMPLETED) stringResource(R.string.cd_delete_download) else stringResource(R.string.action_download),
-                        modifier = Modifier.weight(1f)
+                        clickLabel = if (download?.status == DownloadStatus.COMPLETED) stringResource(R.string.cd_delete_download) else stringResource(R.string.action_download)
                     )
-                    PanelTile(
+                    ActionButton(
                         icon = if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                         label = if (isSaved) stringResource(R.string.nav_saved) else stringResource(R.string.action_save),
-                        highlighted = isSaved,
-                        onClick = onSave,
-                        modifier = Modifier.weight(1f)
+                        on = isSaved,
+                        onClick = onSave
                     )
-                    PanelTile(
+                    ActionButton(
                         icon = Icons.Default.Share,
                         label = stringResource(R.string.action_share),
+                        on = false,
                         onClick = {
-                            val name = details?.name ?: return@PanelTile
+                            val name = details?.name ?: return@ActionButton
                             val link = "https://www.themoviedb.org/$mediaType/${details.id}"
                             val text = if (isMovie) "$name\n$link" else "$name, ${context.getString(R.string.episode_in_words, season, episode)}\n$link"
                             context.startActivity(
@@ -252,14 +241,13 @@ fun PlayerInfoPanel(
                                     context.getString(R.string.share_title, name)
                                 )
                             )
-                        },
-                        modifier = Modifier.weight(1f)
+                        }
                     )
-                    PanelTile(
+                    ActionButton(
                         icon = Icons.Default.Info,
                         label = stringResource(R.string.st_details),
-                        onClick = onOpenDetails,
-                        modifier = Modifier.weight(1f)
+                        on = false,
+                        onClick = onOpenDetails
                     )
                 }
             }
@@ -378,44 +366,47 @@ private fun MetaRow(parts: List<String>, rating: Double?) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** The next episode with its own picture. The whole card plays it. */
 @Composable
-private fun PanelTile(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    highlighted: Boolean = false,
-    busy: Boolean = false,
-    enabled: Boolean = true,
-    clickLabel: String? = null
-) {
+private fun NextEpisodeCard(target: NextEpisodeTarget, sameSeason: Boolean, fallbackArt: String?, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val corner by animateDpAsState(if (pressed) 20.dp else 32.dp, ExpressiveMotion.spatialSpec(), label = "Next corner")
     Surface(
         onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(if (highlighted) 34.dp else 24.dp),
-        color = if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-        modifier = modifier
-            .heightIn(min = 76.dp)
-            // Names the tap action (e.g. "Delete download") without replacing what the tile says.
-            .semantics { if (clickLabel != null) onClick(label = clickLabel) { onClick(); true } }
+        interactionSource = interaction,
+        shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().squish(interaction, 0.98f)
     ) {
-        Column(
-            modifier = Modifier
-                .padding(vertical = 10.dp, horizontal = 4.dp)
-                .alpha(if (enabled) 1f else 0.45f),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            if (busy) LoadingIndicator(modifier = Modifier.size(24.dp)) else Icon(icon, contentDescription = null)
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(
+                model = TmdbImages.url("w300", target.stillPath ?: fallbackArt),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .width(128.dp)
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             )
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text(stringResource(R.string.player_up_next), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    nextLabel(target, sameSeason),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Black,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(end = 4.dp).size(48.dp).background(MaterialTheme.colorScheme.primary, CircleShape)
+            ) {
+                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
+            }
         }
     }
 }

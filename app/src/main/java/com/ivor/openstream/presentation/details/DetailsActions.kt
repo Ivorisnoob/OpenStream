@@ -55,6 +55,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -175,12 +176,15 @@ internal fun ActionRow(
 /** A round button with its name below. Turning it on squares its corners and sets off a small burst. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun RowScope.ActionButton(
+internal fun RowScope.ActionButton(
     icon: ImageVector,
     label: String,
     on: Boolean,
     onClick: () -> Unit,
     busy: Boolean = false,
+    enabled: Boolean = true,
+    /** Says what a tap does where the name is a state, such as "Downloaded". */
+    clickLabel: String? = null,
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null
 ) {
@@ -201,7 +205,9 @@ private fun RowScope.ActionButton(
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
+                enabled = enabled,
                 role = Role.Button,
+                onClickLabel = clickLabel,
                 onLongClickLabel = longClickLabel,
                 onLongClick = onLongClick?.let {
                     {
@@ -212,6 +218,7 @@ private fun RowScope.ActionButton(
                 onClick = onClick
             )
             .semantics(mergeDescendants = true) { selected = on }
+            .alpha(if (enabled) 1f else 0.4f)
             .padding(vertical = 4.dp)
     ) {
         Surface(

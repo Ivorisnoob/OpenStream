@@ -1657,6 +1657,8 @@ fun ExoPlayerView(
 
         // Everything over the picture, in one box so that it can stay behind when the picture leaves.
         Box(Modifier.fillMaxSize().leftBehind(flight)) {
+        val pageColors = MaterialTheme.colorScheme
+        VideoTheme(enabled = !dpadControls) {
         // Resumed position: an offer to skip it, gone as soon as it is taken or scrubbed past.
         AnimatedVisibility(
             visible = showResumeChip && !isLocked,
@@ -1670,7 +1672,14 @@ fun ExoPlayerView(
             } else {
                 Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = if (isFullscreen) 96.dp else 72.dp)
+                    .padding(
+                        start = if (isFullscreen) 20.dp else 16.dp,
+                        bottom = when {
+                            areControlsVisible && touchFooterHeight > 0.dp -> touchFooterHeight + 8.dp
+                            isFullscreen -> 96.dp
+                            else -> 56.dp
+                        }
+                    )
             }
         ) {
             // One small pill: the whole thing is the button. The resumed time is in the spoken label
@@ -1709,11 +1718,15 @@ fun ExoPlayerView(
             visible = showBrightnessOverlay,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 16.dp)
+            modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 32.dp)
         ) {
-            GestureIndicator(
-                icon = Icons.Default.BrightnessLow,
-                value = (brightness * 100).toInt(),
+            LevelBar(
+                icon = when {
+                    brightness < 0.34f -> Icons.Default.BrightnessLow
+                    brightness < 0.67f -> Icons.Default.BrightnessMedium
+                    else -> Icons.Default.BrightnessHigh
+                },
+                value = brightness,
                 label = stringResource(R.string.sheet_brightness)
             )
         }
@@ -1722,11 +1735,15 @@ fun ExoPlayerView(
             visible = showVolumeOverlay,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.align(Alignment.CenterEnd).padding(horizontal = 16.dp)
+            modifier = Modifier.align(Alignment.CenterEnd).padding(horizontal = 32.dp)
         ) {
-            GestureIndicator(
-                icon = Icons.Default.VolumeUp,
-                value = (volume * 100).toInt(),
+            LevelBar(
+                icon = when {
+                    volume <= 0f -> Icons.Default.VolumeOff
+                    volume < 0.5f -> Icons.Default.VolumeDown
+                    else -> Icons.Default.VolumeUp
+                },
+                value = volume,
                 label = stringResource(R.string.sheet_volume)
             )
         }
@@ -1910,6 +1927,8 @@ fun ExoPlayerView(
             currentTime = currentTime,
             totalTime = totalTime,
             playbackSpeed = playbackSpeed,
+            bufferedFraction = bufferPercentage / 100f,
+            skipSegments = if (showSkipButton) fittingSegments else emptyList(),
             onChromeInteraction = { chromeInteraction = it },
             onHeaderHeight = { touchHeaderHeight = it },
             onFooterHeight = { touchFooterHeight = it },
@@ -2200,7 +2219,8 @@ fun ExoPlayerView(
             ScrubPreview(
                 targetMs = scrubTargetMs,
                 deltaMs = scrubTargetMs - scrubStartMs,
-                durationMs = exoPlayer.duration.coerceAtLeast(0L)
+                durationMs = exoPlayer.duration.coerceAtLeast(0L),
+                large = isFullscreen
             )
         }
 
@@ -2257,7 +2277,8 @@ fun ExoPlayerView(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                    ),
+                    modifier = Modifier.heightIn(min = if (isFullscreen) 56.dp else 40.dp)
                 ) {
                     Icon(Icons.Default.SkipNext, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
@@ -2312,6 +2333,8 @@ fun ExoPlayerView(
             onDismiss = { showEpisodeStrip = false }
         )
 
+        // In the page the settings are a sheet of the page, not something over the video.
+        MaterialTheme(colorScheme = if (isFullscreen) MaterialTheme.colorScheme else pageColors) {
         PlayerSettingsHost(
             visible = showSettingsDialog,
             isFullscreen = isFullscreen,
@@ -2411,51 +2434,7 @@ fun ExoPlayerView(
             )
         )
         }
-    }
-}
-
-@Composable
-private fun GestureIndicator(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    value: Int,
-    label: String
-) {
-    Surface(
-        color = Color.Black.copy(alpha = 0.5f),
-        shape = ExpressiveShapes.extraLarge,
-        modifier = Modifier
-            .size(width = 96.dp, height = 112.dp)
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "$value%",
-                style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.85f)
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            androidx.compose.material3.LinearProgressIndicator(
-                progress = { value / 100f },
-                modifier = Modifier.size(width = 56.dp, height = 4.dp),
-                color = Color.White,
-                trackColor = Color.White.copy(alpha = 0.25f)
-            )
+        }
         }
     }
 }
@@ -2682,23 +2661,24 @@ private fun FeedbackPill(shape: Shape, color: Color, content: @Composable () -> 
 }
 
 @Composable
-private fun ScrubPreview(targetMs: Long, deltaMs: Long, durationMs: Long) {
+private fun ScrubPreview(targetMs: Long, deltaMs: Long, durationMs: Long, large: Boolean) {
     FeedbackPill(shape = ExpressiveShapes.extraLarge, color = Color.Black.copy(alpha = 0.7f)) {
         Column(
             modifier = Modifier
                 .padding(horizontal = 24.dp, vertical = 16.dp)
-                .width(200.dp),
+                .width(if (large) 280.dp else 200.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "${formatTime(targetMs)} / ${formatTime(durationMs)}",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                text = if (large) formatTime(targetMs) else "${formatTime(targetMs)} / ${formatTime(durationMs)}",
+                style = (if (large) MaterialTheme.typography.displayMedium else MaterialTheme.typography.titleLarge)
+                    .copy(fontFeatureSettings = "tnum"),
+                fontWeight = if (large) FontWeight.Black else FontWeight.Bold
             )
             Text(
-                text = (if (deltaMs < 0) "−" else "+") + formatTime(kotlin.math.abs(deltaMs)),
-                style = MaterialTheme.typography.labelLarge,
+                text = scrubDelta(deltaMs),
+                style = if (large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )
             if (durationMs > 0) {
