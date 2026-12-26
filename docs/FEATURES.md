@@ -345,6 +345,12 @@ Moved from CLAUDE.md. One heading per feature.
   `DownloadStorageExporter` copies a finished download to the public Downloads/Openstream folder as
   one file, with its saved subtitles. HLS segments are joined; encrypted segments and playlists with
   separate audio are refused with a reason, because the joined file would not play.
+- **How Downloads looks.** `DownloadsScreen` holds the page, the dialogs and which sheet is open;
+  `DownloadCards` what is on its way (`ActiveDownload`), the posters of what is ready and the sheet
+  behind each one (`ReadySheet`). A poster's play button starts `upNext`: the episode left half way,
+  or the first unwatched one after the last finished. From 900dp what is on its way stays in a column
+  of its own. My videos (`MyVideos`) shows a frame of each video, two read at a time and kept in
+  memory. The TV has its own screen on the same view model.
 
 ## Picture and sound
 

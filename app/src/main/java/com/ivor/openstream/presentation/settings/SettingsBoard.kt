@@ -203,6 +203,17 @@ internal fun ThemeRow(
 /** One part of a [SpaceRow]'s bar. [share] is out of 1. */
 internal class SpacePart(val share: Float, val color: Color, val label: String)
 
+/** Shares out of 1, side by side. Something small still shows as a sliver. */
+@Composable
+internal fun SpaceBar(parts: List<Pair<Float, Color>>, modifier: Modifier = Modifier) {
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = modifier.fillMaxWidth().height(20.dp).clip(CircleShape)) {
+        parts.forEach { (part, color) ->
+            val share by animateFloatAsState(if (part <= 0f) 0f else part.coerceAtLeast(0.02f), ExpressiveMotion.effectsSpec(), label = "Space")
+            if (share > 0.001f) Box(Modifier.weight(share).height(20.dp).background(color, RoundedCornerShape(6.dp)))
+        }
+    }
+}
+
 /** How full something is, as a bar of parts with what each one is under it. */
 @Composable
 internal fun SpaceRow(
@@ -220,13 +231,7 @@ internal fun SpaceRow(
 ) = CardRow(index, count, highlight, modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(16.dp)) {
         RowTitle(icon, title, detail)
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth().height(20.dp).clip(CircleShape)) {
-            parts.forEach { part ->
-                // Something small still shows as a sliver.
-                val share by animateFloatAsState(if (part.share <= 0f) 0f else part.share.coerceAtLeast(0.02f), ExpressiveMotion.effectsSpec(), label = "Space")
-                if (share > 0.001f) Box(Modifier.weight(share).height(20.dp).background(part.color, RoundedCornerShape(6.dp)))
-            }
-        }
+        SpaceBar(parts.map { it.share to it.color })
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             parts.forEach { part ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
