@@ -220,6 +220,13 @@ Moved from CLAUDE.md. One heading per feature.
   history (`PlaybackSession` records nothing), the start tab, Home's row order and hidden rows
   (`HomeRows`), and when watched downloads are deleted (`WatchedDownloadCleaner`); plus the kids lock,
   a parental PIN asked before a kids profile switches to a profile without its own PIN.
+- **How Settings looks.** `SettingsScreen` lists every setting once, as `SettingsCategory` and
+  `SettingEntry`; search, tiles and pages are all drawn from that by `SettingsLayout`. The first page
+  is whose profile it is, then a tile per category with its `status`, how it stands right now. Beside
+  an open page (tablets, a phone on its side) the tiles are rows. `SettingsBoard` has the parts that
+  show rather than tell: `ThemeRow` (`ThemeLooks`, shared with the welcome), `SpaceRow` for downloads
+  and the cache, `HomeRowItem`, which is dragged by its handle (`RowDrag`), and the sheets for
+  languages and the kids lock. The TV has its own settings screen.
   `PlayerPreferences` keeps caption style and the preferred audio and subtitle language, shared by the
   player and Settings. `MainActivity` applies the theme. Cache size and preload are device settings
   and stay out of `LibraryBackup`. The phone screen is a list of categories (`SettingsLayout`: one

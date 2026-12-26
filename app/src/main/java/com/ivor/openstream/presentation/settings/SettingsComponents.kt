@@ -1,5 +1,11 @@
 package com.ivor.openstream.presentation.settings
 
+import com.ivor.openstream.presentation.components.ExpressiveMotion
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -11,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
@@ -100,7 +105,7 @@ internal fun SettingsGroup(
  * shows where a search result landed.
  */
 @Composable
-private fun rowContainerColor(highlight: Float): Color =
+internal fun rowContainerColor(highlight: Float): Color =
     if (highlight > 0f) {
         lerp(MaterialTheme.colorScheme.surfaceBright, MaterialTheme.colorScheme.primaryContainer, highlight)
     } else {
@@ -118,14 +123,24 @@ private fun settingsRowColors(highlight: Float = 0f) = rowContainerColor(highlig
     ListItemDefaults.segmentedColors(containerColor = container, selectedContainerColor = container)
 }
 
+/** The colours a page gives its rows' icons. */
+internal class RowTint(val container: Color, val content: Color)
+
+internal val LocalRowTint = compositionLocalOf<RowTint?> { null }
+
+/** @param active it is on: the icon fills with the accent and squares up a little. */
 @Composable
-internal fun RowIcon(icon: ImageVector) {
+internal fun RowIcon(icon: ImageVector, active: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
+    val tint = LocalRowTint.current ?: RowTint(scheme.secondaryContainer, scheme.onSecondaryContainer)
+    val container by animateColorAsState(if (active) scheme.primary else tint.container, ExpressiveMotion.effectsSpec(), label = "Icon")
+    val corner by animateDpAsState(if (active) 13.dp else 20.dp, ExpressiveMotion.spatialSpec(), label = "Icon corner")
     Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
+        color = container,
+        contentColor = if (active) scheme.onPrimary else tint.content
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.padding(8.dp).size(20.dp))
+        Icon(icon, contentDescription = null, modifier = Modifier.padding(9.dp).size(22.dp))
     }
 }
 
@@ -187,7 +202,7 @@ internal fun SwitchRow(
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
         colors = settingsRowColors(highlight),
         modifier = modifier,
-        leadingContent = { RowIcon(icon) },
+        leadingContent = { RowIcon(icon, active = checked) },
         supportingContent = { Text(supporting) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null) }
     ) {
@@ -215,7 +230,7 @@ internal fun RadioRow(
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
         colors = settingsRowColors(highlight),
         modifier = modifier,
-        leadingContent = { RowIcon(icon) },
+        leadingContent = { RowIcon(icon, active = selected) },
         supportingContent = supporting?.takeIf { it.isNotEmpty() }?.let { { Text(it) } },
         trailingContent = { RadioButton(selected = selected, onClick = null) }
     ) {

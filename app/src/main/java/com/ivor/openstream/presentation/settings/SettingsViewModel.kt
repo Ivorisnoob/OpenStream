@@ -1,5 +1,7 @@
 package com.ivor.openstream.presentation.settings
 
+import com.ivor.openstream.domain.model.Profile
+import com.ivor.openstream.data.repository.ProfileRepository
 import io.github.ivorisnoob.smoothmotion.media3.SmoothMotion
 import android.content.Context
 import com.ivor.openstream.R
@@ -77,8 +79,12 @@ class SettingsViewModel @Inject constructor(
     private val appCaches: AppCaches,
     val streamDataGuard: StreamDataGuard,
     private val playerPreferences: PlayerPreferences,
-    private val downloadStorage: DownloadStorage
+    private val downloadStorage: DownloadStorage,
+    profileRepository: ProfileRepository
 ) : ViewModel() {
+
+    /** Whose settings these are; null while that is loading. */
+    val profile: StateFlow<Profile?> = profileRepository.activeProfile
 
     // region Subtitles and audio (shared with the player)
 

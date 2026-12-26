@@ -18,37 +18,28 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.SdCard
-import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -56,34 +47,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivor.openstream.R
 import com.ivor.openstream.data.downloads.DownloadStorage
 import com.ivor.openstream.data.settings.CaptionStyleSettings
 import com.ivor.openstream.data.settings.PlayerPreferences
-import com.ivor.openstream.data.settings.ProfilePin
 import com.ivor.openstream.data.subtitles.SavedSubtitleRepository
 import java.util.Locale
 
@@ -107,7 +90,7 @@ internal fun CaptionPreviewRow(
     val sample = stringResource(R.string.st_caption_preview)
     Surface(
         shape = ListItemDefaults.segmentedShapes(index = index, count = count).shape,
-        color = highlightedContainer(highlight),
+        color = rowContainerColor(highlight),
         modifier = modifier.fillMaxWidth()
     ) {
         // A 16:9 frame as wide as the row would fill a phone held sideways; keep it under about
@@ -171,7 +154,7 @@ internal fun SliderRow(
 ) {
     Surface(
         shape = ListItemDefaults.segmentedShapes(index = index, count = count).shape,
-        color = highlightedContainer(highlight),
+        color = rowContainerColor(highlight),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)) {
@@ -213,7 +196,7 @@ internal fun languageName(code: String): String =
  * subtitles [allowOff] adds "Off", which keeps them off.
  */
 @Composable
-internal fun LanguagePickerDialog(
+internal fun LanguagePickerSheet(
     title: String,
     current: String?,
     allowOff: Boolean,
@@ -232,87 +215,7 @@ internal fun LanguagePickerDialog(
         if (allowOff) add(PlayerPreferences.SUBTITLES_OFF to off)
         codes.forEach { add(it to languageName(it)) }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            LazyColumn(Modifier.heightIn(max = 480.dp).selectableGroup()) {
-                itemsIndexed(options, key = { _, option -> option.first ?: "auto" }) { index, (code, label) ->
-                    Box(Modifier.padding(top = if (index == 0) 0.dp else ListItemDefaults.SegmentedGap)) {
-                        RadioRow(
-                            index = index,
-                            count = options.size,
-                            icon = Icons.Default.Translate,
-                            title = label,
-                            supporting = null,
-                            selected = code == current,
-                            onClick = { onSelect(code) }
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
-    )
-}
-
-// endregion
-
-// region Home rows
-
-/**
- * One Home row: shown or not (the whole left part toggles), and arrows to move it. The arrows
- * carry the row's name, so a screen reader says what moves where.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun HomeRowItem(
-    index: Int,
-    count: Int,
-    icon: ImageVector,
-    title: String,
-    shown: Boolean,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onShownChange: (Boolean) -> Unit,
-    onMove: (delta: Int) -> Unit,
-    modifier: Modifier = Modifier,
-    highlight: Float = 0f
-) {
-    Surface(
-        shape = ListItemDefaults.segmentedShapes(index = index, count = count).shape,
-        color = highlightedContainer(highlight),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 4.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 64.dp)
-                    .toggleable(value = shown, role = Role.Switch, onValueChange = onShownChange)
-                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
-            ) {
-                RowIcon(icon)
-                Text(
-                    title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (shown) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(checked = shown, onCheckedChange = null)
-            }
-            IconButton(onClick = { onMove(-1) }, enabled = canMoveUp) {
-                Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.st_move_up, title))
-            }
-            IconButton(onClick = { onMove(1) }, enabled = canMoveDown) {
-                Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.st_move_down, title))
-            }
-        }
-    }
+    PickerSheet(title, options, current, onSelect, onDismiss)
 }
 
 // endregion
@@ -400,92 +303,6 @@ internal fun StorageLocationDialog(
         dismissButton = {
             if (!moving) TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
-    )
-}
-
-// endregion
-
-// region Kids lock
-
-/**
- * Sets the parental PIN (typed twice), or, when one is set, changes or removes it. The PIN is
- * asked before a kids profile can switch to a profile without its own PIN, or manage profiles.
- */
-@Composable
-internal fun KidsLockDialog(
-    hasLock: Boolean,
-    onSet: (String) -> Unit,
-    onRemove: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    var choosing by rememberSaveable { mutableStateOf(!hasLock) }
-    var first by rememberSaveable { mutableStateOf<String?>(null) }
-    var pin by rememberSaveable { mutableStateOf("") }
-    var error by rememberSaveable { mutableStateOf(false) }
-
-    if (!choosing) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.st_kids_lock)) },
-            text = { Text(stringResource(R.string.st_kids_lock_on_body)) },
-            confirmButton = {
-                TextButton(onClick = { choosing = true }) { Text(stringResource(R.string.st_kids_lock_change)) }
-            },
-            dismissButton = {
-                TextButton(onClick = onRemove) { Text(stringResource(R.string.st_kids_lock_turn_off)) }
-            }
-        )
-        return
-    }
-
-    val confirming = first != null
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.st_kids_lock)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(if (confirming) R.string.st_kids_lock_confirm else R.string.st_kids_lock_new))
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = { typed ->
-                        pin = typed.filter(Char::isDigit).take(ProfilePin.MAX_LENGTH)
-                        error = false
-                    },
-                    singleLine = true,
-                    isError = error,
-                    supportingText = if (error) {
-                        { Text(stringResource(R.string.st_kids_lock_mismatch)) }
-                    } else {
-                        null
-                    },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    label = { Text(stringResource(R.string.pin_title)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = ProfilePin.isValidPin(pin),
-                onClick = {
-                    val chosen = first
-                    when {
-                        chosen == null -> {
-                            first = pin
-                            pin = ""
-                        }
-                        chosen == pin -> onSet(pin)
-                        else -> {
-                            error = true
-                            first = null
-                            pin = ""
-                        }
-                    }
-                }
-            ) { Text(stringResource(if (confirming) R.string.action_save else R.string.action_next)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
     )
 }
 
@@ -579,12 +396,3 @@ internal fun LicensesSheet(onDismiss: () -> Unit) {
 }
 
 // endregion
-
-/** The rows' background, pulsed toward the primary container when a search result lands on it. */
-@Composable
-private fun highlightedContainer(highlight: Float): Color =
-    if (highlight > 0f) {
-        androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surfaceBright, MaterialTheme.colorScheme.primaryContainer, highlight)
-    } else {
-        MaterialTheme.colorScheme.surfaceBright
-    }
