@@ -29,8 +29,8 @@ android {
         applicationId = "com.ivor.openstream"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "2.3"
+        versionCode = 9
+        versionName = "3.0"
 
         val localProperties = Properties()
         val localPropertiesFile = rootProject.file("local.properties")
