@@ -94,7 +94,10 @@ Moved from CLAUDE.md. One heading per feature.
   height (or its ceiling on automatic) and audio rendition into an `HlsSelection`, which rides in
   the master playlist URL's query, and `HlsRenditionSelector` narrows the master to those variants
   and that audio rendition (DEFAULT=YES) before the receiver sees it. `CastPlaybackView`'s settings
-  menu changes source, quality and audio by reloading at the TV's position. Downloads cast as stored.
+  sheet changes source, quality and audio by reloading at the TV's position. Downloads cast as stored.
+  The view is a remote built from the player's own controls (`TransportGroup`, `HudGroup`, `Timeline`),
+  and on a phone it is taller than the video it replaces. `CastDeviceSheet` stays open until the TV
+  answers, so a failed connection is shown.
 
 ## Look and navigation
 

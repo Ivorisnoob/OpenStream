@@ -2,65 +2,47 @@
 
 package com.ivor.openstream.presentation.player.components
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CastConnected
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.ClosedCaptionDisabled
-import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.Forward10
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,43 +51,44 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Player
-import androidx.mediarouter.media.MediaRouteSelector
-import androidx.mediarouter.media.MediaRouter
 import coil3.compose.AsyncImage
 import com.ivor.openstream.R
-import com.ivor.openstream.presentation.components.ExpressiveBackButton
+import com.ivor.openstream.presentation.components.ExpressiveMotion
 import com.ivor.openstream.presentation.player.session.CastAudioOption
 import com.ivor.openstream.presentation.player.session.CastError
-import com.ivor.openstream.presentation.player.session.CastStatus
 import com.ivor.openstream.presentation.player.session.CastStreamOptions
 import com.ivor.openstream.presentation.player.session.CastSubtitleOption
 import com.ivor.openstream.presentation.player.session.CastSubtitles
-import com.ivor.openstream.ui.theme.ExpressiveShapes
 import com.ivor.openstream.ui.theme.onScrim
 import kotlinx.coroutines.delay
 
 /**
- * Stands in for the video while it plays on a TV: artwork, what's playing where, and remote
- * controls for the receiver. Sized like the inline player (16:9), so it fits the same slot.
+ * Stands in for the video while it plays on a TV: the phone is the remote. A small TV shows what is
+ * on and glows while it plays, over the same controls the player has. In a slot too short for the
+ * TV, only the controls are left.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CastPlaybackView(
     castPlayer: Player,
     deviceName: String,
-    title: String,
-    subtitle: String,
     artworkUrl: String?,
     isLoading: Boolean,
     error: CastError?,
@@ -130,9 +113,8 @@ fun CastPlaybackView(
     var position by remember { mutableLongStateOf(castPlayer.currentPosition) }
     var duration by remember { mutableLongStateOf(0L) }
     var scrubbing by remember { mutableStateOf(false) }
-    var scrubValue by remember { mutableFloatStateOf(0f) }
-    var showSubtitleMenu by remember { mutableStateOf(false) }
-    var showStreamMenu by remember { mutableStateOf(false) }
+    var showSubtitles by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
 
     val latestEnded by rememberUpdatedState(onPlaybackEnded)
     val latestReady by rememberUpdatedState(onPlaybackReady)
@@ -165,415 +147,222 @@ fun CastPlaybackView(
         }
     }
 
-    Box(modifier = modifier.background(MaterialTheme.colorScheme.scrim)) {
-        if (artworkUrl != null) {
-            AsyncImage(
+    fun seekTo(target: Long) {
+        val inside = if (duration > 0) target.coerceIn(0L, duration) else target.coerceAtLeast(0L)
+        castPlayer.seekTo(inside)
+        position = inside
+    }
+
+    val hasSettings = onChooseSource != null || streamOptions.qualities.size > 1 || streamOptions.audios.size > 1
+    val problem = error?.takeIf { !isLoading }
+
+    VideoTheme(enabled = true) {
+        val colors = MaterialTheme.colorScheme
+        BoxWithConstraints(modifier.background(colors.scrim)) {
+            val roomy = maxHeight >= 300.dp
+            val beside = roomy && maxWidth >= 560.dp
+            val edge = if (roomy) 12.dp else 10.dp
+            if (artworkUrl != null) AsyncImage(
                 model = artworkUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alpha = 0.45f,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .blur(12.dp)
+                alpha = 0.5f,
+                modifier = Modifier.fillMaxSize().blur(28.dp)
             )
-        }
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f))
-        )
+            Box(Modifier.fillMaxSize().background(colors.scrim.copy(alpha = 0.45f)))
 
-        Column(Modifier.fillMaxSize()) {
-            // Top: back, where it's playing, subtitles, cast device.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp)
-            ) {
-                ExpressiveBackButton(
-                    onClick = onBackClick,
-                    containerColor = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onScrim
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 4.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.player_playing_on, deviceName),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onScrim,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (subtitle.isNotBlank()) "$title · $subtitle" else title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onScrim,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() }
-                    )
-                }
-                if (subtitles.options.isNotEmpty()) {
-                    // Phone only in practice: casting on TV can't start because the
-                    // cast sheet is guarded with tvControls. Even if reached, every
-                    // DropdownMenuItem is focusable, so the remote can traverse it.
-                    Box {
-                        IconButton(onClick = { showSubtitleMenu = true }) {
-                            Icon(
-                                if (subtitles.activeId != null) Icons.Default.ClosedCaption else Icons.Default.ClosedCaptionDisabled,
-                                contentDescription = stringResource(R.string.player_subtitles_on_tv),
-                                tint = MaterialTheme.colorScheme.onScrim
-                            )
-                        }
-                        DropdownMenu(expanded = showSubtitleMenu, onDismissRequest = { showSubtitleMenu = false }) {
-                            CastMenuItem(stringResource(R.string.misc_off), selected = subtitles.activeId == null) {
-                                showSubtitleMenu = false
-                                onSelectSubtitle(null)
-                            }
-                            subtitles.options.forEach { option ->
-                                CastMenuItem(option.label, selected = option.id == subtitles.activeId) {
-                                    showSubtitleMenu = false
-                                    onSelectSubtitle(option)
-                                }
-                            }
-                        }
-                    }
-                }
-                val canPickQuality = streamOptions.qualities.size > 1
-                val canPickAudio = streamOptions.audios.size > 1
-                if (onChooseSource != null || canPickQuality || canPickAudio) {
-                    // Source, quality and audio for the TV. Every item is focusable, like the
-                    // subtitle menu, so a remote can traverse it too.
-                    Box {
-                        IconButton(onClick = { showStreamMenu = true }) {
-                            Icon(
-                                Icons.Default.Settings,
-                                contentDescription = stringResource(R.string.player_playback_settings),
-                                tint = MaterialTheme.colorScheme.onScrim
-                            )
-                        }
-                        DropdownMenu(expanded = showStreamMenu, onDismissRequest = { showStreamMenu = false }) {
-                            if (onChooseSource != null) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.sheet_source)) },
-                                    onClick = {
-                                        showStreamMenu = false
-                                        onChooseSource()
-                                    },
-                                    leadingIcon = { Icon(Icons.Default.Dns, contentDescription = null) }
-                                )
-                            }
-                            if (canPickQuality) {
-                                if (onChooseSource != null) HorizontalDivider()
-                                CastMenuHeader(stringResource(R.string.sheet_quality))
-                                CastMenuItem(stringResource(R.string.sheet_auto), selected = streamOptions.selectedHeight == 0) {
-                                    showStreamMenu = false
-                                    if (streamOptions.selectedHeight != 0) onSelectQuality(0)
-                                }
-                                streamOptions.qualities.forEach { height ->
-                                    CastMenuItem("${height}p", selected = height == streamOptions.selectedHeight) {
-                                        showStreamMenu = false
-                                        if (height != streamOptions.selectedHeight) onSelectQuality(height)
-                                    }
-                                }
-                            }
-                            if (canPickAudio) {
-                                if (onChooseSource != null || canPickQuality) HorizontalDivider()
-                                CastMenuHeader(stringResource(R.string.sheet_audio))
-                                streamOptions.audios.forEach { option ->
-                                    CastMenuItem(option.label, selected = option.id == streamOptions.selectedAudioId) {
-                                        showStreamMenu = false
-                                        if (option.id != streamOptions.selectedAudioId) onSelectAudio(option)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                if (onCastClick != null) {
-                    IconButton(onClick = onCastClick) {
-                        Icon(Icons.Default.CastConnected, contentDescription = stringResource(R.string.cd_cast_device, deviceName), tint = MaterialTheme.colorScheme.onScrim)
-                    }
-                }
-            }
+            val subtitlesOnTv = stringResource(R.string.player_subtitles_on_tv)
+            val captions = if (subtitles.options.isEmpty()) null else HudAction(
+                if (subtitles.activeId != null) Icons.Default.ClosedCaption else Icons.Default.ClosedCaptionDisabled,
+                if (roomy) stringResource(R.string.player_subtitles) else subtitlesOnTv,
+                inWords = roomy,
+                lit = subtitles.activeId != null
+            ) { showSubtitles = true }
+            val settings = if (!hasSettings) null
+            else HudAction(Icons.Default.Settings, stringResource(R.string.player_playback_settings)) { showSettings = true }
 
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                if (error != null && !isLoading) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = error.message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onScrim,
-                            modifier = Modifier.padding(horizontal = 24.dp)
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                            Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_retry)) }
-                            if (onChooseSource != null && error.fromStream) {
-                                OutlinedButton(onClick = onChooseSource, shapes = ButtonDefaults.shapes()) {
-                                    Text(stringResource(R.string.player_other_source), color = MaterialTheme.colorScheme.onScrim)
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    val seekMs = seekStepSeconds * 1_000L
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        FilledTonalIconButton(
-                            onClick = { castPlayer.seekTo((castPlayer.currentPosition - seekMs).coerceAtLeast(0L)) },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(Icons.Default.Replay10, contentDescription = stringResource(R.string.cd_back_seconds, seekStepSeconds))
-                        }
-                        Box(contentAlignment = Alignment.Center) {
-                            FilledIconButton(
-                                onClick = { if (playWhenReady) castPlayer.pause() else castPlayer.play() },
-                                shape = if (isPlaying) ExpressiveShapes.large else ExpressiveShapes.extraLarge,
-                                colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                ),
-                                modifier = Modifier.size(64.dp)
-                            ) {
-                                AnimatedContent(targetState = playWhenReady, label = "castPlayPause") { playing ->
-                                    Icon(
-                                        if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                        contentDescription = if (playing) stringResource(R.string.player_pause_on_tv) else stringResource(R.string.player_play_on_tv),
-                                        modifier = Modifier.size(32.dp)
-                                    )
-                                }
-                            }
-                            if (isLoading || isBuffering) {
-                                LoadingIndicator(
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier.size(84.dp)
-                                )
-                            }
-                        }
-                        FilledTonalIconButton(
-                            onClick = {
-                                val target = castPlayer.currentPosition + seekMs
-                                castPlayer.seekTo(if (duration > 0) target.coerceAtMost(duration) else target)
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(Icons.Default.Forward10, contentDescription = stringResource(R.string.cd_forward_seconds, seekStepSeconds))
-                        }
-                        if (onNextClick != null) {
-                            FilledTonalIconButton(onClick = onNextClick, modifier = Modifier.size(48.dp)) {
-                                Icon(Icons.Default.SkipNext, contentDescription = stringResource(R.string.action_next_episode))
-                            }
-                        }
-                    }
-                }
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 4.dp)
-            ) {
-                Text(
-                    text = formatTime(if (scrubbing) (scrubValue * duration).toLong() else position),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onScrim
-                )
-                // Playback drives the slider except while the user is scrubbing it.
-                val castSliderState = rememberSliderState()
-                val castPlayed = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-                LaunchedEffect(castPlayed, scrubbing) {
-                    if (!scrubbing) castSliderState.value = castPlayed
-                }
-                Slider(
-                    state = castSliderState,
-                    onValueChange = {
-                        scrubbing = true
-                        scrubValue = it
-                        castSliderState.value = it
-                    },
-                    onValueChangeFinished = {
-                        if (duration > 0) {
-                            val target = (scrubValue * duration).toLong()
-                            castPlayer.seekTo(target)
-                            position = target
-                        }
-                        scrubbing = false
-                    },
-                    enabled = duration > 0,
-                    colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.onScrim.copy(alpha = 0.3f)
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp)
-                )
-                Text(
-                    text = formatTime(duration),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onScrim
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CastMenuHeader(label: String) {
-    Text(
-        text = label,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .semantics { heading() }
-    )
-}
-
-@Composable
-private fun CastMenuItem(label: String, selected: Boolean, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(label) },
-        onClick = onClick,
-        leadingIcon = {
-            if (selected) Icon(Icons.Default.Check, contentDescription = stringResource(R.string.cd_selected)) else Spacer(Modifier.width(24.dp))
-        }
-    )
-}
-
-/**
- * Lists Cast receivers on the network (scanning while open) and, while casting, offers to stop.
- * Picking a device starts a session through the Cast framework; [CastStatus] reports the rest.
- */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun CastDeviceSheet(
-    selector: MediaRouteSelector?,
-    status: CastStatus,
-    onStopCasting: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-    val router = remember(context) { MediaRouter.getInstance(context.applicationContext) }
-    var routes by remember { mutableStateOf<List<MediaRouter.RouteInfo>>(emptyList()) }
-
-    DisposableEffect(selector) {
-        if (selector == null) return@DisposableEffect onDispose {}
-        fun refresh() {
-            routes = router.routes.filter { !it.isDefaultOrBluetooth && it.isEnabled && it.matchesSelector(selector) }
-        }
-        val callback = object : MediaRouter.Callback() {
-            override fun onRouteAdded(router: MediaRouter, route: MediaRouter.RouteInfo) = refresh()
-            override fun onRouteRemoved(router: MediaRouter, route: MediaRouter.RouteInfo) = refresh()
-            override fun onRouteChanged(router: MediaRouter, route: MediaRouter.RouteInfo) = refresh()
-            override fun onRouteSelected(router: MediaRouter, route: MediaRouter.RouteInfo) = refresh()
-        }
-        router.addCallback(selector, callback, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
-        refresh()
-        onDispose { router.removeCallback(callback) }
-    }
-
-    // Phone only: on TV the cast sheet is never opened (its only triggers are
-    // guarded by tvControls in PlayerScreen), so this ModalBottomSheet is
-    // unreachable from TvNavigation.
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(bottom = 16.dp)
-        ) {
-            Text(
-                text = if (status.isCasting) stringResource(R.string.cast_casting_to, status.deviceName.orEmpty()) else stringResource(R.string.player_cast_to_tv),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .padding(horizontal = 24.dp, vertical = 8.dp)
-                    .semantics { heading() }
-            )
-            if (status.isCasting) {
-                Text(
-                    text = stringResource(R.string.player_cast_phone_wifi),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 24.dp)
-                )
-                Button(
-                    onClick = {
-                        onStopCasting()
-                        onDismiss()
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier
-                        .padding(horizontal = 24.dp, vertical = 16.dp)
-                        .fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.action_stop_casting))
-                }
-                return@Column
-            }
-
-            if (routes.isEmpty()) {
+            Column(Modifier.fillMaxSize()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
+                    modifier = Modifier.fillMaxWidth().padding(start = edge, end = edge, top = 8.dp)
                 ) {
-                    LoadingIndicator(modifier = Modifier.size(40.dp))
-                    Text(
-                        text = if (status.connecting) stringResource(R.string.cast_connecting) else stringResource(R.string.cast_looking),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 16.dp)
+                    HudGroup(listOf(HudAction(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.cd_back), onClick = onBackClick)))
+                    Spacer(Modifier.weight(1f))
+                    HudGroup(
+                        buildList {
+                            if (!roomy) {
+                                captions?.let(::add)
+                                settings?.let(::add)
+                            }
+                            onCastClick?.let { add(HudAction(Icons.Default.CastConnected, deviceName, inWords = true, onClick = it)) }
+                        }
                     )
                 }
-            } else {
-                LazyColumn {
-                    items(routes, key = { it.id }) { route ->
-                        val connecting = route.connectionState == MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTING
-                        ListItem(
-                            headlineContent = { Text(route.name) },
-                            supportingContent = {
-                                (if (connecting) stringResource(R.string.cast_connecting) else route.description)?.let { Text(it) }
-                            },
-                            leadingContent = {
-                                Icon(
-                                    if (route.deviceType == MediaRouter.RouteInfo.DEVICE_TYPE_TV) Icons.Default.Tv else Icons.Default.Cast,
-                                    contentDescription = null
-                                )
-                            },
-                            trailingContent = {
-                                if (connecting) LoadingIndicator(modifier = Modifier.size(32.dp))
-                            },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            modifier = Modifier.clickable {
-                                router.selectRoute(route)
-                                onDismiss()
-                            }
+
+                val transport: @Composable () -> Unit = {
+                    if (problem != null) CastProblem(problem, onRetry, onChooseSource)
+                    else {
+                        val aside by animateFloatAsState(if (scrubbing) 0f else 1f, ExpressiveMotion.effectsSpec(), label = "Step aside")
+                        TransportGroup(
+                            tall = 72.dp,
+                            seekStepSeconds = seekStepSeconds,
+                            isPlaying = playWhenReady,
+                            isBuffering = isLoading || isBuffering,
+                            onRewind = { seekTo(castPlayer.currentPosition - seekStepSeconds * 1_000L) },
+                            onPauseToggle = { if (playWhenReady) castPlayer.pause() else castPlayer.play() },
+                            onForward = { seekTo(castPlayer.currentPosition + seekStepSeconds * 1_000L) },
+                            playLabel = stringResource(R.string.player_play_on_tv),
+                            pauseLabel = stringResource(R.string.player_pause_on_tv),
+                            modifier = Modifier.graphicsLayer { alpha = aside }
                         )
                     }
                 }
+                val tv: @Composable (Modifier) -> Unit = { place ->
+                    Box(place, contentAlignment = Alignment.Center) { LittleTv(artworkUrl, on = isPlaying && problem == null) }
+                }
+                when {
+                    beside -> Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)
+                    ) {
+                        tv(Modifier.weight(1f).fillMaxHeight())
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { transport() }
+                    }
+                    roomy -> Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp)
+                    ) {
+                        tv(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp, bottom = 12.dp))
+                        transport()
+                    }
+                    else -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { transport() }
+                }
+
+                Column(Modifier.fillMaxWidth().padding(start = edge, end = edge, bottom = if (roomy) 12.dp else 2.dp)) {
+                    Timeline(
+                        roomy = roomy,
+                        currentTime = position,
+                        totalTime = duration,
+                        onSeek = ::seekTo,
+                        onTimelineDrag = { scrubbing = it },
+                        onScrub = {},
+                        look = TimelineLook(isPlaying, buffered = 0f, segments = emptyList())
+                    ) {
+                        if (!roomy) onNextClick?.let { HudGroup(listOf(HudAction(Icons.Default.SkipNext, stringResource(R.string.action_next_episode), onClick = it)), small = true) }
+                    }
+                    if (roomy) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        HudGroup(listOfNotNull(captions, settings))
+                        Spacer(Modifier.weight(1f))
+                        if (beside) EndsAtLabel(position, duration, speed = 1f)
+                        onNextClick?.let { HudGroup(listOf(HudAction(Icons.Default.SkipNext, stringResource(R.string.action_next_episode), inWords = true, onClick = it))) }
+                    }
+                }
             }
-            TextButton(onClick = onDismiss, modifier = Modifier.padding(horizontal = 12.dp)) {
-                Text(stringResource(R.string.action_close))
+        }
+    }
+
+    // In the page's own colours, like every other sheet.
+    if (showSubtitles) CastChoicesSheet(
+        title = stringResource(R.string.player_subtitles_on_tv),
+        groups = listOf(
+            CastChoices(
+                null,
+                listOf(CastChoice(stringResource(R.string.misc_off), subtitles.activeId == null) { onSelectSubtitle(null) }) +
+                    subtitles.options.map { option -> CastChoice(option.label, option.id == subtitles.activeId) { onSelectSubtitle(option) } }
+            )
+        ),
+        onDismiss = { showSubtitles = false }
+    )
+    if (showSettings) CastChoicesSheet(
+        title = stringResource(R.string.cast_on_the_tv),
+        groups = listOf(
+            CastChoices(
+                stringResource(R.string.sheet_quality),
+                if (streamOptions.qualities.size < 2) emptyList()
+                else listOf(CastChoice(stringResource(R.string.sheet_auto), streamOptions.selectedHeight == 0) { onSelectQuality(0) }) +
+                    streamOptions.qualities.map { height -> CastChoice("${height}p", height == streamOptions.selectedHeight) { onSelectQuality(height) } }
+            ),
+            CastChoices(
+                stringResource(R.string.sheet_audio),
+                if (streamOptions.audios.size < 2) emptyList()
+                else streamOptions.audios.map { option -> CastChoice(option.label, option.id == streamOptions.selectedAudioId) { onSelectAudio(option) } }
+            )
+        ),
+        onChooseSource = onChooseSource,
+        onDismiss = { showSettings = false }
+    )
+}
+
+@Composable
+private fun CastProblem(problem: CastError, onRetry: () -> Unit, onChooseSource: (() -> Unit)?) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = problem.message,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onScrim,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite }
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), modifier = Modifier.padding(top = 8.dp)) {
+            Button(onClick = onRetry, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_retry))
             }
+            if (onChooseSource != null && problem.fromStream) {
+                FilledTonalButton(onClick = onChooseSource, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.player_other_source))
+                }
+            }
+        }
+    }
+}
+
+/** A TV on its stand with [artworkUrl] on the screen. While it is [on], its light breathes on the wall behind it. */
+@Composable
+internal fun LittleTv(artworkUrl: String?, on: Boolean, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val still = ExpressiveMotion.reducedMotion()
+    val light by animateFloatAsState(if (on) 1f else 0.25f, ExpressiveMotion.effectsSpec(), label = "TV light")
+    val breath = if (on && !still) {
+        rememberInfiniteTransition(label = "Glow").animateFloat(0.7f, 1f, infiniteRepeatable(tween(2_400), RepeatMode.Reverse), label = "Glow")
+    } else null
+    val glow = colors.primary
+    val frame = colors.surfaceContainerHighest
+    Box(
+        modifier
+            .aspectRatio(1.6f)
+            .drawBehind {
+                val reach = size.width * 0.75f
+                val middle = Offset(size.width / 2, size.height * 0.45f)
+                drawCircle(
+                    Brush.radialGradient(listOf(glow.copy(alpha = 0.5f * light * (breath?.value ?: 0.85f)), Color.Transparent), middle, reach),
+                    reach,
+                    middle
+                )
+                // Its stand: a neck and a foot.
+                val foot = size.height * 0.035f
+                drawRect(frame, Offset(size.width * 0.46f, size.height * 0.88f), Size(size.width * 0.08f, size.height * 0.1f))
+                drawRoundRect(frame, Offset(size.width * 0.34f, size.height - foot), Size(size.width * 0.32f, foot), CornerRadius(foot / 2))
+            }
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.9f)
+                .clip(RoundedCornerShape(14.dp))
+                .background(frame)
+                .padding(4.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(colors.primaryContainer)
+        ) {
+            Icon(Icons.Default.Tv, contentDescription = null, tint = colors.onPrimaryContainer, modifier = Modifier.size(32.dp))
+            if (artworkUrl != null) AsyncImage(
+                model = artworkUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.45f + 0.55f * light }
+            )
         }
     }
 }

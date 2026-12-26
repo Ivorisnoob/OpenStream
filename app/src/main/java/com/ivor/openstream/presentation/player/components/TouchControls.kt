@@ -379,7 +379,7 @@ internal fun AnimatedVisibilityScope.TouchControls(
     }
 }
 
-private class HudAction(
+internal class HudAction(
     val icon: ImageVector,
     val label: String,
     /** Whether the label is on screen; otherwise it is only spoken. */
@@ -391,7 +391,7 @@ private class HudAction(
 
 /** Buttons that belong together: round on the outside, nearly square where they meet. */
 @Composable
-private fun HudGroup(actions: List<HudAction>, modifier: Modifier = Modifier, small: Boolean = false) {
+internal fun HudGroup(actions: List<HudAction>, modifier: Modifier = Modifier, small: Boolean = false) {
     if (actions.isEmpty()) return
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         actions.forEachIndexed { index, action -> HudButton(action, first = index == 0, last = index == actions.lastIndex, small = small) }
@@ -438,7 +438,7 @@ private fun HudButton(action: HudAction, first: Boolean, last: Boolean, small: B
 /** Skip back, play and skip forward as one shape. Whichever is pressed takes room from the others. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TransportGroup(
+internal fun TransportGroup(
     tall: Dp,
     seekStepSeconds: Int,
     isPlaying: Boolean,
@@ -446,7 +446,9 @@ private fun TransportGroup(
     onRewind: () -> Unit,
     onPauseToggle: () -> Unit,
     onForward: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    playLabel: String = stringResource(R.string.details_play),
+    pauseLabel: String = stringResource(R.string.cd_pause)
 ) {
     val haptics = LocalHapticFeedback.current
     val back = remember { MutableInteractionSource() }
@@ -495,7 +497,7 @@ private fun TransportGroup(
                 ) { playing ->
                     Icon(
                         if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = stringResource(if (playing) R.string.cd_pause else R.string.details_play),
+                        contentDescription = if (playing) pauseLabel else playLabel,
                         modifier = Modifier.size(size)
                     )
                 }

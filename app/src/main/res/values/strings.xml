@@ -893,6 +893,11 @@
     <string name="dl_expand">Expand</string>
     <string name="create_label">Create</string>
     <string name="dl_queued">Queued</string>
+    <string name="cast_where">Where do you want to watch?</string>
+    <string name="cast_none_yet">Nothing yet. Check that your TV is on, and on the same Wi-Fi as this phone.</string>
+    <string name="cast_unreachable">%1$s didn\'t answer. Try again.</string>
+    <string name="cast_volume_tip">Your volume buttons change the TV\'s volume.</string>
+    <string name="cast_on_the_tv">On the TV</string>
     <string name="cast_connecting">Connecting…</string>
     <string name="ps_born_in">Born %1$s in %2$s</string>
     <string name="search_filters_count">Filters · %1$d</string>
