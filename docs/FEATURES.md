@@ -144,6 +144,13 @@ Moved from CLAUDE.md. One heading per feature.
   controls show, so a taller footer also lifts them. `VideoTheme` puts everything over the video in
   the night colours, since the light scheme's accents are too dark over a film; in the page the
   settings sheet goes back to the page's own.
+- **Settings on a phone or tablet.** `TouchSettings` opens on a board of tiles, each saying how things
+  stand, lit when changed from normal; a setting that only flips does so on its tile. Each page fits
+  its subject: `Dial` for speed and volume, one card per choice for quality (with the data an hour
+  uses, when the stream says), language, episodes and `TouchSourcesPage`, and a subtitle sample that
+  stays put while its look changes. Choosing subtitles keeps the page open, so the timing buttons and
+  a file that won't load are seen. The TV keeps its lists in `PlayerSettingsSheet` and `SourcesPage`;
+  what a setting does is shared through `PlayerSettingsModel` and `PlayerSettingsActions`.
 
 ## Subtitles
 
