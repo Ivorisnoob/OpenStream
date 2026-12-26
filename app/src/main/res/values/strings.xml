@@ -178,6 +178,10 @@
     <string name="details_credits">Credits</string>
 
     <!-- Player -->
+    <string name="player_waiting_for_internet">Waiting for your internet. It\'ll carry on from here.</string>
+    <string name="player_slow_connection">Slow connection?</string>
+    <string name="player_switch_to_quality">Switch to %1$s</string>
+    <string name="player_failed_other_language">That one didn\'t play. Trying %1$s, but the voices may be in another language.</string>
     <string name="player_connecting">Almost there…</string>
     <string name="player_checking_sources">Looking for places to watch</string>
     <string name="player_choose_source">Choose a source</string>

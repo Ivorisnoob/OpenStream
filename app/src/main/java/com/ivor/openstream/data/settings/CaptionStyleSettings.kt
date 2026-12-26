@@ -35,12 +35,12 @@ data class CaptionStyleSettings(
         const val MAX_TEXT_SIZE_SP = 32f
 
         const val DEFAULT_VERTICAL_OFFSET = 0f
-        /** Enough to undo the room left for the seek bar, about a quarter of a phone player. */
-        const val MIN_VERTICAL_OFFSET = -0.3f
+        /** Enough to take captions from where they rest to the very edge of the picture. */
+        const val MIN_VERTICAL_OFFSET = -0.1f
         const val MAX_VERTICAL_OFFSET = 0.4f
 
-        /** Slider stops between the minimum and the maximum: -30%, -25%, ... 0%, ... 40%. */
-        const val VERTICAL_OFFSET_STEPS = 13
+        /** Slider stops between the minimum and the maximum: -10%, -5%, 0%, 5%, ... 40%. */
+        const val VERTICAL_OFFSET_STEPS = 9
     }
 }
 

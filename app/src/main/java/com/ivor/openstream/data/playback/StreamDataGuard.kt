@@ -37,6 +37,32 @@ class StreamDataGuard @Inject constructor(
     /** Bytes this app has streamed since it started. */
     val dataUsedBytes: StateFlow<Long> = _dataUsedBytes.asStateFlow()
 
+    private val _online = MutableStateFlow(true)
+
+    /** False while the phone has no network at all: a tunnel, a lift, airplane mode. */
+    val online: StateFlow<Boolean> = _online.asStateFlow()
+
+    /** True while Android has checked that the current network really reaches the internet. */
+    @Volatile
+    var reachesInternet: Boolean = true
+        private set
+
+    /** Follows the one network the app's requests go through, across switches between networks. */
+    private val defaultNetworkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            _online.value = true
+        }
+
+        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+            reachesInternet = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        }
+
+        // Only called when no other network took over.
+        override fun onLost(network: Network) {
+            _online.value = false
+        }
+    }
+
     /** Set once the user has answered the metered-network prompt, so it asks only once per run. */
     private var askedThisRun = false
 
@@ -59,6 +85,14 @@ class StreamDataGuard @Inject constructor(
                     .build(),
                 networkCallback
             )
+        }
+        // Without the callback nothing would ever say the network is back, so "online" stays true.
+        runCatching {
+            connectivityManager?.let { manager ->
+                manager.registerDefaultNetworkCallback(defaultNetworkCallback)
+                // No network means no callback until there is one.
+                if (manager.activeNetwork == null) _online.value = false
+            }
         }
     }
 

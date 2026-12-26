@@ -85,6 +85,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -195,6 +196,8 @@ class PlaybackSession @Inject constructor(
     private var streamHasPlayed = false
     private var reconnectAttempts = 0
     private var reconnectJob: Job? = null
+    private val _connection = MutableStateFlow(StreamConnection.FINE)
+    val connection: StateFlow<StreamConnection> = _connection.asStateFlow()
 
     /** Headers the current stream needs (Referer, Origin...). Applied to every request it makes. */
     @Volatile
@@ -361,7 +364,7 @@ class PlaybackSession @Inject constructor(
         }
         shaderStageRebuildPending = false
         shaderRedrawJob?.cancel()
-        reconnectJob?.cancel()
+        cancelReconnect()
         // One SmoothMotion per player, released before its player.
         smoothMotion?.release()
         smoothMotion = null
@@ -392,7 +395,7 @@ class PlaybackSession @Inject constructor(
         val old = localPlayer ?: return
         shaderStageRebuildPending = false
         shaderRedrawJob?.cancel()
-        reconnectJob?.cancel()
+        cancelReconnect()
 
         val items = (0 until old.mediaItemCount).map(old::getMediaItemAt)
         val index = old.currentMediaItemIndex
@@ -769,7 +772,7 @@ class PlaybackSession @Inject constructor(
      * the viewer set still applies to what they watch next.
      */
     fun stop(keepSleepTimer: Boolean = false) {
-        reconnectJob?.cancel()
+        cancelReconnect()
         if (!keepSleepTimer) setSleepTimer(null)
         recordProgress(force = true)
         if (castConnected) {
@@ -913,6 +916,7 @@ class PlaybackSession @Inject constructor(
 
     private fun onCastConnected() {
         castConnected = true
+        cancelReconnect()
         castTextStyleApplied = false
         _castError.value = null
         refreshCastStatus()
@@ -1266,6 +1270,15 @@ class PlaybackSession @Inject constructor(
     val isRecoveringFromNetworkDrop: Boolean
         get() = reconnectJob?.isActive == true
 
+    private fun cancelReconnect() {
+        reconnectJob?.cancel()
+        _connection.value = StreamConnection.FINE
+    }
+
+    /** With no network at all, whatever went wrong while reading the stream is the network's doing. */
+    private fun PlaybackException.isIoError(): Boolean =
+        errorCode in PlaybackException.ERROR_CODE_IO_UNSPECIFIED until PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED
+
     private fun PlaybackException.isConnectionDrop(): Boolean = when (errorCode) {
         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
@@ -1412,25 +1425,45 @@ class PlaybackSession @Inject constructor(
                         streamCache.onNewItem()
                         streamHasPlayed = false
                         reconnectAttempts = 0
-                        reconnectJob?.cancel()
+                        cancelReconnect()
                     }
 
                     // Registered before the screen's listener, so a drop being ridden out is known
                     // by the time the screen decides whether this source has failed.
                     override fun onPlayerError(error: PlaybackException) {
                         if (basePlayer !== localPlayer || castConnected) return
+                        val offline = !streamDataGuard.online.value
+                        val dropped = error.isConnectionDrop() || (offline && error.isIoError())
                         // A source that failed (not a dropped connection) may have cached what
                         // made it fail; a retry or the next server must not read it back.
-                        if (!error.isConnectionDrop()) streamCache.discardCurrentItem()
+                        if (!dropped) streamCache.discardCurrentItem()
                         val failedKey = _nowPlaying.value?.key
-                        if (!streamHasPlayed || !error.isConnectionDrop() || reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+                        // A phone that is on a network going nowhere (weak signal, a dead hotspot)
+                        // says little about the source, so it is given longer before it is blamed.
+                        val attemptLimit = if (streamDataGuard.reachesInternet) {
+                            MAX_RECONNECT_ATTEMPTS
+                        } else {
+                            MAX_WEAK_RECONNECT_ATTEMPTS
+                        }
+                        if (!streamHasPlayed || !dropped || (!offline && reconnectAttempts >= attemptLimit)) {
+                            _connection.value = StreamConnection.FINE
                             failedKey?.let(_playbackFailures::tryEmit)
                             return
                         }
-                        reconnectAttempts++
-                        val wait = RECONNECT_STEP_MS * reconnectAttempts
                         reconnectJob = scope.launch {
-                            delay(wait)
+                            if (!offline) {
+                                reconnectAttempts++
+                                _connection.value = StreamConnection.RECONNECTING
+                                delay((RECONNECT_STEP_MS * reconnectAttempts).coerceAtMost(MAX_RECONNECT_WAIT_MS))
+                            }
+                            if (!streamDataGuard.online.value) {
+                                // Waiting costs nothing and is not the source's fault: no attempts used.
+                                _connection.value = StreamConnection.OFFLINE
+                                streamDataGuard.online.first { it }
+                                reconnectAttempts = 0
+                                _connection.value = StreamConnection.RECONNECTING
+                                delay(NETWORK_SETTLE_MS)
+                            }
                             if (playerError != null) prepare()
                         }
                     }
@@ -1438,6 +1471,7 @@ class PlaybackSession @Inject constructor(
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         if (basePlayer !== localPlayer || castConnected) return
                         if (playbackState == Player.STATE_READY) {
+                            _connection.value = StreamConnection.FINE
                             volumeBooster.attachSession(audioSessionId)
                         }
                         if (playbackState == Player.STATE_ENDED) {
@@ -1545,6 +1579,11 @@ class PlaybackSession @Inject constructor(
         const val PROGRESS_TICK_MS = 1_000L
         const val MAX_RECONNECT_ATTEMPTS = 3
         const val RECONNECT_STEP_MS = 3_000L
+        /** Attempts, at most [MAX_RECONNECT_WAIT_MS] apart, on a network that does not reach the internet. */
+        const val MAX_WEAK_RECONNECT_ATTEMPTS = 12
+        const val MAX_RECONNECT_WAIT_MS = 10_000L
+        /** A network that has only just come back often drops the first request. */
+        const val NETWORK_SETTLE_MS = 1_000L
         const val PROGRESS_SAVE_INTERVAL_MS = 10_000L
         /** How long a surface change is given to settle before a paused frame is asked for again. */
         const val GRAPH_REDRAW_SETTLE_MS = 250L

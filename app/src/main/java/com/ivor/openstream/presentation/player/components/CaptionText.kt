@@ -86,6 +86,9 @@ fun captionEdgePadding(base: Dp, height: Dp, offset: Float): Dp {
     return (base + height * share).coerceAtLeast(MIN_CAPTION_BOTTOM)
 }
 
+/** Where captions rest on a phone or tablet: this share of the picture away from their edge. */
+internal const val CAPTION_REST_SHARE = 0.08f
+
 private const val OUTLINE_WIDTH_RATIO = 0.16f
 private val MIN_CAPTION_BOTTOM = 4.dp
 
@@ -95,7 +98,8 @@ private val MIN_CAPTION_BOTTOM = 4.dp
  */
 @Composable
 fun captionPositionLabel(offset: Float, placement: CaptionPlacement): String {
-    val percent = (offset * 100).roundToInt()
+    val inRange = offset.coerceIn(CaptionStyleSettings.MIN_VERTICAL_OFFSET, CaptionStyleSettings.MAX_VERTICAL_OFFSET)
+    val percent = (inRange * 100).roundToInt()
     val up = if (placement == CaptionPlacement.TOP) -percent else percent
     return when {
         up > 0 -> stringResource(R.string.sheet_caption_position_raised, up)

@@ -83,6 +83,14 @@ Moved from CLAUDE.md. One heading per feature.
   drops what it wrote, and entries untouched for a day are trimmed at startup. Request headers
   go to every host a stream touches, except Cookie and Authorization, which only go to the
   stream's own site (registrable domain).
+  **Losing the connection.** A stream that has played and then drops is opened again at the same
+  spot (`PlaybackSession.onPlayerError`), 3 attempts, or 12 on a network Android says does not reach
+  the internet. With no network at all (`StreamDataGuard.online`) it waits as long as it takes,
+  uses no attempts and never blames the source; `connection` tells the player what to say.
+  **Stand-ins.** When a source does fail, `ServerChoice` picks the next one in the same language
+  first, and the message says so when only another language is left. After 10 seconds of loading
+  without an error, phones and tablets offer the next lower quality of the stream, else a lighter
+  source in the same language; nothing changes unless it is tapped.
   The session also owns a `MediaSession`; `PlaybackService` (Media3 `MediaSessionService`) shows it
   as the media notification and keeps playback going in the background. The service is started
   with a plain `startService` and adds the session itself in `onCreate`: Media3 1.3 ignored a plain
@@ -172,9 +180,10 @@ Moved from CLAUDE.md. One heading per feature.
 - **Captions nobody chose.** Until the viewer picks a subtitle language or turns subtitles off, the
   playing audio decides (`parseTracksFromPlayer` in `ExoPlayerView`): English audio shows none, any
   other audio shows the track the player picks. The caption button shows what is really on.
-- **Position.** `verticalOffset` moves captions by a share of the player's height, 30% toward their
-  edge to 40% away from it. The default leaves room for the seek bar (about a quarter of a phone
-  player); the lowest stops put captions at the edge, where the controls cover them while showing.
+- **Position.** On phones and tablets captions rest near their edge (`CAPTION_REST_SHARE`) and slide
+  clear of the controls only while those are showing. `verticalOffset` moves the resting spot by a
+  share of the player's height, 10% toward the edge (which reaches it) to 40% away. The TV keeps one
+  spot above its control bar.
 - **"What did they say?"** Phones and tablets, while captions are off (`CaptionReplay`): goes back 10
   seconds with captions on until the video is back where it was asked, then turns them off without
   saving a choice; "Keep on" saves it. `captionForReplay` takes the remembered language, else the one
