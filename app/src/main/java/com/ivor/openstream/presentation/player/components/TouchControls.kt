@@ -59,14 +59,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,10 +70,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -102,15 +95,12 @@ import com.ivor.openstream.domain.model.SkipSegment
 import com.ivor.openstream.presentation.components.ExpressiveMotion
 import com.ivor.openstream.ui.theme.artworkColorScheme
 import com.ivor.openstream.ui.theme.onScrim
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.min
-import kotlin.math.sin
 import kotlinx.coroutines.launch
 
 /** What the timeline shows beyond the position. */
 internal class TimelineLook(
-    val isPlaying: Boolean,
     /** How much of the video is loaded, 0 to 1. */
     val buffered: Float,
     /** Intro, recap and credits, marked on the line. */
@@ -548,12 +538,11 @@ private fun SkipSide(
 }
 
 /**
- * The timeline's line. What has played ripples while the film runs and settles flat when
- * it is paused or dragged. Drawn here because Material's wavy indicator can't show how much is
+ * The timeline's line, always straight. Drawn here because Material's own can't show how much is
  * loaded, mark the intro, or leave a gap on both sides of the handle.
  */
 @Composable
-internal fun WavyTrack(
+internal fun TimelineTrack(
     fraction: () -> Float,
     timeline: TimelineLook,
     durationMs: Long,
@@ -564,19 +553,7 @@ internal fun WavyTrack(
     modifier: Modifier = Modifier
 ) {
     val dragging = dragOrigin != null
-    val waving = timeline.isPlaying && !dragging && !ExpressiveMotion.reducedMotion()
-    val swell by animateFloatAsState(if (waving) 1f else 0f, ExpressiveMotion.effectsSpec(), label = "Wave")
     val thickness by animateDpAsState(if (dragging) (if (bold) 12.dp else 9.dp) else if (bold) 6.dp else 5.dp, ExpressiveMotion.spatialSpec(), label = "Line")
-    var phase by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(waving) {
-        if (!waving) return@LaunchedEffect
-        var last = withFrameNanos { it }
-        while (true) withFrameNanos { now ->
-            phase = (phase + (now - last) / 1_000_000_000f * 0.7f) % 1f
-            last = now
-        }
-    }
-    val wave = remember { Path() }
     val played = MaterialTheme.colorScheme.primary
     val rest = MaterialTheme.colorScheme.onScrim
     val marked = MaterialTheme.colorScheme.tertiary
@@ -601,26 +578,7 @@ internal fun WavyTrack(
                     line(marked.copy(alpha = 0.85f), from.coerceAtLeast(ahead), to.coerceAtMost(finish))
                 }
 
-                val stop = handle - gap - cap
-                if (stop > cap) {
-                    if (swell < 0.01f) line(played, cap, stop)
-                    else {
-                        val height = (if (bold) 4.dp else 3.dp).toPx() * swell
-                        val length = (if (bold) 38.dp else 28.dp).toPx()
-                        val ease = 14.dp.toPx()
-                        val step = 3.dp.toPx()
-                        wave.rewind()
-                        wave.moveTo(cap, middle)
-                        var x = cap
-                        while (x < stop) {
-                            x = min(x + step, stop)
-                            // Both ends come to rest on the line, so the wave meets the handle.
-                            val calm = min(1f, min(x - cap, stop - x) / ease)
-                            wave.lineTo(x, middle + sin((x / length - phase) * 2f * PI.toFloat()) * height * calm)
-                        }
-                        drawPath(wave, played, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    }
-                }
+                line(played, cap, handle - gap - cap)
                 dragOrigin?.let { drawCircle(rest, 3.dp.toPx(), Offset(size.width * it, middle)) }
             }
         }

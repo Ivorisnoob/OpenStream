@@ -194,7 +194,7 @@ fun PlayerControls(
                 subtitle = subtitle,
                 isPlaying = isPlaying,
                 isBuffering = isBuffering,
-                timeline = TimelineLook(isPlaying, bufferedFraction, skipSegments),
+                timeline = TimelineLook(bufferedFraction, skipSegments),
                 currentTime = currentTime,
                 totalTime = totalTime,
                 scrubTime = scrubTime,
@@ -345,7 +345,7 @@ internal fun Timeline(
                 )
             },
             track = { state ->
-                WavyTrack(
+                TimelineTrack(
                     fraction = { state.value },
                     timeline = look,
                     durationMs = duration,

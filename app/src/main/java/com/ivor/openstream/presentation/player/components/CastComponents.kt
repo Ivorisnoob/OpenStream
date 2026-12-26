@@ -246,7 +246,7 @@ fun CastPlaybackView(
                         onSeek = ::seekTo,
                         onTimelineDrag = { scrubbing = it },
                         onScrub = {},
-                        look = TimelineLook(isPlaying, buffered = 0f, segments = emptyList())
+                        look = TimelineLook(buffered = 0f, segments = emptyList())
                     ) {
                         if (!roomy) onNextClick?.let { HudGroup(listOf(HudAction(Icons.Default.SkipNext, stringResource(R.string.action_next_episode), onClick = it)), small = true) }
                     }
