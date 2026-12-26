@@ -1035,7 +1035,7 @@ private fun Thumbnail(path: String?) {
 private fun EmptyDownloads() {
     LibraryEmptyState(
         icon = Icons.Default.DownloadForOffline,
-        title = stringResource(R.string.dl_nothing_yet),
+        title = stringResource(R.string.downloads_none_title),
         body = stringResource(R.string.downloads_none_body)
     )
 }

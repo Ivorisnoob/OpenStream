@@ -485,7 +485,7 @@ private fun EmptyCalendar(state: CalendarUiState, onRetry: () -> Unit, onOpenSug
                 when {
                     state.loadFailed -> R.string.details_error_title
                     state.followedCount == 0 -> R.string.upcoming_none_title
-                    state.items.isNotEmpty() -> R.string.nothing_found_title
+                    state.items.isNotEmpty() -> R.string.nothing_here_title
                     else -> R.string.upcoming_quiet_title
                 }
             ),

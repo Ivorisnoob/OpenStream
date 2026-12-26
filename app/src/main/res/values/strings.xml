@@ -10,7 +10,7 @@
     <string name="nav_saved">Saved</string>
     <string name="nav_downloads">Downloads</string>
     <string name="nav_history">History</string>
-    <string name="offline_banner">No internet. Your downloads still work.</string>
+    <string name="offline_banner">no internet rn. your downloads still work tho</string>
 
     <!-- Common actions -->
     <string name="action_cancel">Cancel</string>
@@ -535,8 +535,8 @@
     <string name="li_delete_list">Delete list</string>
     <string name="li_delete_confirm">Delete “%1$s”?</string>
     <string name="li_delete_body">Only the list goes away. You can still find everything that was in it.</string>
-    <string name="li_empty">Nothing in this list yet</string>
-    <string name="li_empty_hint">Open a movie or series, tap Save, and pick this list.</string>
+    <string name="li_empty">nothing in this list yet</string>
+    <string name="li_empty_hint">open a movie or series, tap Save, and pick this list</string>
     <string name="li_nothing_saved">Nothing saved yet</string>
     <string name="li_nothing_saved_filter">Nothing you saved matches this search and filter.</string>
     <string name="li_tap_list_hint">Tap My list on any title to keep it here for later.</string>
@@ -1261,8 +1261,8 @@
     <string name="library_subtitle">What you saved, downloaded and watched</string>
     <string name="library_week_hours">You watched %1$d h %2$d min this week</string>
     <string name="library_week_minutes">You watched %1$d min this week</string>
-    <string name="library_empty_title">Nothing here yet</string>
-    <string name="library_empty_body">Save something for later, download it for a trip, or just start watching. It all ends up here.</string>
+    <string name="library_empty_title">kinda empty in here</string>
+    <string name="library_empty_body">save something for later, download it for a trip, or just start watching. it all ends up here</string>
     <string name="library_empty_action">Find something to watch</string>
     <string name="library_coming_up">Coming up</string>
     <string name="library_saved_for_later">Saved for later</string>
@@ -1283,8 +1283,8 @@
     <string name="home_pick_up">Pick up where you left off</string>
     <string name="home_for_you">You might love these</string>
     <string name="home_hidden">You won\'t see %1$s here again</string>
-    <string name="home_error_title">We can\'t get online</string>
-    <string name="home_error_body">Check your Wi-Fi or mobile data, then try again. Anything you downloaded still works.</string>
+    <string name="home_error_title">we can\'t get online rn</string>
+    <string name="home_error_body">check your wi-fi or mobile data and give it another go. anything you downloaded still works</string>
     <string name="home_error_downloads">Watch my downloads</string>
     <string name="ranked_title">Number %1$d: %2$s</string>
     <string name="continue_next_episode">Next: season %1$d, episode %2$d</string>
@@ -1292,15 +1292,15 @@
     <string name="library_place_empty">Nothing yet</string>
     <string name="library_first_list">Make your first list</string>
     <string name="library_first_list_body">Movie nights, comfort shows, anything you like</string>
-    <string name="pick_title">Can\'t decide?</string>
-    <string name="pick_body">Let us pick something for you</string>
+    <string name="pick_title">can\'t decide?</string>
+    <string name="pick_body">we\'ll pick, you get the snacks</string>
     <string name="pick_anything">Anything</string>
     <string name="pick_movie">A movie</string>
     <string name="pick_series">A series</string>
-    <string name="pick_shuffling">Shuffling…</string>
+    <string name="pick_shuffling">hmm, lemme think…</string>
     <string name="pick_play">Play this</string>
-    <string name="pick_again">Something else</string>
-    <string name="pick_empty">Nothing to pick from right now.</string>
+    <string name="pick_again">nah, something else</string>
+    <string name="pick_empty">we\'ve got nothing rn, try again in a bit</string>
 
     <!-- Title page -->
     <string name="play_next_up">Play the next episode</string>
@@ -1311,8 +1311,8 @@
     <string name="details_by">By %1$s</string>
     <string name="details_newest_episode">Newest episode</string>
     <string name="details_good_to_know">Good to know</string>
-    <string name="details_error_title">This page didn\'t load</string>
-    <string name="details_error_body">Check your internet connection, then try again.</string>
+    <string name="details_error_title">this page didn\'t wanna load</string>
+    <string name="details_error_body">check your internet, then give it another go</string>
     <string name="series_going">New episodes coming</string>
     <string name="series_finished">All episodes out</string>
     <string name="next_episode_coming">New episode coming</string>
@@ -1323,7 +1323,7 @@
     <string name="episodes_all">See all %1$d episodes</string>
     <string name="episodes_newest_first">Newest first</string>
     <string name="episodes_search">Episode number or name</string>
-    <string name="episodes_none_body">Try another number, or part of the name.</string>
+    <string name="episodes_none_body">try another number, or part of the name</string>
     <string name="episodes_back_to">Back to episode %1$d</string>
     <string name="season_one_episode">1 episode</string>
     <string name="season_episodes">%1$d episodes</string>
@@ -1333,42 +1333,42 @@
     <string name="season_mark_none">Mark as not seen</string>
     <string name="episode_seen">I\'ve seen this</string>
     <string name="episode_not_seen">I haven\'t seen this</string>
-    <string name="episodes_failed_body">These episodes didn\'t load. Check your connection and try again.</string>
+    <string name="episodes_failed_body">these episodes didn\'t wanna load. check your internet and give it another go</string>
     <string name="rate_question">Did you like it?</string>
     <string name="rate_hint">We\'ll use it to find more for you</string>
-    <string name="rate_liked">Great, we\'ll look for more like it</string>
-    <string name="rate_disliked">Got it, we\'ll show less like it</string>
+    <string name="rate_liked">nice, we\'ll find more like it</string>
+    <string name="rate_disliked">fair enough, less of that then</string>
 
     <!-- Search -->
     <string name="search_field_hint">What do you feel like watching?</string>
     <string name="search_mood">Pick a mood</string>
     <string name="search_everyone_watching">Everyone\'s watching</string>
     <string name="search_top_result">Best match</string>
-    <string name="search_error_title">Search isn\'t working right now</string>
-    <string name="search_error_body">Check your internet connection, then try again.</string>
-    <string name="search_none_title">Nothing called “%1$s”</string>
-    <string name="search_none_body">Check the spelling, or try just one word from the title.</string>
-    <string name="search_none_filter_body">Tap All to look everywhere, or check the spelling.</string>
-    <string name="search_filters_hide_title">Your filters are hiding everything</string>
-    <string name="search_filters_hide_body">Allow more years, ratings or languages, or clear the filters.</string>
+    <string name="search_error_title">search is having a moment</string>
+    <string name="search_error_body">check your internet, then give it another go</string>
+    <string name="search_none_title">never heard of “%1$s”</string>
+    <string name="search_none_body">check the spelling, or try just one word from the title</string>
+    <string name="search_none_filter_body">tap All to look everywhere, or check the spelling</string>
+    <string name="search_filters_hide_title">your filters ate everything</string>
+    <string name="search_filters_hide_body">let a few more years, ratings or languages in, or clear the filters</string>
 
     <!-- Saved, history, upcoming, downloads, people and stats -->
     <string name="nothing_found_title">Nothing found</string>
-    <string name="saved_none_body">See something you like? Tap Save on its page and it waits for you here.</string>
-    <string name="saved_no_match_body">Nothing you saved fits that. Try another word, or tap All.</string>
+    <string name="saved_none_body">see something you like? tap Save on its page and it\'ll wait for you here</string>
+    <string name="saved_no_match_body">nothing you saved fits that. try another word, or tap All</string>
     <string name="saved_you_are_on">You\'re on season %1$d, episode %2$d</string>
     <string name="saved_last_watched">Last watched: season %1$d, episode %2$d</string>
-    <string name="history_none_title">You haven\'t watched anything yet</string>
-    <string name="history_none_body">Whatever you watch shows up here, so you can always find your place again.</string>
-    <string name="history_no_match_body">Nothing you watched fits that. Try another word, or tap All.</string>
+    <string name="history_none_title">you haven\'t watched anything yet</string>
+    <string name="history_none_body">whatever you watch shows up here, so you never lose your place</string>
+    <string name="history_no_match_body">nothing you watched fits that. try another word, or tap All</string>
     <string name="history_this_week">%1$s this week</string>
     <string name="history_clear_title">Forget everything you\'ve watched?</string>
     <string name="history_clear_body">You\'ll also lose your place in every movie and episode. This can\'t be undone.</string>
-    <string name="upcoming_none_title">Nothing to wait for yet</string>
-    <string name="upcoming_none_body">Save a series and you\'ll see here when the next episode comes out.</string>
-    <string name="upcoming_quiet_title">All quiet for now</string>
-    <string name="upcoming_quiet_body">Nothing you follow has a new date yet. We\'ll keep looking.</string>
-    <string name="upcoming_filter_body">Tap All to see everything that\'s coming up.</string>
+    <string name="upcoming_none_title">nothing to wait for yet</string>
+    <string name="upcoming_none_body">save a series and we\'ll show you when the next episode drops</string>
+    <string name="upcoming_quiet_title">all quiet rn</string>
+    <string name="upcoming_quiet_body">nothing you follow has a new date yet. we\'re keeping an eye out</string>
+    <string name="upcoming_filter_body">tap All to see everything that\'s coming up</string>
     <string name="upcoming_some_missing">A few titles are missing. Pull down to try again.</string>
     <string name="person_seen_in">You may have seen them in</string>
     <string name="downloads_tab_app">Downloads</string>
@@ -1376,12 +1376,12 @@
     <string name="downloads_now">Downloading now</string>
     <string name="downloads_ready">Ready to watch</string>
     <string name="downloads_getting_ready">Getting ready…</string>
-    <string name="downloads_none_body">Going somewhere without internet? Tap Download on any movie or episode first.</string>
-    <string name="files_none_title">Play your own videos here</string>
-    <string name="files_none_body">Add videos that are already on this device and watch them in the same player.</string>
+    <string name="downloads_none_body">going somewhere with no internet? tap Download on a movie or episode first, future you will be happy</string>
+    <string name="files_none_title">got your own videos?</string>
+    <string name="files_none_body">add the ones already on this device and watch them in the same player</string>
     <string name="files_add">Add videos</string>
-    <string name="stats_none_title">Your story starts soon</string>
-    <string name="stats_none_body">Watch something, then come back to see your hours, your favourites and what you\'re into.</string>
+    <string name="stats_none_title">no stats yet, go watch something</string>
+    <string name="stats_none_body">then come back for your hours, your favourites and what you\'re into</string>
     <string name="stats_kinds">What you\'re into</string>
     <string name="stats_missing_some">We couldn\'t look up a few titles, so some numbers may be a little low.</string>
     <string name="stats_how_counted">Things you marked as seen count too. Clearing your history starts this over.</string>
@@ -1449,21 +1449,21 @@
     <!-- The last few seconds again, with captions -->
     <string name="replay_title">What did they say?</string>
     <string name="replay_on">Captions on for a moment</string>
-    <string name="replay_loading">Getting captions</string>
-    <string name="replay_failed">We couldn\'t get captions for this</string>
+    <string name="replay_loading">lemme check…</string>
+    <string name="replay_failed">no idea either, there are no captions for this</string>
     <string name="replay_keep">Keep on</string>
 
     <!-- Nearly at the end of a show -->
-    <string name="finish_last">This is the last episode</string>
-    <string name="finish_tonight">%1$d episodes left. Finish it tonight?</string>
-    <string name="finish_today">%1$d episodes left. Finish it today?</string>
+    <string name="finish_last">last episode, no pressure</string>
+    <string name="finish_tonight">only %1$d episodes left. finish it tonight?</string>
+    <string name="finish_today">only %1$d episodes left. finish it today?</string>
     <string name="finish_left">%1$d episodes left</string>
-    <string name="finish_caught_up_one">One more and you\'re caught up</string>
+    <string name="finish_caught_up_one">one more and you\'re caught up</string>
     <string name="finish_caught_up">%1$d more and you\'re caught up</string>
 
     <!-- What fits in the time there is -->
-    <string name="time_title">Short on time?</string>
-    <string name="time_body">See what fits in the time you have</string>
+    <string name="time_title">short on time?</string>
+    <string name="time_body">tell us how long you\'ve got, we\'ll find something that fits</string>
     <string name="time_question">How long do you have?</string>
     <string name="time_done_by">Done by %1$s</string>
     <string name="time_room">Room for %1$d episodes</string>
@@ -1472,8 +1472,8 @@
     <string name="time_unit_minutes">minutes</string>
     <string name="time_unit_hour">hour</string>
     <string name="time_unit_hours">hours</string>
-    <string name="time_none_title">Nothing fits</string>
-    <string name="time_none_body">Try a little more time.</string>
+    <string name="time_none_title">nothing\'s that short</string>
+    <string name="time_none_body">got a few more minutes to spare?</string>
     <string name="duration_hours_only">%1$d h</string>
 
     <!-- The shelves on a genre page -->
@@ -1519,9 +1519,16 @@
     <string name="genre_open_cover">Open %1$s</string>
 
     <!-- When a search finds nothing -->
-    <string name="search_did_you_mean">Did you mean %1$s?</string>
-    <string name="search_maybe">Maybe one of these</string>
-    <string name="search_guess_body">Here\'s the closest we found.</string>
+    <string name="search_did_you_mean">wait, did you mean %1$s?</string>
+    <string name="search_maybe">or maybe one of these</string>
+    <string name="search_guess_body">this is the closest we\'ve got</string>
+
+    <!-- Empty places on phone and tablet. TV has its own plainer titles for these. -->
+    <string name="nothing_here_title">nope, nothing</string>
+    <string name="saved_none_title">nothing saved yet</string>
+    <string name="downloads_none_title">nothing downloaded yet</string>
+    <!-- Shown while an update downloads. The bot that posts updates is known as our son. -->
+    <string name="up_carrier">our son (the update bot) is carrying it over. he\'s a bit slow but he\'s trying his best</string>
 
     <!-- Welcome -->
     <string name="welcome_title">Hi there</string>

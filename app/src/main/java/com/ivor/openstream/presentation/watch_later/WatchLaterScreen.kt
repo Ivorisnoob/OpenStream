@@ -160,14 +160,14 @@ fun WatchLaterScreen(
                 state.totalCount == 0 -> item(key = "empty", span = fullWidth) {
                     LibraryEmptyState(
                         icon = Icons.Default.BookmarkBorder,
-                        title = stringResource(R.string.li_nothing_saved),
+                        title = stringResource(R.string.saved_none_title),
                         body = stringResource(R.string.saved_none_body)
                     )
                 }
                 state.items.isEmpty() -> item(key = "no-matches", span = fullWidth) {
                     LibraryEmptyState(
                         icon = Icons.Default.SearchOff,
-                        title = stringResource(R.string.nothing_found_title),
+                        title = stringResource(R.string.nothing_here_title),
                         body = stringResource(R.string.saved_no_match_body),
                         action = {
                             TextButton(onClick = {

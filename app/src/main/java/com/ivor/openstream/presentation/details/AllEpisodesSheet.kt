@@ -167,7 +167,7 @@ internal fun AllEpisodesSheet(
                     }
                     shown.isEmpty() -> LibraryEmptyState(
                         icon = Icons.Default.SearchOff,
-                        title = stringResource(R.string.nothing_found_title),
+                        title = stringResource(R.string.nothing_here_title),
                         body = stringResource(R.string.episodes_none_body)
                     )
                     else -> EpisodeScroller(

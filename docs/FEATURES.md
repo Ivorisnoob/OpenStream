@@ -229,6 +229,10 @@ Moved from CLAUDE.md. One heading per feature.
   films and series from `discoverByLength`. Each shelf shows as soon as its one search is answered;
   the lengths (`getShortDetails`) follow, and a title that turns out too long leaves the shelf, since
   TMDB's search by length is loose.
+- **How the phone and tablet app talks.** Where nothing is at stake (empty pages, loading, nothing
+  found, picking something to watch) it sounds like a friend texting: lowercase, short, a small joke,
+  still saying what to do next. Button names keep their capitals. Buttons, settings, errors in the
+  player and anything that deletes stay plain. TV does not use these strings.
 - **Search and genre pages (phone and tablet).** Genre names are written in fonts of their own
   (`GenreLettering`, cut to the letters needed; a new translation may need more). A genre's page
   (`GenrePage.kt`) opens with the title from its tile, plays the name's entrance once

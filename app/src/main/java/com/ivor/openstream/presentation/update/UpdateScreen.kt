@@ -188,6 +188,7 @@ fun UpdateScreen(
                             }
                         ) {
                             LinearWavyProgressIndicator(progress = { current.progress }, modifier = Modifier.fillMaxWidth())
+                            Text(stringResource(R.string.up_carrier), style = MaterialTheme.typography.bodyMedium)
                             TextButton(onClick = viewModel::cancelDownload, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.action_cancel)) }
                         }
 

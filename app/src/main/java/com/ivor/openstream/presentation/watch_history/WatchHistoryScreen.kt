@@ -183,7 +183,7 @@ fun WatchHistoryScreen(
                     !state.hasResults -> item(key = "no-matches", span = FullRow) {
                         LibraryEmptyState(
                             icon = Icons.Default.SearchOff,
-                            title = stringResource(R.string.nothing_found_title),
+                            title = stringResource(R.string.nothing_here_title),
                             body = stringResource(R.string.history_no_match_body),
                             action = {
                                 TextButton(onClick = {
