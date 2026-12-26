@@ -118,7 +118,8 @@ internal fun CaptionPreviewRow(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = if (atTop) Alignment.TopCenter else Alignment.BottomCenter
             ) {
-                val gap = captionEdgePadding(base = 14.dp, height = maxHeight, offset = style.verticalOffset)
+                // Starts where the phone player does, above the seek bar, so lowering shows here too.
+                val gap = captionEdgePadding(base = maxHeight * 0.25f, height = maxHeight, offset = style.verticalOffset)
                 CaptionText(
                     text = sample,
                     style = style,

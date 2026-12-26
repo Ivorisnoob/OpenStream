@@ -172,6 +172,9 @@ Moved from CLAUDE.md. One heading per feature.
 - **Captions nobody chose.** Until the viewer picks a subtitle language or turns subtitles off, the
   playing audio decides (`parseTracksFromPlayer` in `ExoPlayerView`): English audio shows none, any
   other audio shows the track the player picks. The caption button shows what is really on.
+- **Position.** `verticalOffset` moves captions by a share of the player's height, 30% toward their
+  edge to 40% away from it. The default leaves room for the seek bar (about a quarter of a phone
+  player); the lowest stops put captions at the edge, where the controls cover them while showing.
 - **"What did they say?"** Phones and tablets, while captions are off (`CaptionReplay`): goes back 10
   seconds with captions on until the video is back where it was asked, then turns them off without
   saving a choice; "Keep on" saves it. `captionForReplay` takes the remembered language, else the one
