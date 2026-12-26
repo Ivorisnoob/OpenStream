@@ -31,6 +31,12 @@ interface AnimeRepository {
     /** Popular movies and series in a genre, interleaved by popularity. */
     suspend fun discoverByGenre(genre: BrowseGenre, page: Int): Result<List<AnimeDto>>
 
+    /** Popular films, or series by the length of an episode, that last this many minutes. */
+    suspend fun discoverByLength(mediaType: String, minutes: IntRange): Result<List<AnimeDto>>
+
+    /** The title without its cast, trailers and suggestions: a small answer, for facts such as its length. */
+    suspend fun getShortDetails(id: Int, mediaType: String): Result<AnimeDetailsDto>
+
     suspend fun searchAnime(
         query: String,
         page: Int,

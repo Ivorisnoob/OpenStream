@@ -130,6 +130,11 @@ Moved from CLAUDE.md. One heading per feature.
 - **Captions nobody chose.** Until the viewer picks a subtitle language or turns subtitles off, the
   playing audio decides (`parseTracksFromPlayer` in `ExoPlayerView`): English audio shows none, any
   other audio shows the track the player picks. The caption button shows what is really on.
+- **"What did they say?"** Phones and tablets, while captions are off (`CaptionReplay`): goes back 10
+  seconds with captions on until the video is back where it was asked, then turns them off without
+  saving a choice; "Keep on" saves it. `captionForReplay` takes the remembered language, else the one
+  being spoken, else English, and the button hides when there is none. A caption file is waited for
+  with the video paused, 6 seconds at most.
 - **Subtitles.** `CombinedSubtitleRepository`: `OpenSubtitlesRepository` (keyless legacy REST API)
   and `SubSourceRepository` (keyless, mirrors subsource.net's own API: IMDb search -> list ->
   download token -> zip), plus any the stream carries. `SubtitleFetcher` downloads and unwraps
@@ -216,6 +221,14 @@ Moved from CLAUDE.md. One heading per feature.
   the system locale rather than the app language; US when it has none). A service with nothing in
   that region gets no row. On phones and tablets a full-width hero (`HomeHero`) colours the page as it
   is swiped, and `PickForMe` deals titles Home already loaded, using only posters that have arrived.
+- **Near the end of a show.** `LeftToWatch` counts what is out and unseen from TMDB's season sizes and
+  last aired episode, and Continue Watching says so at 3 episodes or 3 hours to go. A show that is
+  still running says "caught up" instead of "finish". Specials, and shows that number episodes on
+  across seasons, are left out.
+- **Short on time.** `TimeToSpare` lists what is already begun by the time left in it, then unseen
+  films and series from `discoverByLength`. Each shelf shows as soon as its one search is answered;
+  the lengths (`getShortDetails`) follow, and a title that turns out too long leaves the shelf, since
+  TMDB's search by length is loose.
 
 ## Lists
 

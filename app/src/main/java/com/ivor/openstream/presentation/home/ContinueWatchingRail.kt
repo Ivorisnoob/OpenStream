@@ -21,10 +21,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SportsScore
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -67,6 +69,7 @@ import com.ivor.openstream.presentation.components.glossy
 import com.ivor.openstream.presentation.components.isCompactWidth
 import com.ivor.openstream.presentation.components.rememberTilt
 import com.ivor.openstream.presentation.components.squish
+import java.time.LocalTime
 
 /**
  * What the viewer is part way through. A phone shows the latest as one big card with the others
@@ -75,6 +78,7 @@ import com.ivor.openstream.presentation.components.squish
 @Composable
 fun ContinueWatchingRail(
     items: List<WatchProgress>,
+    left: Map<String, LeftToWatch>,
     onResume: (WatchProgress) -> Unit,
     onOpenDetails: (WatchProgress) -> Unit,
     onRemove: (WatchProgress) -> Unit
@@ -83,7 +87,7 @@ fun ContinueWatchingRail(
         val width = byWidth(compact = 300.dp, medium = 340.dp, expanded = 380.dp)
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(items, key = { "${it.mediaType}:${it.tmdbId}" }) { item ->
-                ContinueCard(item, { onResume(item) }, { onOpenDetails(item) }, { onRemove(item) }, Modifier.width(width).animateItem())
+                ContinueCard(item, left[item.key]?.finishLine(), left[item.key]?.episodes ?: 0, { onResume(item) }, { onOpenDetails(item) }, { onRemove(item) }, Modifier.width(width).animateItem())
             }
         }
         return
@@ -106,6 +110,8 @@ fun ContinueWatchingRail(
             val item = items.getOrNull(page) ?: return@HorizontalPager
             ContinueCard(
                 item = item,
+                finish = left[item.key]?.finishLine(),
+                episodesLeft = left[item.key]?.episodes ?: 0,
                 onResume = { onResume(item) },
                 onOpenDetails = { onOpenDetails(item) },
                 onRemove = { onRemove(item) },
@@ -136,6 +142,8 @@ fun ContinueWatchingRail(
 @Composable
 private fun ContinueCard(
     item: WatchProgress,
+    finish: FinishLine?,
+    episodesLeft: Int,
     onResume: () -> Unit,
     onOpenDetails: () -> Unit,
     onRemove: () -> Unit,
@@ -188,6 +196,7 @@ private fun ContinueCard(
                     ) {
                         Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(38.dp)) }
                     }
+                    if (finish != null) FinishBadge(finish, episodesLeft, Modifier.align(Alignment.TopStart).padding(14.dp))
                 }
                 Row(Modifier.padding(start = 20.dp, top = 14.dp, end = 6.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -234,9 +243,33 @@ private fun ContinueCard(
     }
 }
 
+/** The end of a show is in sight, and how near it is. */
+@Composable
+private fun FinishBadge(finish: FinishLine, episodes: Int, modifier: Modifier) {
+    val tonight = remember { LocalTime.now().hour.let { it >= 17 || it < 4 } }
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer, modifier = modifier) {
+        Row(Modifier.padding(start = 10.dp, end = 14.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.SportsScore, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(
+                text = when (finish) {
+                    FinishLine.LAST_EPISODE -> stringResource(R.string.finish_last)
+                    FinishLine.ONE_SITTING -> stringResource(if (tonight) R.string.finish_tonight else R.string.finish_today, episodes)
+                    FinishLine.FEW_LEFT -> stringResource(R.string.finish_left, episodes)
+                    FinishLine.CAUGHT_UP -> if (episodes == 1) stringResource(R.string.finish_caught_up_one) else stringResource(R.string.finish_caught_up, episodes)
+                },
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 6.dp)
+            )
+        }
+    }
+}
+
 /** "Season 2, episode 4 · 18 min left", or "Next: season 2, episode 5" when that one hasn't begun. */
 @Composable
-private fun WatchProgress.whereYouAre(): String {
+internal fun WatchProgress.whereYouAre(): String {
     val left = stringResource(R.string.details_minutes_left, ((durationMs - positionMs) / 60_000L).coerceAtLeast(1L))
     return when {
         isUpNext && !isMovie -> stringResource(R.string.continue_next_episode, season, episode)

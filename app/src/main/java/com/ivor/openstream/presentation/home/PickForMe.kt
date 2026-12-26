@@ -1,6 +1,7 @@
 package com.ivor.openstream.presentation.home
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -48,6 +50,7 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,9 +66,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -93,6 +99,7 @@ import com.ivor.openstream.presentation.components.ConnectedChoiceGroup
 import com.ivor.openstream.presentation.components.ExpressiveMotion
 import com.ivor.openstream.presentation.components.ShareTint
 import com.ivor.openstream.presentation.components.glossy
+import com.ivor.openstream.presentation.components.isCompactWidth
 import com.ivor.openstream.presentation.components.rememberTilt
 import com.ivor.openstream.presentation.components.squish
 import kotlinx.coroutines.async
@@ -100,31 +107,61 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** The invitation on Home: a card for the evenings when nobody can decide. */
+/** Help on Home for choosing: let the app pick, or say how much time there is. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun PickForMeCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ChooseForMe(onPick: () -> Unit, onTime: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    // Two halves of one shape: side by side where there is room, else one on top of the other.
+    val big = 36.dp
+    val small = 10.dp
+    val pick: @Composable (Modifier, Shape) -> Unit = { space, shape ->
+        HelpCard(Icons.Default.Casino, MaterialShapes.Cookie7Sided.toShape(), R.string.pick_title, R.string.pick_body, shape, colors.tertiaryContainer, colors.tertiary, onPick, space)
+    }
+    val time: @Composable (Modifier, Shape) -> Unit = { space, shape ->
+        HelpCard(Icons.Default.Timer, MaterialShapes.Cookie4Sided.toShape(), R.string.time_title, R.string.time_body, shape, colors.secondaryContainer, colors.secondary, onTime, space)
+    }
+    if (isCompactWidth) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            pick(Modifier, RoundedCornerShape(big, big, small, small))
+            time(Modifier, RoundedCornerShape(small, small, big, big))
+        }
+    } else {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            pick(Modifier.weight(1f), RoundedCornerShape(topStart = big, bottomStart = big, topEnd = small, bottomEnd = small))
+            time(Modifier.weight(1f), RoundedCornerShape(topStart = small, bottomStart = small, topEnd = big, bottomEnd = big))
+        }
+    }
+}
+
+@Composable
+private fun HelpCard(
+    icon: ImageVector,
+    badge: Shape,
+    @StringRes title: Int,
+    @StringRes body: Int,
+    shape: Shape,
+    container: Color,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier
+) {
     val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
         interactionSource = interaction,
-        shape = RoundedCornerShape(36.dp),
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        shape = shape,
+        color = container,
+        contentColor = contentColorFor(container),
         modifier = modifier.fillMaxWidth().squish(interaction, 0.97f)
     ) {
         Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                shape = MaterialShapes.Cookie7Sided.toShape(),
-                color = MaterialTheme.colorScheme.tertiary,
-                contentColor = MaterialTheme.colorScheme.onTertiary,
-                modifier = Modifier.size(60.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Casino, contentDescription = null, modifier = Modifier.size(28.dp)) }
+            Surface(shape = badge, color = accent, contentColor = contentColorFor(accent), modifier = Modifier.size(60.dp)) {
+                Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp)) }
             }
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                Text(stringResource(R.string.pick_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                Text(stringResource(R.string.pick_body), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(body), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -287,7 +324,7 @@ internal fun PickForMe(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun CloseButton(onClose: () -> Unit) {
+internal fun CloseButton(onClose: () -> Unit) {
     FilledTonalIconButton(onClick = onClose, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(48.dp)) {
         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cd_close))
     }

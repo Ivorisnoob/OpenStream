@@ -142,6 +142,7 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val continueWatching by viewModel.continueWatching.collectAsState()
+    val leftToWatch by viewModel.leftToWatch.collectAsState()
     val matches by viewModel.matches.collectAsState()
     val rowOrder by viewModel.rowOrder.collectAsState()
     val heroArt by viewModel.heroArt.collectAsState()
@@ -150,14 +151,14 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val listState = rememberLazyListState()
-    var picking by rememberSaveable { mutableStateOf(false) }
+    var help by rememberSaveable { mutableStateOf<HomeHelp?>(null) }
     val latestCover by rememberUpdatedState(onCover)
-    DisposableEffect(picking) {
-        latestCover(picking)
+    DisposableEffect(help != null) {
+        latestCover(help != null)
         onDispose { latestCover(false) }
     }
     val overHero by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
-    ArtworkBehindStatusBar(overHero && !picking && (uiState as? HomeUiState.Success)?.hero?.isNotEmpty() == true)
+    ArtworkBehindStatusBar(overHero && help == null && (uiState as? HomeUiState.Success)?.hero?.isNotEmpty() == true)
     OnReselect(scrollToTop) { listState.animateScrollToItem(0) }
     val undoLabel = stringResource(R.string.action_undo)
     val hide: (AnimeDto) -> Unit = { anime ->
@@ -252,6 +253,7 @@ fun HomeScreen(
                                     ShelfHeader(stringResource(R.string.home_pick_up), top = 24.dp)
                                     ContinueWatchingRail(
                                         items = continueWatching,
+                                        left = leftToWatch,
                                         onResume = onResume,
                                         onOpenDetails = { onOpenDetails(it.mediaType, it.tmdbId) },
                                         onRemove = viewModel::removeFromContinueWatching
@@ -274,15 +276,15 @@ fun HomeScreen(
                             }
                             // After the first row: early enough to be found, never above what is being watched.
                             if (index == 0) {
-                                item(key = "pick-for-me") {
-                                    PickForMeCard(onClick = { picking = true }, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 28.dp))
+                                item(key = "choose-for-me") {
+                                    ChooseForMe(onPick = { help = HomeHelp.PICK }, onTime = { help = HomeHelp.TIME }, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 28.dp))
                                 }
                             }
                         }
                     }
                 }
                 AnimatedVisibility(
-                    visible = picking,
+                    visible = help == HomeHelp.PICK,
                     enter = fadeIn(ExpressiveMotion.finiteEffectsSpec()) + scaleIn(ExpressiveMotion.finiteEffectsSpec(), initialScale = 0.94f),
                     exit = fadeOut(ExpressiveMotion.finiteEffectsSpec())
                 ) {
@@ -293,7 +295,21 @@ fun HomeScreen(
                         clearance = if (somethingPlaying) 104.dp else 0.dp,
                         onPlay = { onPlay(it.kind, it.id) },
                         onOpen = open,
-                        onClose = { picking = false }
+                        onClose = { help = null }
+                    )
+                }
+                AnimatedVisibility(
+                    visible = help == HomeHelp.TIME,
+                    enter = fadeIn(ExpressiveMotion.finiteEffectsSpec()) + scaleIn(ExpressiveMotion.finiteEffectsSpec(), initialScale = 0.94f),
+                    exit = fadeOut(ExpressiveMotion.finiteEffectsSpec())
+                ) {
+                    TimeToSpare(
+                        started = continueWatching,
+                        left = leftToWatch,
+                        clearance = if (somethingPlaying) 104.dp else 0.dp,
+                        onResume = onResume,
+                        onOpen = open,
+                        onClose = { help = null }
                     )
                 }
             }
@@ -308,6 +324,9 @@ fun HomeScreen(
         )
     }
 }
+
+/** The screens that help with choosing, which cover Home while they are open. */
+private enum class HomeHelp { PICK, TIME }
 
 /** Reported as the scroll distance once the hero has left the screen. */
 private const val HERO_GONE = 100_000f

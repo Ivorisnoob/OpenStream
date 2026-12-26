@@ -1446,6 +1446,36 @@
     <string name="sources_progress">%1$s found so far. Checked %2$s of %3$s</string>
     <string name="download_waiting">Waiting</string>
 
+    <!-- The last few seconds again, with captions -->
+    <string name="replay_title">What did they say?</string>
+    <string name="replay_on">Captions on for a moment</string>
+    <string name="replay_loading">Getting captions</string>
+    <string name="replay_failed">We couldn\'t get captions for this</string>
+    <string name="replay_keep">Keep on</string>
+
+    <!-- Nearly at the end of a show -->
+    <string name="finish_last">This is the last episode</string>
+    <string name="finish_tonight">%1$d episodes left. Finish it tonight?</string>
+    <string name="finish_today">%1$d episodes left. Finish it today?</string>
+    <string name="finish_left">%1$d episodes left</string>
+    <string name="finish_caught_up_one">One more and you\'re caught up</string>
+    <string name="finish_caught_up">%1$d more and you\'re caught up</string>
+
+    <!-- What fits in the time there is -->
+    <string name="time_title">Short on time?</string>
+    <string name="time_body">See what fits in the time you have</string>
+    <string name="time_question">How long do you have?</string>
+    <string name="time_done_by">Done by %1$s</string>
+    <string name="time_room">Room for %1$d episodes</string>
+    <string name="time_films">A whole movie</string>
+    <string name="time_series">One episode of something new</string>
+    <string name="time_unit_minutes">minutes</string>
+    <string name="time_unit_hour">hour</string>
+    <string name="time_unit_hours">hours</string>
+    <string name="time_none_title">Nothing fits</string>
+    <string name="time_none_body">Try a little more time.</string>
+    <string name="duration_hours_only">%1$d h</string>
+
     <!-- Welcome -->
     <string name="welcome_title">Hi there</string>
     <string name="welcome_start">Let\'s go</string>

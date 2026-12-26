@@ -209,6 +209,28 @@ class AnimeRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun discoverByLength(mediaType: String, minutes: IntRange): Result<List<AnimeDto>> = runCatching {
+        val isMovie = mediaType == "movie"
+        val filters = mapOf(
+            "sort_by" to "popularity.desc",
+            "include_adult" to "false",
+            "with_runtime.gte" to "${minutes.first}",
+            "with_runtime.lte" to "${minutes.last}",
+            "vote_count.gte" to if (isMovie) "100" else "50"
+        )
+        val found = if (isMovie) {
+            api.discoverMovieWith(filters + kids.movieDiscoverParams()).results
+        } else {
+            api.discoverTvWith(filters + kids.tvDiscoverParams()).results
+                .filterNot { show -> show.genreIds.orEmpty().any { it in NOT_FOR_AN_EVENING } }
+        }
+        kids.filter(found.filter { it.posterPath != null }.map { it.copy(mediaType = mediaType) }, moviesPreFiltered = true)
+    }
+
+    override suspend fun getShortDetails(id: Int, mediaType: String): Result<AnimeDetailsDto> = runCatching {
+        if (mediaType == "movie") api.getMovieDetails(id, appendToResponse = null) else api.getAnimeDetails(id, appendToResponse = null)
+    }
+
     override suspend fun searchAnime(
         query: String,
         page: Int,
@@ -295,5 +317,8 @@ class AnimeRepositoryImpl @Inject constructor(
         const val SERVICE_ROW_SIZE = 20
         const val RECENT_EPISODE_DAYS = 7L
         const val DEFAULT_WATCH_REGION = "US"
+
+        /** News and talk shows: long lists of episodes nobody starts because they have half an hour. */
+        val NOT_FOR_AN_EVENING = setOf(10763, 10767)
     }
 }

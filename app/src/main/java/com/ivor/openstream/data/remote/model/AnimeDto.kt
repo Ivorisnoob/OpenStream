@@ -105,7 +105,8 @@ data class AiringEpisodeDto(
     @SerialName("air_date") val airDate: String? = null,
     @SerialName("episode_number") val episodeNumber: Int = 0,
     @SerialName("season_number") val seasonNumber: Int = 0,
-    @SerialName("name") val name: String? = null
+    @SerialName("name") val name: String? = null,
+    @SerialName("runtime") val runtime: Int? = null
 )
 
 @Serializable

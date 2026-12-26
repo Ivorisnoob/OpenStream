@@ -74,6 +74,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -161,8 +162,10 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 @OptIn(UnstableApi::class)
 @kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -309,6 +312,8 @@ fun ExoPlayerView(
     var subtitleOptions by remember { mutableStateOf<List<SubtitleOption>>(emptyList()) }
     var audioOptions by remember { mutableStateOf<List<AudioOption>>(emptyList()) }
     var selectedSubtitle by remember { mutableStateOf<SubtitleOption?>(null) }
+    // "What did they say?" while it runs; clearing it early leaves its captions on.
+    var captionReplay by remember { mutableStateOf<CaptionReplay?>(null) }
 
     // Subtitle rendering state -- rendered in Compose, not PlayerView
     var currentSubtitleText by remember { mutableStateOf("") }
@@ -693,6 +698,7 @@ fun ExoPlayerView(
         // The shape is this video's business too, and nothing has said what it is yet.
         videoAspect = null
         subtitleChoiceMade = false
+        captionReplay = null
         selectedSubtitle = null
         manualCues = emptyList()
         currentSubtitleText = ""
@@ -870,7 +876,7 @@ fun ExoPlayerView(
         // Nothing was ever chosen, so the audio decides: words already spoken in English need no
         // captions, and any other audio keeps the ones the player picks. Whatever is showing is also
         // what the caption button and the list say is on.
-        if (!subtitleChoiceMade && preferredSubtitleLanguage == null && tracks.groups.isNotEmpty()) {
+        if (!subtitleChoiceMade && captionReplay == null && preferredSubtitleLanguage == null && tracks.groups.isNotEmpty()) {
             val hide = sameLanguage(audios.firstOrNull { it.isSelected }?.language, "en")
             val extracted = subtitles.find { it.trackIndex != -1 && it.label == "English (Extracted)" }
             val current = exoPlayer.trackSelectionParameters
@@ -933,6 +939,48 @@ fun ExoPlayerView(
         }
     }
 
+    /** The last few seconds again, with captions until the video is back at this moment. */
+    fun replayWithCaptions(option: SubtitleOption) {
+        val now = exoPlayer.currentPosition
+        val running = captionReplay
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        // Asked again while it runs, it goes further back and still ends where it was first asked.
+        captionReplay = running ?: CaptionReplay(option, now + CaptionReplay.TAIL_MS)
+        if (running == null) applySubtitle(option)
+        val from = (now - CaptionReplay.BACK_MS).coerceAtLeast(0L)
+        exoPlayer.seekTo(from)
+        currentTime = from
+        exoPlayer.play()
+        areControlsVisible = false
+    }
+
+    /** Ends the replay and leaves its captions on. */
+    fun keepCaptions() {
+        captionReplay = null
+        subtitleChoiceMade = true
+        // The video may still be waiting for the file.
+        if (subtitleLoadingState == SubtitleLoadingState.LOADING) exoPlayer.play()
+    }
+
+    LaunchedEffect(captionReplay != null) {
+        val option = captionReplay?.option ?: return@LaunchedEffect
+        if (option.trackIndex == -1) {
+            // The file has to arrive first, or the words would be over before their captions.
+            exoPlayer.pause()
+            withTimeoutOrNull(CaptionReplay.WAIT_MS) {
+                snapshotFlow { subtitleLoadingState }.first { it == SubtitleLoadingState.SUCCESS || it == SubtitleLoadingState.ERROR }
+            }
+            exoPlayer.play()
+        }
+        while (true) {
+            val running = captionReplay ?: return@LaunchedEffect
+            if (running.isOver(exoPlayer.currentPosition)) break
+            delay(200)
+        }
+        captionReplay = null
+        applySubtitle(null)
+    }
+
     // Sideloaded files can arrive after the tracks were read; list them as soon as they do.
     LaunchedEffect(remoteSubtitles) { parseTracksFromPlayer(exoPlayer.currentTracks) }
 
@@ -951,6 +999,8 @@ fun ExoPlayerView(
             .minByOrNull { if (it.trackIndex != -1) 0 else 1 }
             ?: return@LaunchedEffect
         subtitleChoiceMade = true
+        // The remembered language turned up during a replay: it stays.
+        captionReplay = null
         applySubtitle(match)
     }
 
@@ -1772,6 +1822,12 @@ fun ExoPlayerView(
             }
         }
 
+        // Offered while captions are off and there are some for what is being said.
+        val replayOption = remember(subtitleOptions, audioOptions, selectedSubtitle, captionReplay, preferredSubtitleLanguage) {
+            captionReplay?.option ?: if (selectedSubtitle?.isDisabled == false) null
+            else captionForReplay(subtitleOptions, preferredSubtitleLanguage, audioOptions.firstOrNull { it.isSelected }?.language)
+        }
+
         if (dpadControls) TvPlayerControls(
             isVisible = areControlsVisible && !isInPictureInPicture && !upNextVisible,
             isPlaying = isPlaying,
@@ -1834,6 +1890,7 @@ fun ExoPlayerView(
             qualityLabel = qualityDisplayLabel(selectedQuality, activeVideoHeight),
             hasSubtitles = subtitleOptions.isNotEmpty(),
             subtitlesEnabled = selectedSubtitle?.isDisabled == false,
+            onReplayWithCaptions = replayOption?.let { option -> { replayWithCaptions(option) } },
             // Only while a look is on the picture, or taken off it by this toggle.
             onShaderLookToggle = if (videoShaders.isEffectActive) {
                 {
@@ -2018,6 +2075,23 @@ fun ExoPlayerView(
                     )
                 }
             }
+        }
+
+        AnimatedVisibility(
+            visible = captionReplay != null && !isLocked && !isInPictureInPicture && !isSpeedBoosted,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = if (areControlsVisible) touchHeaderHeight + 8.dp else 20.dp)
+        ) {
+            CaptionReplayPill(
+                state = subtitleLoadingState,
+                onKeep = {
+                    captionReplay?.option?.language?.let(onSubtitleLanguageChosen)
+                    keepCaptions()
+                }
+            )
         }
 
         AnimatedVisibility(
@@ -2293,6 +2367,8 @@ fun ExoPlayerView(
                 )
                 },
                 onSubtitleSelected = { option ->
+                    // A choice made during a replay outlasts it.
+                    if (captionReplay != null) keepCaptions()
                     subtitleChoiceMade = true
                     applySubtitle(option)
                     // Remembered for the next title: its language, or that subtitles are off.

@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.Forward30
 import androidx.compose.material.icons.filled.Forward5
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Hearing
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
@@ -180,6 +181,8 @@ fun PlayerControls(
     qualityLabel: String = stringResource(R.string.sheet_auto),
     hasSubtitles: Boolean = false,
     subtitlesEnabled: Boolean = false,
+    /** "What did they say?": the last few seconds again with captions; null hides the button. */
+    onReplayWithCaptions: (() -> Unit)? = null,
     /** Takes the shader look off the picture and back, to compare; null hides the button. */
     onShaderLookToggle: (() -> Unit)? = null,
     /** Whether the shader look is on the picture, which is the toggle's selected state. */
@@ -280,9 +283,14 @@ fun PlayerControls(
             val shaderLabel = stringResource(R.string.player_shader_look)
             val qualityAction = stringResource(R.string.player_quality_action, qualityLabel)
             val showCastInHeader = maxWidth >= 440.dp
+            // Its own words where they fit, else an icon, else in the menu.
+            val replayInToolbar = footerHasToolbar && maxWidth >= 480.dp
+            val replayInWords = maxWidth >= 840.dp
+            val replayLabel = stringResource(R.string.replay_title)
             val hasOverflow = isFullscreen || onPictureInPictureClick != null ||
                 (!showCastInHeader && onCastClick != null) ||
                 !footerHasToolbar ||
+                (!replayInToolbar && onReplayWithCaptions != null) ||
                 (!showTextActions && onShaderLookToggle != null)
 
             Column(Modifier.fillMaxSize()) {
@@ -307,6 +315,7 @@ fun PlayerControls(
                         HudIconButton(Icons.Default.MoreVert, stringResource(R.string.misc_more_options)) { overflowOpen = true }
                         DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
                             val close = { overflowOpen = false }
+                            if (!replayInToolbar) onReplayWithCaptions?.let { PlayerMenuItem(Icons.Default.Hearing, replayLabel, close, it) }
                             if (!footerHasToolbar) {
                                 sourceLabel?.let { label ->
                                     PlayerMenuItem(Icons.Default.Dns, stringResource(R.string.player_change_source, label), close, onSourcesClick)
@@ -379,6 +388,10 @@ fun PlayerControls(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (hasSubtitles) HudIconButton(captionIcon, stringResource(R.string.player_subtitles), onSubtitlesClick)
+                            if (replayInToolbar) onReplayWithCaptions?.let {
+                                if (replayInWords) HudChip(label = replayLabel, icon = Icons.Default.Hearing, maxWidth = 220.dp, onClick = it)
+                                else HudIconButton(Icons.Default.Hearing, replayLabel, it)
+                            }
                             sourceLabel?.let { label ->
                                 if (showTextActions) HudChip(label = label, icon = Icons.Default.Dns, onClick = onSourcesClick)
                                 else HudIconButton(Icons.Default.Dns, stringResource(R.string.player_change_source, label), onSourcesClick)
@@ -753,7 +766,8 @@ private fun TimelineTime(time: String) {
 private fun HudChip(
     label: String,
     onClick: () -> Unit,
-    icon: ImageVector? = null
+    icon: ImageVector? = null,
+    maxWidth: Dp = 144.dp
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -767,7 +781,7 @@ private fun HudChip(
         shadowElevation = if (isFocused) 8.dp else 0.dp,
         modifier = Modifier
             .padding(end = 6.dp)
-            .widthIn(max = 144.dp)
+            .widthIn(max = maxWidth)
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .then(if (isFocused) Modifier.scale(1.08f) else Modifier)
     ) {
