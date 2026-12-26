@@ -153,6 +153,8 @@ import com.ivor.openstream.presentation.player.ServersState
 import com.ivor.openstream.presentation.player.session.SleepTimer
 import com.ivor.openstream.ui.theme.ExpressiveShapes
 import io.github.ivorisnoob.smoothmotion.media3.SmoothMotion
+import com.ivor.openstream.presentation.player.session.LocalVideoFlight
+import com.ivor.openstream.presentation.player.session.leftBehind
 import io.github.ivorisnoob.smoothmotion.ui.bindSmoothMotion
 import io.github.ivorisnoob.smoothmotion.ui.unbindSmoothMotion
 import java.net.URL
@@ -354,6 +356,7 @@ fun ExoPlayerView(
     }
     val gestureScope = rememberCoroutineScope()
     val swipeReturn = remember { Animatable(0f) }
+    val flight = LocalVideoFlight.current
     var returningSwipe by remember { mutableStateOf(false) }
     var returnJob by remember { mutableStateOf<Job?>(null) }
 
@@ -1615,6 +1618,9 @@ fun ExoPlayerView(
                         )
                         useController = false
                         subtitleView?.visibility = android.view.View.GONE
+                        flight?.pictureSize = {
+                            videoSurfaceView?.let { Size(it.width.toFloat(), it.height.toFloat()) }
+                        }
                     }
                 },
                 update = { view ->
@@ -1649,6 +1655,8 @@ fun ExoPlayerView(
             )
         }
 
+        // Everything over the picture, in one box so that it can stay behind when the picture leaves.
+        Box(Modifier.fillMaxSize().leftBehind(flight)) {
         // Resumed position: an offer to skip it, gone as soon as it is taken or scrubbed past.
         AnimatedVisibility(
             visible = showResumeChip && !isLocked,
@@ -2402,6 +2410,7 @@ fun ExoPlayerView(
                 }
             )
         )
+        }
     }
 }
 

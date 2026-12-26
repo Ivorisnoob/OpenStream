@@ -110,11 +110,14 @@ class MiniPlayerViewModel @Inject constructor(
 fun MiniPlayer(
     onExpand: (NowPlaying) -> Unit,
     modifier: Modifier = Modifier,
+    /** False while the player page still draws the stream; its picture lies over this one until then. */
+    videoReady: Boolean = true,
     /** Told how far up the finger has pulled, in pixels (zero or less), so the whole dock can follow. */
     onLift: (Float) -> Unit = {},
     viewModel: MiniPlayerViewModel = hiltViewModel()
 ) {
     val session = viewModel.session
+    val flight = LocalVideoFlight.current
     val nowPlaying by session.nowPlaying.collectAsState()
     val isPlaying by session.isPlaying.collectAsState()
     val castStatus by session.castStatus.collectAsState()
@@ -287,6 +290,7 @@ fun MiniPlayer(
                     Box(
                         modifier = Modifier
                             .size(width = 104.dp, height = 60.dp)
+                            .videoSlot(flight)
                             .clip(MiniVideoShape)
                             .background(Color.Black)
                     ) {
@@ -321,11 +325,11 @@ fun MiniPlayer(
                                             FrameLayout.LayoutParams.MATCH_PARENT,
                                             FrameLayout.LayoutParams.MATCH_PARENT
                                         )
-                                        player = session.player
-                                        session.smoothMotion?.let { bindSmoothMotion(it) }
                                     }
                                 },
                                 update = { view ->
+                                    // Never given back here: whoever shows the video next takes it.
+                                    if (videoReady && view.player == null) view.player = session.player
                                     val sm = session.smoothMotion
                                     if (sm != null) {
                                         view.bindSmoothMotion(sm)
@@ -409,7 +413,7 @@ fun MiniPlayer(
 }
 
 /** Follows the dock's own rounded corner at the same distance from it. */
-private val MiniVideoShape = RoundedCornerShape(24.dp)
+private val MiniVideoShape = RoundedCornerShape(MiniVideoCorner)
 
 private enum class DragAxis { Horizontal, Vertical }
 
