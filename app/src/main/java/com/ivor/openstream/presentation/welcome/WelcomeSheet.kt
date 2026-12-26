@@ -1,5 +1,8 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.ivor.openstream.presentation.welcome
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import android.content.SharedPreferences
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -15,13 +18,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,10 +46,10 @@ import androidx.lifecycle.ViewModel
 import com.ivor.openstream.R
 import com.ivor.openstream.ui.theme.ExpressiveShapes
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import javax.inject.Inject
 
 @HiltViewModel
 class WelcomeViewModel @Inject constructor(
@@ -84,8 +90,8 @@ fun WelcomeSheet(viewModel: WelcomeViewModel = hiltViewModel()) {
         ) {
             AppMark()
             Text(
-                text = stringResource(R.string.we_title),
-                style = MaterialTheme.typography.headlineMedium,
+                text = stringResource(R.string.welcome_title),
+                style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Black,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { heading() }
@@ -129,12 +135,12 @@ fun WelcomeSheet(viewModel: WelcomeViewModel = hiltViewModel()) {
 
             Button(
                 onClick = viewModel::dismiss,
-                shape = ExpressiveShapes.large,
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
+                    .heightIn(min = 64.dp)
             ) {
-                Text(stringResource(R.string.action_start_watching), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.welcome_start), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -145,8 +151,8 @@ fun WelcomeSheet(viewModel: WelcomeViewModel = hiltViewModel()) {
 private fun AppMark() {
     Box(
         modifier = Modifier
-            .size(88.dp)
-            .clip(ExpressiveShapes.extraLarge)
+            .size(128.dp)
+            .clip(MaterialShapes.Cookie9Sided.toShape())
     ) {
         Image(
             painter = painterResource(R.drawable.ic_launcher_background),

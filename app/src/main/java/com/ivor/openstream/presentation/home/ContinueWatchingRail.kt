@@ -1,36 +1,41 @@
 package com.ivor.openstream.presentation.home
 
-import com.ivor.openstream.ui.theme.onScrim
-import com.ivor.openstream.presentation.components.byWidth
-import com.ivor.openstream.R
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,14 +46,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
+import com.ivor.openstream.R
+import com.ivor.openstream.data.images.TmdbImages
 import com.ivor.openstream.domain.model.WatchProgress
-import com.ivor.openstream.ui.theme.ExpressiveShapes
+import com.ivor.openstream.presentation.components.ArtworkTheme
+import com.ivor.openstream.presentation.components.byWidth
+import com.ivor.openstream.presentation.components.glossy
+import com.ivor.openstream.presentation.components.isCompactWidth
+import com.ivor.openstream.presentation.components.rememberTilt
+import com.ivor.openstream.presentation.components.squish
 
+/**
+ * What the viewer is part way through. A phone shows the latest as one big card with the others
+ * stacked behind it, to be swiped off like a pile of tickets; a tablet has room for a row.
+ */
 @Composable
 fun ContinueWatchingRail(
     items: List<WatchProgress>,
@@ -56,150 +79,168 @@ fun ContinueWatchingRail(
     onOpenDetails: (WatchProgress) -> Unit,
     onRemove: (WatchProgress) -> Unit
 ) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        items(items, key = { "${it.mediaType}:${it.tmdbId}" }) { item ->
-            ContinueWatchingCard(
+    if (!isCompactWidth) {
+        val width = byWidth(compact = 300.dp, medium = 340.dp, expanded = 380.dp)
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(items, key = { "${it.mediaType}:${it.tmdbId}" }) { item ->
+                ContinueCard(item, { onResume(item) }, { onOpenDetails(item) }, { onRemove(item) }, Modifier.width(width).animateItem())
+            }
+        }
+        return
+    }
+    val pager = rememberPagerState { items.size }
+    val tilt = rememberTilt()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Room at the end for the edges of the next cards.
+        val peek = if (items.size > 1) 26.dp else 0.dp
+        val cardWidth = maxWidth - 32.dp - peek
+        HorizontalPager(
+            state = pager,
+            key = { items.getOrNull(it)?.let { item -> "${item.mediaType}:${item.tmdbId}" } ?: it },
+            pageSize = PageSize.Fixed(cardWidth),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp + peek),
+            beyondViewportPageCount = 2,
+            modifier = Modifier.fillMaxWidth()
+        ) { page ->
+            val item = items.getOrNull(page) ?: return@HorizontalPager
+            ContinueCard(
                 item = item,
                 onResume = { onResume(item) },
                 onOpenDetails = { onOpenDetails(item) },
                 onRemove = { onRemove(item) },
-                modifier = Modifier.animateItem()
+                modifier = Modifier
+                    .zIndex(-page.toFloat())
+                    .graphicsLayer {
+                        // How many cards down the pile this one is; negative once it has been swiped off.
+                        val depth = page - pager.currentPage - pager.currentPageOffsetFraction
+                        if (depth > 0f) {
+                            val scale = 1f - 0.07f * depth.coerceAtMost(3f)
+                            scaleX = scale
+                            scaleY = scale
+                            // Back to the top card's place, then out by one edge per card.
+                            val shrink = size.width * (1f - scale) / 2f
+                            val shift = -depth * size.width + shrink + 13.dp.toPx() * depth.coerceAtMost(2f)
+                            translationX = if (rtl) -shift else shift
+                            alpha = (3f - depth).coerceIn(0f, 1f)
+                        }
+                    }
+                    // Only the card on top catches the light.
+                    .glossy(tilt.takeIf { page == pager.currentPage }, RoundedCornerShape(36.dp))
             )
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ContinueWatchingCard(
+private fun ContinueCard(
     item: WatchProgress,
     onResume: () -> Unit,
     onOpenDetails: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showMenu by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
     val image = item.stillPath ?: item.backdropPath ?: item.posterPath
-
-    Column(modifier = modifier.width(byWidth(compact = 264.dp, medium = 300.dp, expanded = 320.dp))) {
-        Box(
-            modifier = Modifier
+    ArtworkTheme(item.posterPath ?: image) {
+        Surface(
+            shape = RoundedCornerShape(36.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = modifier
                 .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .clip(ExpressiveShapes.large)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .squish(interaction, 0.975f)
                 .combinedClickable(
+                    interactionSource = interaction,
+                    indication = null,
                     onClick = onResume,
                     onClickLabel = stringResource(R.string.cd_resume),
                     onLongClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                showMenu = true
-            },
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        menuOpen = true
+                    },
                     onLongClickLabel = stringResource(R.string.misc_more_options)
                 )
         ) {
-            if (image != null) {
-                AsyncImage(
-                    model = "https://image.tmdb.org/t/p/w500$image",
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.45f to Color.Transparent,
-                            1f to MaterialTheme.colorScheme.scrim.copy(alpha = 0.75f)
-                        )
+            Column {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .clip(RoundedCornerShape(36.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                ) {
+                    AsyncImage(
+                        model = TmdbImages.url("w780", image),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
                     )
-            )
-            Surface(
-                shape = ExpressiveShapes.medium,
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(52.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(30.dp))
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f))))
+                    Surface(
+                        shape = MaterialShapes.Cookie9Sided.toShape(),
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.align(Alignment.Center).size(72.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(38.dp)) }
+                    }
+                }
+                Row(Modifier.padding(start = 20.dp, top = 14.dp, end = 6.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            item.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(item.whereYouAre(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (item.fraction > 0f) {
+                            LinearWavyProgressIndicator(
+                                progress = { item.fraction },
+                                trackColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.18f),
+                                modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+                            )
+                        }
+                    }
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.misc_more_options))
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.hero_about)) },
+                                onClick = {
+                                    menuOpen = false
+                                    onOpenDetails()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.continue_remove)) },
+                                onClick = {
+                                    menuOpen = false
+                                    onRemove()
+                                }
+                            )
+                        }
+                    }
                 }
             }
-            Text(
-                text = item.badge(),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onScrim,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 14.dp, bottom = if (item.fraction > 0f) 16.dp else 12.dp)
-            )
-            if (item.fraction > 0f) {
-                LinearWavyProgressIndicator(
-                    progress = { item.fraction },
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.onScrim.copy(alpha = 0.3f),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                )
-            }
-
-            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_go_to_details)) },
-                    onClick = {
-                        showMenu = false
-                        onOpenDetails()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_remove_from_row)) },
-                    onClick = {
-                        showMenu = false
-                        onRemove()
-                    }
-                )
-            }
-        }
-
-        Text(
-            text = item.title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 4.dp, top = 10.dp)
-        )
-        item.episodeTitle?.takeIf { !item.isMovie }?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 4.dp)
-            )
         }
     }
 }
 
+/** "Season 2, episode 4 · 18 min left", or "Next: season 2, episode 5" when that one hasn't begun. */
 @Composable
-private fun WatchProgress.badge(): String {
-    val remaining = ((durationMs - positionMs) / 60_000L).coerceAtLeast(1L)
-    val minutesLeft = stringResource(R.string.misc_minutes_short, remaining)
-    val episodeCode = stringResource(R.string.li_episode_code, season, episode)
+private fun WatchProgress.whereYouAre(): String {
+    val left = stringResource(R.string.details_minutes_left, ((durationMs - positionMs) / 60_000L).coerceAtLeast(1L))
     return when {
-        isUpNext && !isMovie -> "${stringResource(R.string.player_up_next)} · $episodeCode"
-        isMovie -> minutesLeft
-        else -> "$episodeCode · $minutesLeft"
+        isUpNext && !isMovie -> stringResource(R.string.continue_next_episode, season, episode)
+        isMovie -> left
+        else -> stringResource(R.string.episode_in_words, season, episode) + "  ·  " + left
     }
 }

@@ -12,21 +12,21 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -46,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
@@ -55,9 +56,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -91,6 +93,8 @@ import androidx.compose.ui.unit.dp
 import com.ivor.openstream.BuildConfig
 import com.ivor.openstream.R
 import com.ivor.openstream.presentation.components.ExpressiveBackButton
+import com.ivor.openstream.presentation.components.ExpressiveMotion
+import com.ivor.openstream.presentation.components.LibraryEmptyState
 import com.ivor.openstream.ui.theme.groupedPageColor
 
 // region Model
@@ -251,14 +255,16 @@ internal fun SettingsLayout(
         }
     } else {
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val slide = ExpressiveMotion.finiteSpatialSpec()
+        val fade = ExpressiveMotion.finiteEffectsSpec()
         AnimatedContent(
             targetState = selected?.key,
             transitionSpec = {
                 // Into a category the new page comes in from the end side; back, it leaves that way.
                 val forward = targetState != null
                 val sign = if (forward != rtl) 1 else -1
-                (slideInHorizontally(tween(300)) { sign * it / 3 } + fadeIn(tween(300))) togetherWith
-                    (slideOutHorizontally(tween(300)) { -sign * it / 3 } + fadeOut(tween(200)))
+                (slideInHorizontally(slide) { sign * it / 3 } + fadeIn(fade)) togetherWith
+                    (slideOutHorizontally(slide) { -sign * it / 3 } + fadeOut(fade))
             },
             label = "settings-pages"
         ) { key ->
@@ -515,7 +521,7 @@ private fun CategoryRow(
             containerColor = MaterialTheme.colorScheme.surfaceBright,
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer
         ),
-        leadingContent = { CategoryIcon(category.icon, selected) },
+        leadingContent = { CategoryIcon(category.icon, selected, look = categoryLook(category.key)) },
         supportingContent = { Text(preview, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingContent = {
             Icon(
@@ -529,14 +535,22 @@ private fun CategoryRow(
     }
 }
 
+/** Every category keeps a shape and colour of its own, so it can be found again without reading. */
+private fun categoryLook(key: String): Int = key.fold(0) { sum, letter -> sum + letter.code }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun CategoryIcon(icon: ImageVector, selected: Boolean) {
-    androidx.compose.material3.Surface(
-        shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.padding(10.dp).size(22.dp))
+private fun CategoryIcon(icon: ImageVector, selected: Boolean, look: Int) {
+    val scheme = MaterialTheme.colorScheme
+    val shapes = listOf(MaterialShapes.Cookie9Sided, MaterialShapes.Clover4Leaf, MaterialShapes.Sunny, MaterialShapes.Cookie6Sided, MaterialShapes.Flower)
+    val (container, content) = when {
+        selected -> scheme.primary to scheme.onPrimary
+        look % 3 == 0 -> scheme.primaryContainer to scheme.onPrimaryContainer
+        look % 3 == 1 -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+        else -> scheme.secondaryContainer to scheme.onSecondaryContainer
+    }
+    androidx.compose.material3.Surface(shape = shapes[look % shapes.size].toShape(), color = container, contentColor = content) {
+        Icon(icon, contentDescription = null, modifier = Modifier.padding(13.dp).size(24.dp))
     }
 }
 
@@ -624,26 +638,11 @@ private fun SearchResults(
         }
         if (results.isEmpty()) {
             item(key = "empty") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 32.dp, vertical = 48.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        Icons.Default.SearchOff,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(48.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.st_search_none_hint),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
+                LibraryEmptyState(
+                    icon = Icons.Default.SearchOff,
+                    title = stringResource(R.string.nothing_found_title),
+                    body = stringResource(R.string.st_search_none_hint)
+                )
             }
         }
         itemsIndexed(results, key = { _, (entry, _) -> entry.key }) { index, (entry, category) ->

@@ -2,4 +2,5 @@
 <paths>
     <external-files-path name="downloads" path="." />
     <external-path name="external_downloads" path="Download/" />
+    <cache-path name="shared" path="shared/" />
 </paths>

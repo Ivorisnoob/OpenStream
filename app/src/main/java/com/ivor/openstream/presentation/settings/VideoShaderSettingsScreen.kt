@@ -22,10 +22,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.InvertColors
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -130,7 +130,7 @@ fun VideoShaderSettingsScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SwitchRow(
                             index = 0, count = 1,
-                            icon = Icons.Default.AutoAwesome,
+                            icon = Icons.Default.InvertColors,
                             title = stringResource(R.string.sp_video_shaders),
                             supporting = stringResource(
                                 if (shaders.masterEnabled) {

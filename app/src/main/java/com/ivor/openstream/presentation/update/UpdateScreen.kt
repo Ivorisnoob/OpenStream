@@ -1,6 +1,7 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.ivor.openstream.presentation.update
 
-import com.ivor.openstream.presentation.components.CenteredListBox
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -39,7 +41,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -63,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ivor.openstream.R
 import com.ivor.openstream.data.remote.GithubReleaseDto
+import com.ivor.openstream.presentation.components.CenteredListBox
 import com.ivor.openstream.presentation.components.ExpressiveBackButton
 import com.ivor.openstream.ui.theme.ExpressiveShapes
 import java.time.OffsetDateTime
@@ -103,7 +106,7 @@ fun UpdateScreen(
                     }
                     Text(
                         text = stringResource(R.string.st_updates),
-                        style = MaterialTheme.typography.displaySmall,
+                        style = MaterialTheme.typography.displayMedium,
                         fontWeight = FontWeight.Black,
                         modifier = Modifier
                             .padding(top = 20.dp, start = 4.dp)
@@ -153,7 +156,7 @@ fun UpdateScreen(
                             if (current.asset != null) {
                                 Button(
                                     onClick = { viewModel.download(current.release, current.asset) },
-                                    shape = ExpressiveShapes.large,
+                                    shapes = ButtonDefaults.shapes(),
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                                 ) {
                                     Icon(Icons.Default.Download, contentDescription = null)
@@ -163,7 +166,7 @@ fun UpdateScreen(
                                 // The release has no APK attached yet; the page itself still has the notes.
                                 FilledTonalButton(
                                     onClick = { uriHandler.openUri(current.release.htmlUrl) },
-                                    shape = ExpressiveShapes.large,
+                                    shapes = ButtonDefaults.shapes(),
                                     modifier = Modifier.fillMaxWidth()
                                 ) { Text(stringResource(R.string.action_open_github_release)) }
                             }
@@ -203,7 +206,7 @@ fun UpdateScreen(
                                     if (viewModel.canInstall()) viewModel.install(current.apk)
                                     else context.startActivity(viewModel.installPermissionIntent())
                                 },
-                                shape = ExpressiveShapes.large,
+                                shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                             ) {
                                 Text(if (viewModel.canInstall()) stringResource(R.string.action_install) else stringResource(R.string.action_allow_installs), fontWeight = FontWeight.Bold)
@@ -216,7 +219,7 @@ fun UpdateScreen(
                             title = stringResource(R.string.er_something_wrong),
                             body = current.message
                         ) {
-                            FilledTonalButton(onClick = viewModel::checkForUpdate, shape = ExpressiveShapes.large) { Text(stringResource(R.string.action_try_again)) }
+                            FilledTonalButton(onClick = viewModel::checkForUpdate, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_try_again)) }
                         }
                     }
                 }

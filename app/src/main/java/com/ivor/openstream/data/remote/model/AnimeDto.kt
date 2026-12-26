@@ -62,7 +62,8 @@ data class AnimeDetailsDto(
     /** Movies: `credits`. Series: `aggregate_credits`, which spans every season. */
     @SerialName("credits") val credits: CreditsDto? = null,
     @SerialName("aggregate_credits") val aggregateCredits: CreditsDto? = null,
-    @SerialName("recommendations") val recommendations: TmdbResponse<AnimeDto>? = null
+    @SerialName("recommendations") val recommendations: TmdbResponse<AnimeDto>? = null,
+    @SerialName("created_by") val createdBy: List<CrewDto>? = null
 ) {
     val name: String
         get() = movieTitle ?: tvName ?: ""
@@ -76,10 +77,28 @@ data class AnimeDetailsDto(
     val cast: List<CastDto>
         get() = (aggregateCredits ?: credits)?.cast.orEmpty()
 
+    /** A film's directors, or the people who created a series. */
+    val makers: List<CrewDto>
+        get() = (createdBy.orEmpty() + credits?.crew.orEmpty().filter { it.job == "Director" }).distinctBy { it.id }
+
     /** Minutes per episode for series, or the film's length. */
     val typicalRuntime: Int?
         get() = runtime ?: episodeRunTime?.firstOrNull()
 }
+
+@Serializable
+data class TitleImagesDto(
+    @SerialName("logos") val logos: List<ImageDto> = emptyList(),
+    @SerialName("posters") val posters: List<ImageDto> = emptyList()
+)
+
+@Serializable
+data class ImageDto(
+    @SerialName("file_path") val filePath: String,
+    @SerialName("aspect_ratio") val aspectRatio: Float = 1f,
+    @SerialName("iso_639_1") val language: String? = null,
+    @SerialName("vote_average") val voteAverage: Double = 0.0
+)
 
 @Serializable
 data class AiringEpisodeDto(
@@ -91,7 +110,15 @@ data class AiringEpisodeDto(
 
 @Serializable
 data class CreditsDto(
-    @SerialName("cast") val cast: List<CastDto> = emptyList()
+    @SerialName("cast") val cast: List<CastDto> = emptyList(),
+    @SerialName("crew") val crew: List<CrewDto> = emptyList()
+)
+
+@Serializable
+data class CrewDto(
+    @SerialName("id") val id: Int,
+    @SerialName("name") val name: String,
+    @SerialName("job") val job: String? = null
 )
 
 @Serializable

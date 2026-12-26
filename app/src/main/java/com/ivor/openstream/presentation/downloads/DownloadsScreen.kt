@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.ivor.openstream.presentation.downloads
 
 import android.Manifest
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -33,6 +36,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -42,7 +46,6 @@ import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DownloadForOffline
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -53,7 +56,6 @@ import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -68,20 +70,11 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -97,11 +90,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -111,7 +104,10 @@ import com.ivor.openstream.data.local.entity.DownloadEntity
 import com.ivor.openstream.data.local.entity.LocalMediaEntity
 import com.ivor.openstream.domain.model.DownloadStatus
 import com.ivor.openstream.presentation.components.CenteredListBox
+import com.ivor.openstream.presentation.components.ConnectedChoiceGroup
 import com.ivor.openstream.presentation.components.ExpressiveBackButton
+import com.ivor.openstream.presentation.components.LibraryEmptyState
+import com.ivor.openstream.presentation.components.ListSkeleton
 import com.ivor.openstream.presentation.components.bottomContentPadding
 import com.ivor.openstream.ui.theme.ExpressiveShapes
 import java.util.Locale
@@ -339,7 +335,7 @@ fun DownloadsScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background),
-                    contentPadding = PaddingValues(start = gutter, end = gutter, bottom = 136.dp),
+                    contentPadding = PaddingValues(start = gutter, end = gutter, bottom = bottomContentPadding),
                     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                 ) {
                     item(key = "header") {
@@ -364,14 +360,12 @@ fun DownloadsScreen(
                     }
 
                     when {
-                        state.isLoading -> item(key = "loading") {
-                            Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
-                        }
+                        state.isLoading -> item(key = "loading") { ListSkeleton() }
                         state.isEmpty -> item(key = "empty") { EmptyDownloads() }
                     }
 
                     if (state.inProgress.isNotEmpty()) {
-                        item(key = "in-progress-title") { SectionTitle(stringResource(R.string.hist_filter_in_progress)) }
+                        item(key = "in-progress-title") { SectionTitle(stringResource(R.string.downloads_now)) }
                         itemsIndexed(state.inProgress, key = { _, item -> "active:${item.downloadId}" }) { index, item ->
                             InProgressRow(
                                 download = item,
@@ -387,7 +381,7 @@ fun DownloadsScreen(
                     }
 
                     if (state.library.isNotEmpty()) {
-                        item(key = "library-title") { SectionTitle(stringResource(R.string.st_on_device)) }
+                        item(key = "library-title") { SectionTitle(stringResource(R.string.downloads_ready)) }
                         items(state.library, key = { "group:${it.key}" }) { group ->
                             LibraryGroup(
                                 group = group,
@@ -410,7 +404,7 @@ fun DownloadsScreen(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 80.dp)
+                .padding(bottom = bottomContentPadding)
         )
     }
 }
@@ -432,7 +426,7 @@ private fun DownloadsHeader(
         Spacer(Modifier.height(24.dp))
         Text(
             text = stringResource(R.string.download_channel_name),
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.displayMedium,
             fontWeight = FontWeight.Black,
             modifier = Modifier.semantics { heading() }
         )
@@ -458,22 +452,12 @@ private fun DownloadsHeader(
             )
         }
         Spacer(Modifier.height(16.dp))
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            SegmentedButton(
-                selected = selectedTab == DownloadTab.DOWNLOADS,
-                onClick = { onTabSelect(DownloadTab.DOWNLOADS) },
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-            ) {
-                Text(stringResource(R.string.dl_tab_downloads))
-            }
-            SegmentedButton(
-                selected = selectedTab == DownloadTab.LOCAL_FILES,
-                onClick = { onTabSelect(DownloadTab.LOCAL_FILES) },
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-            ) {
-                Text(stringResource(R.string.dl_tab_local_files))
-            }
-        }
+        ConnectedChoiceGroup(
+            options = listOf(DownloadTab.DOWNLOADS, DownloadTab.LOCAL_FILES),
+            selected = selectedTab,
+            label = { stringResource(if (it == DownloadTab.DOWNLOADS) R.string.downloads_tab_app else R.string.downloads_tab_phone) },
+            onSelect = onTabSelect
+        )
     }
 }
 
@@ -496,7 +480,7 @@ private fun LocalFilesView(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background),
-            contentPadding = PaddingValues(start = gutter, end = gutter, bottom = 136.dp),
+            contentPadding = PaddingValues(start = gutter, end = gutter, bottom = bottomContentPadding),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
             item(key = "header") {
@@ -561,11 +545,11 @@ private fun LocalFilesView(
 
                         Button(
                             onClick = onImportClick,
-                            shape = ExpressiveShapes.large
+                            shapes = ButtonDefaults.shapes()
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.local_import_files))
+                            Text(stringResource(R.string.files_add))
                         }
                     }
 
@@ -651,53 +635,21 @@ private fun LocalMediaRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EmptyLocalFiles(onImport: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 64.dp, horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Surface(
-            shape = ExpressiveShapes.extraLarge,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.size(96.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.Default.VideoLibrary,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(48.dp)
-                )
+    LibraryEmptyState(
+        icon = Icons.Default.VideoLibrary,
+        title = stringResource(R.string.files_none_title),
+        body = stringResource(R.string.files_none_body),
+        action = {
+            Button(onClick = onImport, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 56.dp)) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.files_add), style = MaterialTheme.typography.titleMedium)
             }
         }
-        Spacer(Modifier.height(24.dp))
-        Text(
-            text = stringResource(R.string.local_no_files_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = stringResource(R.string.local_no_files_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .width(280.dp)
-        )
-        Spacer(Modifier.height(24.dp))
-        Button(
-            onClick = onImport,
-            shape = ExpressiveShapes.large
-        ) {
-            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.local_import_files))
-        }
-    }
+    )
 }
 
 /**
@@ -739,7 +691,7 @@ private fun WideDownloads(
                 modifier = Modifier.padding(bottom = 16.dp)
             )
             if (state.inProgress.isNotEmpty()) {
-                SectionTitle(stringResource(R.string.hist_filter_in_progress))
+                SectionTitle(stringResource(R.string.downloads_now))
                 Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                     state.inProgress.forEachIndexed { index, item ->
                         key(item.downloadId) {
@@ -769,7 +721,7 @@ private fun WideDownloads(
             item(key = "library-title", span = StaggeredGridItemSpan.FullLine) {
                 // Lines the title up with "Downloads" in the side column.
                 Box(Modifier.statusBarsPadding().padding(top = 96.dp)) {
-                    SectionTitle(if (state.library.isEmpty()) stringResource(R.string.dl_nothing_finished) else stringResource(R.string.st_on_device))
+                    SectionTitle(if (state.library.isEmpty()) stringResource(R.string.dl_nothing_finished) else stringResource(R.string.downloads_ready))
                 }
             }
             items(state.library, key = { "group:${it.key}" }) { group ->
@@ -832,7 +784,7 @@ private fun StorageCard(
             }
             OutlinedButton(
                 onClick = onDeleteAll,
-                shape = ExpressiveShapes.medium,
+                shapes = ButtonDefaults.shapes(),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.align(Alignment.End)
             ) {
@@ -848,9 +800,8 @@ private fun StorageCard(
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.ExtraBold,
         modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 8.dp)
     )
 }
@@ -1049,7 +1000,7 @@ private fun LibraryGroup(
                             }
                         ) {
                             Text(
-                                text = stringResource(R.string.li_episode_short, item.episode) + (item.episodeTitle?.let { " · $it" } ?: ""),
+                                text = item.episodeTitle?.let { "${item.episode}. $it" } ?: stringResource(R.string.misc_episode_number, item.episode.toString()),
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1075,54 +1026,23 @@ private fun Thumbnail(path: String?) {
         contentScale = ContentScale.Crop,
         modifier = Modifier
             .size(width = 88.dp, height = 50.dp)
-            .clip(ExpressiveShapes.small)
+            .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
     )
 }
 
 @Composable
 private fun EmptyDownloads() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 64.dp, horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Surface(
-            shape = ExpressiveShapes.extraLarge,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.size(96.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.Default.DownloadForOffline,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(48.dp)
-                )
-            }
-        }
-        Spacer(Modifier.height(24.dp))
-        Text(
-            text = stringResource(R.string.dl_nothing_yet),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = stringResource(R.string.dl_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .width(280.dp)
-        )
-    }
+    LibraryEmptyState(
+        icon = Icons.Default.DownloadForOffline,
+        title = stringResource(R.string.dl_nothing_yet),
+        body = stringResource(R.string.downloads_none_body)
+    )
 }
 
 @Composable
 private fun DownloadEntity.headline(): String =
-    if (mediaType == "movie") displayTitle else "$displayTitle · ${stringResource(R.string.li_episode_code, season, episode)}"
+    if (mediaType == "movie") displayTitle else "$displayTitle · ${stringResource(R.string.episode_in_words, season, episode)}"
 
 /** Plain words for confirmation dialogs: "Title" or "Title · Season 1, Episode 5". */
 @Composable
@@ -1132,7 +1052,7 @@ private fun DownloadEntity.describe(): String =
 
 @Composable
 private fun statusLine(download: DownloadEntity): String = when (download.status) {
-    DownloadStatus.RESOLVING -> stringResource(R.string.dl_finding_source)
+    DownloadStatus.RESOLVING -> stringResource(R.string.downloads_getting_ready)
     DownloadStatus.QUEUED -> stringResource(R.string.player_waiting_start)
     DownloadStatus.PAUSED -> stringResource(R.string.dl_paused_percent, download.progress)
     DownloadStatus.FAILED -> download.errorMessage?.let { stringResource(R.string.dl_error_retry, it) }

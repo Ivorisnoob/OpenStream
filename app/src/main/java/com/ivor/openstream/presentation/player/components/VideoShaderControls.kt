@@ -8,23 +8,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.WaterDrop
-import androidx.compose.material.icons.rounded.AutoFixOff
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CameraRoll
 import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.FilterBAndW
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.HdrStrong
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.InvertColorsOff
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -37,11 +38,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalHapticFeedback
 import com.ivor.openstream.R
 import com.ivor.openstream.data.settings.VideoShaderCustomization
 import com.ivor.openstream.data.settings.VideoShaderPreset
@@ -203,14 +204,14 @@ private fun PictureSlider(
 /** The icon a preset is found by, in the playback panel's grid and on the Video shaders page. */
 internal val VideoShaderPreset.icon: ImageVector
     get() = when (this) {
-        VideoShaderPreset.NONE -> Icons.Rounded.AutoFixOff
+        VideoShaderPreset.NONE -> Icons.Rounded.InvertColorsOff
         VideoShaderPreset.VIVID -> Icons.Rounded.Palette
         VideoShaderPreset.CLARITY -> Icons.Rounded.HdrStrong
         VideoShaderPreset.FILM -> Icons.Rounded.Movie
         VideoShaderPreset.NOIR -> Icons.Rounded.FilterBAndW
         VideoShaderPreset.ANIME -> Icons.Rounded.Brush
         VideoShaderPreset.NEON -> Icons.Rounded.Bolt
-        VideoShaderPreset.DREAM -> Icons.Rounded.AutoAwesome
+        VideoShaderPreset.DREAM -> Icons.Rounded.Cloud
         VideoShaderPreset.VINTAGE -> Icons.Rounded.CameraRoll
         VideoShaderPreset.VHS -> Icons.Rounded.Videocam
         VideoShaderPreset.CRT -> Icons.Rounded.Tv
@@ -218,7 +219,7 @@ internal val VideoShaderPreset.icon: ImageVector
         VideoShaderPreset.COMIC -> Icons.Rounded.ChatBubble
         VideoShaderPreset.SKETCH -> Icons.Rounded.Draw
         VideoShaderPreset.NIGHT_VISION -> Icons.Rounded.Visibility
-        VideoShaderPreset.ANIMATION_RESTORE -> Icons.Rounded.AutoAwesome
+        VideoShaderPreset.ANIMATION_RESTORE -> Icons.Rounded.HighQuality
         VideoShaderPreset.ANIMATION_DENOISE -> Icons.Rounded.WaterDrop
         VideoShaderPreset.CUSTOM -> Icons.Rounded.Code
     }

@@ -7,10 +7,11 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
@@ -44,7 +45,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.ivor.openstream.presentation.components.ConnectedChoiceGroup
-import com.ivor.openstream.ui.theme.ExpressiveShapes
 
 // Building blocks shared by the Settings page, its search results and the video shader screen.
 
@@ -58,8 +58,8 @@ internal fun SettingsGroupLabel(title: String, busy: Boolean = false, modifier: 
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.ExtraBold,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .weight(1f)
@@ -121,7 +121,7 @@ private fun settingsRowColors(highlight: Float = 0f) = rowContainerColor(highlig
 @Composable
 internal fun RowIcon(icon: ImageVector) {
     Surface(
-        shape = ExpressiveShapes.small,
+        shape = CircleShape,
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
     ) {

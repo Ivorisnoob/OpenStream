@@ -12,6 +12,12 @@ import com.ivor.openstream.domain.model.BrowseGenre
 import com.ivor.openstream.domain.repository.AnimeRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -132,6 +138,25 @@ class SearchViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(SearchUiState(recent = loadRecent()))
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
+
+    /**
+     * One current title per genre, for the tiles on the Search page. Fetched a few genres at a time,
+     * and only while a screen shows them. No title stands for two genres.
+     */
+    val genreArt: StateFlow<Map<BrowseGenre, AnimeDto>> = flow {
+        val found = LinkedHashMap<BrowseGenre, AnimeDto>()
+        BrowseGenre.entries.chunked(4).forEach { few ->
+            val lists = coroutineScope {
+                few.map { genre -> async { genre to repository.discoverByGenre(genre, 1).getOrNull().orEmpty() } }.awaitAll()
+            }
+            lists.forEach { (genre, titles) ->
+                titles.firstOrNull { title ->
+                    title.backdropPath != null && title.posterPath != null && found.values.none { it.id == title.id }
+                }?.let { found[genre] = it }
+            }
+            emit(found.toMap())
+        }
+    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyMap())
 
     private var searchJob: Job? = null
     private var page = 1

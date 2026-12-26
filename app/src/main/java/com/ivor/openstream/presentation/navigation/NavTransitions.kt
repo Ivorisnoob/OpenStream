@@ -4,7 +4,9 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -16,7 +18,8 @@ import androidx.navigation.NavBackStackEntry
 
 /**
  * Screen-level motion. Switching tabs is a lateral move between peers, so it uses a quick fade
- * through; opening a screen goes deeper, so it slides in from the end and back out on return.
+ * through; opening a screen goes deeper, so it slides in from the end and back out on return. A
+ * title page only fades, because its poster travels there from the card that was tapped.
  *
  * Durations track md.sys.motion.duration tokens (slide = medium3 350ms, fades = short4 200ms /
  * short2 100ms) with the emphasized easing. Pass animated = false when the user enabled
@@ -38,13 +41,14 @@ internal object NavTransitions {
     private const val SHEET_IN_MS = 450 // md.sys.motion.duration.long1
     private const val SHEET_OUT_MS = 250 // md.sys.motion.duration.medium1
 
-    private val tabRoutes = setOf(
-        Screen.Home.route,
-        Screen.Search.route,
-        Screen.WatchLater.route,
-        Screen.Downloads.route,
-        Screen.History.route
-    )
+    private val tabRoutes = setOf(Screen.Home.route, Screen.Search.route, Screen.Library.route)
+
+    /** Pages slide on a spring, so a page that is caught half way and sent back never stutters. */
+    private val pageSpring = spring<IntOffset>(dampingRatio = 0.9f, stiffness = 500f)
+
+    /** To or from a title page. Its poster makes the journey, so the pages only fade around it. */
+    private fun AnimatedContentTransitionScope<NavBackStackEntry>.titlePage(): Boolean =
+        targetState.destination.route == Screen.Details.route || initialState.destination.route == Screen.Details.route
 
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.openingPlayer(): Boolean =
         targetState.destination.route == Screen.Player.route && initialState.destination.route != Screen.Player.route
@@ -71,10 +75,10 @@ internal object NavTransitions {
         if (targetState.destination.route == Screen.Player.route) {
             return fadeIn(tween(FADE_IN_MS)) + scaleIn(tween(FADE_IN_MS, easing = Emphasized), initialScale = 0.98f)
         }
-        return if (betweenTabs()) {
-            fadeThroughIn
-        } else {
-            slideInHorizontally(tween(SLIDE_MS, easing = Emphasized)) { it / 4 } + fadeIn(tween(FADE_IN_MS))
+        return when {
+            titlePage() -> fadeIn(tween(SLIDE_MS))
+            betweenTabs() -> fadeThroughIn
+            else -> slideInHorizontally(pageSpring) { it / 4 } + fadeIn(tween(FADE_IN_MS))
         }
     }
 
@@ -88,10 +92,10 @@ internal object NavTransitions {
         if (targetState.destination.route == Screen.Player.route) {
             return fadeOut(tween(FADE_OUT_MS))
         }
-        return if (betweenTabs()) {
-            fadeThroughOut
-        } else {
-            slideOutHorizontally(tween(SLIDE_MS, easing = Emphasized)) { -it / 10 } + fadeOut(tween(FADE_IN_MS))
+        return when {
+            titlePage() -> fadeOut(tween(SLIDE_MS))
+            betweenTabs() -> fadeThroughOut
+            else -> slideOutHorizontally(pageSpring) { -it / 10 } + fadeOut(tween(FADE_IN_MS))
         }
     }
 
@@ -99,10 +103,10 @@ internal object NavTransitions {
         if (!animated) return EnterTransition.None
         // Already in place under the player as it drops away.
         if (closingPlayer()) return EnterTransition.None
-        return if (betweenTabs()) {
-            fadeThroughIn
-        } else {
-            slideInHorizontally(tween(SLIDE_MS, easing = Emphasized)) { -it / 10 } + fadeIn(tween(FADE_IN_MS))
+        return when {
+            titlePage() -> fadeIn(tween(SLIDE_MS))
+            betweenTabs() -> fadeThroughIn
+            else -> slideInHorizontally(pageSpring) { -it / 10 } + fadeIn(tween(FADE_IN_MS))
         }
     }
 
@@ -111,10 +115,10 @@ internal object NavTransitions {
         if (closingPlayer()) {
             return slideOutVertically(tween(SHEET_OUT_MS, easing = EmphasizedAccelerate)) { it }
         }
-        return if (betweenTabs()) {
-            fadeThroughOut
-        } else {
-            slideOutHorizontally(tween(SLIDE_MS, easing = Emphasized)) { it / 4 } + fadeOut(tween(FADE_IN_MS))
+        return when {
+            titlePage() -> fadeOut(tween(SLIDE_MS))
+            betweenTabs() -> fadeThroughOut
+            else -> slideOutHorizontally(pageSpring) { it / 4 } + fadeOut(tween(FADE_IN_MS))
         }
     }
 }

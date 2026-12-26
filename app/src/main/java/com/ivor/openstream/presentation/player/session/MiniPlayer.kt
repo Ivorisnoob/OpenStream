@@ -25,6 +25,11 @@ import android.widget.FrameLayout
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +50,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
@@ -86,7 +90,6 @@ import com.ivor.openstream.R
 import androidx.media3.ui.PlayerView
 import io.github.ivorisnoob.smoothmotion.ui.bindSmoothMotion
 import io.github.ivorisnoob.smoothmotion.ui.unbindSmoothMotion
-import com.ivor.openstream.ui.theme.ExpressiveShapes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import javax.inject.Inject
@@ -98,14 +101,17 @@ class MiniPlayerViewModel @Inject constructor(
 ) : ViewModel()
 
 /**
- * The stream keeps playing in this card while the user browses. Tapping it reopens the full
+ * The stream keeps playing in this row of the dock while the user browses. Tapping it reopens the full
  * player on the same stream; closing it ends playback and saves the position.
  */
+@kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @OptIn(UnstableApi::class)
 @Composable
 fun MiniPlayer(
     onExpand: (NowPlaying) -> Unit,
     modifier: Modifier = Modifier,
+    /** Told how far up the finger has pulled, in pixels (zero or less), so the whole dock can follow. */
+    onLift: (Float) -> Unit = {},
     viewModel: MiniPlayerViewModel = hiltViewModel()
 ) {
     val session = viewModel.session
@@ -166,6 +172,12 @@ fun MiniPlayer(
     val density = LocalDensity.current
     val expandDistance = with(density) { 44.dp.toPx() }
     val flingSpeed = with(density) { 900.dp.toPx() }
+
+    val latestLift by rememberUpdatedState(onLift)
+    LaunchedEffect(item.key) {
+        snapshotFlow { (dragPosition ?: position.value).y }.collect { latestLift(if (reduceMotion) 0f else it.coerceAtMost(0f)) }
+    }
+    DisposableEffect(item.key) { onDispose { latestLift(0f) } }
 
     fun settle(target: Offset, velocity: Offset = Offset.Zero, dismiss: Boolean = false) {
         settleJob?.cancel()
@@ -255,17 +267,14 @@ fun MiniPlayer(
                 }
             }
     ) {
-        Surface(
-            onClick = ::openPlayer,
-            shape = ExpressiveShapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            tonalElevation = 6.dp,
-            shadowElevation = 10.dp,
-            modifier = Modifier.fillMaxWidth().graphicsLayer {
+        Box(
+            modifier = Modifier.fillMaxWidth().clickable(
+                onClickLabel = stringResource(R.string.mini_open_player),
+                onClick = ::openPlayer
+            ).graphicsLayer {
                 val shift = dragPosition ?: position.value
                 if (!reduceMotion) {
                     translationX = shift.x
-                    translationY = shift.y.coerceAtMost(0f)
                     alpha = 1f - (abs(shift.x) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
                 }
             }
@@ -277,8 +286,8 @@ fun MiniPlayer(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(width = 112.dp, height = 63.dp)
-                            .clip(ExpressiveShapes.medium)
+                            .size(width = 104.dp, height = 60.dp)
+                            .clip(MiniVideoShape)
                             .background(Color.Black)
                     ) {
                         if (castStatus.isCasting || nativeHdr) {
@@ -339,7 +348,7 @@ fun MiniPlayer(
                     ) {
                         Text(
                             text = item.title,
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -349,15 +358,24 @@ fun MiniPlayer(
                             Text(
                                 text = detail,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = LocalContentColor.current.copy(alpha = 0.78f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
+                    // Round while paused, squarer while it plays, and it gives under the finger.
+                    val corner by animateDpAsState(if (isPlaying) 16.dp else 24.dp, ExpressiveMotion.spatialSpec(), label = "Mini play shape")
                     FilledIconButton(
-                        onClick = session::togglePlayback,
-                        shape = if (isPlaying) ExpressiveShapes.medium else ExpressiveShapes.large,
+                        onClick = {
+                            haptics.performHapticFeedback(if (isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
+                            session.togglePlayback()
+                        },
+                        shapes = IconButtonDefaults.shapes(
+                            shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
+                            pressedShape = RoundedCornerShape(12.dp)
+                        ),
+                        modifier = Modifier.size(48.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -378,15 +396,20 @@ fun MiniPlayer(
                 }
                 LinearWavyProgressIndicator(
                     progress = { smoothedProgress },
+                    // The wave settles flat when the film is paused.
+                    amplitude = { if (isPlaying && !reduceMotion) 1f else 0f },
+                    trackColor = LocalContentColor.current.copy(alpha = 0.2f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 6.dp)
+                        .padding(start = 20.dp, end = 20.dp, bottom = 6.dp)
                 )
             }
         }
     }
 }
+
+/** Follows the dock's own rounded corner at the same distance from it. */
+private val MiniVideoShape = RoundedCornerShape(24.dp)
 
 private enum class DragAxis { Horizontal, Vertical }
 
@@ -404,19 +427,12 @@ private fun PendingSearchCard(
     modifier: Modifier = Modifier
 ) {
     val item = pending.item
-    Surface(
-        onClick = onOpen,
-        shape = ExpressiveShapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        tonalElevation = 6.dp,
-        shadowElevation = 10.dp,
-        modifier = modifier.fillMaxWidth()
-    ) {
+    Box(modifier = modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.mini_open_player), onClick = onOpen)) {
         Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(width = 112.dp, height = 63.dp)
-                    .clip(ExpressiveShapes.medium)
+                    .size(width = 104.dp, height = 60.dp)
+                    .clip(MiniVideoShape)
                     .background(Color.Black),
                 contentAlignment = Alignment.Center
             ) {
@@ -437,7 +453,7 @@ private fun PendingSearchCard(
             ) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -449,7 +465,7 @@ private fun PendingSearchCard(
                         else -> stringResource(R.string.player_finding_source)
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (pending.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (pending.failed) MaterialTheme.colorScheme.error else LocalContentColor.current.copy(alpha = 0.78f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

@@ -114,7 +114,7 @@ fun sourcesStatus(state: ServersState): String {
     val failed = state.unavailableProviders.distinct()
     return when (state) {
         is ServersState.Resolving ->
-            stringResource(R.string.src_progress, servers.size, state.completedProviders, state.totalProviders)
+            stringResource(R.string.sources_progress, servers.size, state.completedProviders, state.totalProviders)
         is ServersState.Ready ->
             if (failed.isNotEmpty()) {
                 stringResource(

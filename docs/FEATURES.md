@@ -96,10 +96,31 @@ Moved from CLAUDE.md. One heading per feature.
   and that audio rendition (DEFAULT=YES) before the receiver sees it. `CastPlaybackView`'s settings
   menu changes source, quality and audio by reloading at the TV's position. Downloads cast as stored.
 
+## Look and navigation
+
+- **Phone and tablet look.** Three tabs (`DockTab`): Home, Search and Your stuff (`LibraryScreen`,
+  the way into Saved, Downloads, History, lists, Upcoming and Stats). `AppDock` joins the tab bar and
+  the mini player. A title's page and the player take their colours from its poster: `ArtworkColors`
+  finds the seed, `ArtworkTheme` fades to it without changing the tree under it, so a video inside is
+  never recreated. `PosterCard` remembers a `TitlePreview` when it is opened, so the page has artwork
+  before anything loads and `Modifier.sharedArtwork` can move the poster across. Logos and clean
+  artwork come from `TitleArtRepository`. Motion goes through `ExpressiveMotion`, which is instant
+  when the device has animations off. Lists wait as skeletons (`SkeletonBox`, `ListSkeleton`).
+  Under a video the dock's tabs fill its width; alone they stay close together and fold on scroll.
+  On tablets a page lends its background to the side rail with `ShareTint`.
+- **Artwork that moves with the phone.** `Tilt` reads the gravity sensor, only while something on
+  screen uses it. `Modifier.floating` slides hero artwork behind its title; `Modifier.glossy` leans a
+  card and moves a shine across it. Both do nothing without a sensor or with animations off.
+- **TV keeps its own look.** It uses none of the above. Its wording shares keys with the phone, so a
+  key used in `presentation/tv` or a `Tv*` file is not reworded for the phone; the phone gets a new key.
+
 ## Player UI
 
 - **Player UI.** Controls in `PlayerControls`; settings and sources share `PlayerPanelHost`
   (bottom sheet inline, in-player side panel in fullscreen so immersive mode survives).
+  `PlayerMoments` holds the touch-only parts: `SeekRipple` for a double tap (it only draws, so the next
+  tap still lands), `EpisodeStrip` in fullscreen (its button or a swipe up) and `UpNextTakeover`, which
+  counts down 8 seconds into the next episode. The TV uses `UpNextOverlay` and never counts down.
 
 ## Subtitles
 
@@ -149,7 +170,7 @@ Moved from CLAUDE.md. One heading per feature.
   (`WindowChrome`: bars hidden, cutout inset zeroed by a listener in `MainActivity`, re-hidden on
   window focus; the player restores it on leaving fullscreen), true-black dark theme
   (`amoledBlack`), the phone tab bar style
-  (floating toolbar or docked `ShortNavigationBar`), DNS,
+  (the floating dock or a fixed `ShortNavigationBar`), DNS,
   Wi-Fi-only and charging-only downloads, the subtitle languages saved with downloads, cache size and
   artwork preload, haptics (off: `MainActivity` provides a no-op `LocalHapticFeedback`), paused watch
   history (`PlaybackSession` records nothing), the start tab, Home's row order and hidden rows
@@ -187,18 +208,19 @@ Moved from CLAUDE.md. One heading per feature.
   append below. Each is a movie + series `discover` with `with_watch_providers` (all of a service's
   regional provider ids), subscription titles only, in the device's country (`watch_region`, from
   the system locale rather than the app language; US when it has none). A service with nothing in
-  that region gets no row.
+  that region gets no row. On phones and tablets a full-width hero (`HomeHero`) colours the page as it
+  is swiped, and `PickForMe` deals titles Home already loaded, using only posters that have arrived.
 
 ## Lists
 
 - **Lists.** Watch Later plus user lists (`CustomListRepository`, `custom_lists` tables); Details has
-  "Add to list" and "Mark all watched", the Saved tab shows the lists.
+  "Save" and "Mark all as seen"; Your stuff shows the lists.
 
 ## Calendar
 
 - **Calendar.** `UpcomingRepository` builds a schedule from Watch Later and shows with progress:
   each title's next and last episode, their season lists, and saved films. TMDB dates carry no air
-  time, so everything stops at the day. `CalendarScreen` (opened from Saved) and `TvCalendarScreen`
+  time, so everything stops at the day. `CalendarScreen` (opened from Your stuff) and `TvCalendarScreen`
   (a drawer entry) share `CalendarViewModel`; relative dates come from the system (`CalendarFormat`).
 
 ## Backup / diagnostics
@@ -307,8 +329,9 @@ Moved from CLAUDE.md. One heading per feature.
 
 ## Stats
 
-- **Stats.** Opened from History (phones and tablets, not TV). `WatchStats` works from saved progress,
-  one row per episode, so rewatching does not add up and clearing history resets it. Finished rows
+- **Stats.** Opened from Your stuff or History (phones and tablets, not TV). `RecapCards` shows them as
+  cards to swipe; sharing one sends the picture as drawn, through the FileProvider (`cache/shared`).
+  `WatchStats` works from saved progress, one row per episode, so rewatching does not add up and clearing history resets it. Finished rows
   count at full length because saving stops at 90%; titles marked watched count too. Genres and
   finished shows look up at most 150 titles through the shared TMDB cache, 4 at a time. A show is
   finished when every aired regular episode is watched and no next episode is announced.

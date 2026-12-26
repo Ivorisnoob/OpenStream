@@ -1,5 +1,9 @@
 package com.ivor.openstream.presentation.home
 
+import com.ivor.openstream.data.repository.TitleArt
+import com.ivor.openstream.data.repository.TitleArtRepository
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -93,6 +97,7 @@ class HomeViewModel @Inject constructor(
     private val watchLaterRepository: WatchLaterRepository,
     private val artworkPrefetcher: ArtworkPrefetcher,
     private val appSettingsStore: AppSettingsStore,
+    private val titleArt: TitleArtRepository,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -104,6 +109,27 @@ class HomeViewModel @Inject constructor(
 
     val continueWatching: StateFlow<List<WatchProgress>> = watchProgressRepository.continueWatching()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * Logos and clean posters for the hero, by "type:id", nearest titles first. Only fetched while a
+     * screen asks for them; the TV layout doesn't.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val heroArt: StateFlow<Map<String, TitleArt>> = uiState
+        .map { state -> (state as? HomeUiState.Success)?.hero.orEmpty().map { Triple(it.homeMediaType, it.id, it.originalLanguage) } }
+        .distinctUntilChanged()
+        .transformLatest { titles ->
+            var found = emptyMap<String, TitleArt>()
+            titles.chunked(3).forEach { few ->
+                found = found + coroutineScope {
+                    few.map { (type, id, language) ->
+                        async { "$type:$id" to (titleArt.find(type, id, language) ?: TitleArt()) }
+                    }.awaitAll()
+                }
+                emit(found)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Home's rows in the order chosen in Settings, without the hidden ones (keys from [HomeRows]). */
     val rowOrder: StateFlow<List<String>> = appSettingsStore.settings

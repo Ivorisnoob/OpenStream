@@ -1,9 +1,6 @@
 package com.ivor.openstream.presentation.player.components
 
-import com.ivor.openstream.data.remote.model.distinctTitles
-import com.ivor.openstream.data.remote.model.listKey
 import android.content.Intent
-import com.ivor.openstream.R
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Bookmark
@@ -38,6 +36,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -47,7 +46,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -62,19 +60,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.ivor.openstream.R
 import com.ivor.openstream.data.local.entity.DownloadEntity
 import com.ivor.openstream.data.remote.model.AnimeDetailsDto
 import com.ivor.openstream.data.remote.model.AnimeDto
 import com.ivor.openstream.data.remote.model.EpisodeDto
+import com.ivor.openstream.data.remote.model.distinctTitles
+import com.ivor.openstream.data.remote.model.listKey
 import com.ivor.openstream.domain.model.DownloadStatus
 import com.ivor.openstream.domain.model.WatchProgress
+import com.ivor.openstream.presentation.components.ListSkeleton
+import com.ivor.openstream.presentation.components.PosterCard
 import com.ivor.openstream.presentation.player.NextEpisodeTarget
 import com.ivor.openstream.ui.theme.ExpressiveShapes
 import java.time.LocalDate
@@ -162,7 +166,7 @@ fun PlayerInfoPanel(
                 }
                 Text(
                     text = if (isMovie) details?.name.orEmpty() else currentEpisode?.name ?: stringResource(R.string.misc_episode_number, episode),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Black,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -174,7 +178,7 @@ fun PlayerInfoPanel(
                 val runtimeText = runtime?.takeIf { it > 0 }?.let { formatMinutes(it) }
                 MetaRow(
                     parts = buildList {
-                        if (!isMovie) add("S$season · E$episode")
+                        if (!isMovie) add(stringResource(R.string.episode_in_words, season, episode))
                         runtimeText?.let { add(it) }
                         (if (isMovie) details?.date else currentEpisode?.airDate)
                             ?.takeIf { it.isNotBlank() }
@@ -190,7 +194,7 @@ fun PlayerInfoPanel(
                 if (nextEpisode != null) {
                     Button(
                         onClick = { onPlayEpisode(nextEpisode.season, nextEpisode.episode) },
-                        shape = ExpressiveShapes.large,
+                        shapes = ButtonDefaults.shapes(),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -201,8 +205,7 @@ fun PlayerInfoPanel(
                         Text(
                             text = stringResource(
                                 R.string.player_next_prefix,
-                                (if (nextEpisode.season != season) "S${nextEpisode.season} " else "") +
-                                    "E${nextEpisode.episode}" + (nextEpisode.title?.let { " · $it" } ?: "")
+                                nextLabel(nextEpisode, nextEpisode.season == season)
                             ),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
@@ -216,7 +219,7 @@ fun PlayerInfoPanel(
                     val (downloadIcon, downloadLabel, busy) = when (download?.status) {
                         DownloadStatus.COMPLETED -> Triple(Icons.Default.DownloadDone, stringResource(R.string.cd_downloaded), false)
                         DownloadStatus.RUNNING -> Triple(Icons.Default.Download, "${download.progress}%", true)
-                        DownloadStatus.RESOLVING, DownloadStatus.QUEUED -> Triple(Icons.Default.Download, stringResource(R.string.dl_queued), true)
+                        DownloadStatus.RESOLVING, DownloadStatus.QUEUED -> Triple(Icons.Default.Download, stringResource(R.string.download_waiting), true)
                         else -> Triple(Icons.Default.Download, stringResource(R.string.action_download), false)
                     }
                     PanelTile(
@@ -242,7 +245,7 @@ fun PlayerInfoPanel(
                         onClick = {
                             val name = details?.name ?: return@PanelTile
                             val link = "https://www.themoviedb.org/$mediaType/${details.id}"
-                            val text = if (isMovie) "$name — $link" else "$name S$season E$episode — $link"
+                            val text = if (isMovie) "$name\n$link" else "$name, ${context.getString(R.string.episode_in_words, season, episode)}\n$link"
                             context.startActivity(
                                 Intent.createChooser(
                                     Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text),
@@ -288,7 +291,7 @@ fun PlayerInfoPanel(
             }
             if (isLoadingEpisodes && seasonEpisodes.isEmpty()) {
                 item(key = "episodes-loading") {
-                    Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                    ListSkeleton(rows = 4)
                 }
             }
             itemsIndexed(seasonEpisodes, key = { _, ep -> "ep:${ep.id}" }) { index, ep ->
@@ -390,11 +393,11 @@ private fun PanelTile(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = ExpressiveShapes.medium,
+        shape = RoundedCornerShape(if (highlighted) 34.dp else 24.dp),
         color = if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
         modifier = modifier
-            .heightIn(min = 68.dp)
+            .heightIn(min = 76.dp)
             // Names the tap action (e.g. "Delete download") without replacing what the tile says.
             .semantics { if (clickLabel != null) onClick(label = clickLabel) { onClick(); true } }
     ) {
@@ -451,7 +454,7 @@ internal fun EpisodeThumb(episode: EpisodeDto, progress: WatchProgress?) {
         modifier = Modifier
             .width(112.dp)
             .aspectRatio(16f / 9f)
-            .clip(ExpressiveShapes.small)
+            .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
     ) {
         AsyncImage(
@@ -487,33 +490,16 @@ private fun RecommendationRow(items: List<AnimeDto>, onOpen: (Int, String) -> Un
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(items.distinctTitles(), key = { it.listKey() }) { anime ->
-            Column(
-                modifier = Modifier
-                    .width(116.dp)
-                    .clip(ExpressiveShapes.medium)
-                    .clickable(onClickLabel = stringResource(R.string.misc_open_title, anime.name)) {
-                        onOpen(anime.id, if (anime.mediaType == "tv") "tv" else "movie")
-                    }
-                    .padding(bottom = 10.dp)
-            ) {
-                AsyncImage(
-                    model = "https://image.tmdb.org/t/p/w342${anime.posterPath}",
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(0.68f)
-                        .clip(ExpressiveShapes.medium)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                )
-                Text(
-                    text = anime.name,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 6.dp, start = 6.dp, end = 6.dp)
-                )
-            }
+            PosterCard(
+                mediaType = if (anime.mediaType == "tv") "tv" else "movie",
+                id = anime.id,
+                title = anime.name,
+                posterPath = anime.posterPath,
+                backdropPath = anime.backdropPath,
+                row = "player",
+                onOpen = { onOpen(anime.id, if (anime.mediaType == "tv") "tv" else "movie") },
+                modifier = Modifier.width(132.dp)
+            )
         }
     }
 }

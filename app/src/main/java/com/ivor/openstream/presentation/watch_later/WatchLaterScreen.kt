@@ -1,37 +1,26 @@
 package com.ivor.openstream.presentation.watch_later
 
-import com.ivor.openstream.ui.theme.onScrim
-import com.ivor.openstream.presentation.components.bottomContentPadding
-import com.ivor.openstream.R
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CalendarMonth
-import com.ivor.openstream.presentation.components.byWidth
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,15 +28,12 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -58,44 +44,33 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil3.compose.AsyncImage
+import com.ivor.openstream.R
 import com.ivor.openstream.data.local.entity.WatchLaterEntity
 import com.ivor.openstream.presentation.components.ChoiceChips
 import com.ivor.openstream.presentation.components.LibraryEmptyState
 import com.ivor.openstream.presentation.components.LibraryHeader
 import com.ivor.openstream.presentation.components.LocalSearchField
-import com.ivor.openstream.presentation.lists.ListCard
-import com.ivor.openstream.presentation.lists.ListNameDialog
-import com.ivor.openstream.presentation.lists.NewListCard
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items as lazyItems
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import com.ivor.openstream.ui.theme.ExpressiveShapes
+import com.ivor.openstream.presentation.components.PosterCard
+import com.ivor.openstream.presentation.components.SkeletonBox
+import com.ivor.openstream.presentation.components.bottomContentPadding
+import com.ivor.openstream.presentation.components.byWidth
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WatchLaterScreen(
     onBackClick: () -> Unit,
     onAnimeClick: (Int, String) -> Unit,
-    onOpenList: (listId: Long) -> Unit = {},
-    onOpenCalendar: () -> Unit = {},
     viewModel: WatchLaterViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
-    val lists by viewModel.lists.collectAsState()
-    var creatingList by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -126,7 +101,7 @@ fun WatchLaterScreen(
             item(key = "header", span = fullWidth) {
                 LibraryHeader(
                     modifier = Modifier.bleed(16.dp),
-                    title = stringResource(R.string.nav_saved),
+                    title = stringResource(R.string.library_saved_for_later),
                     subtitle = when (state.totalCount) {
                         0 -> null
                         1 -> stringResource(R.string.count_title_one)
@@ -161,69 +136,6 @@ fun WatchLaterScreen(
                 )
             }
 
-            item(key = "calendar", span = fullWidth) {
-                Surface(
-                    onClick = onOpenCalendar,
-                    shape = ExpressiveShapes.large,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Icon(Icons.Default.CalendarMonth, contentDescription = null)
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.calendar_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = stringResource(R.string.calendar_subtitle),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-                    }
-                }
-            }
-
-            // The user's own lists sit above Watch Later; the row ends with "New list".
-            item(key = "lists", span = fullWidth) {
-                Column(modifier = Modifier.bleed(16.dp)) {
-                    Text(
-                        text = stringResource(R.string.li_your_lists),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .padding(horizontal = 16.dp)
-                            .semantics { heading() }
-                    )
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.padding(top = 12.dp)
-                    ) {
-                        lazyItems(lists, key = { "list:${it.id}" }) { list ->
-                            ListCard(list = list, onClick = { onOpenList(list.id) })
-                        }
-                        item(key = "new-list") { NewListCard(onClick = { creatingList = true }) }
-                    }
-                    Text(
-                        text = stringResource(R.string.action_watch_later),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .padding(start = 16.dp, end = 16.dp, top = 24.dp)
-                            .semantics { heading() }
-                    )
-                }
-            }
-
             if (state.totalCount > 0) {
                 item(key = "search", span = fullWidth) {
                     Column(modifier = Modifier.bleed(16.dp)) {
@@ -244,21 +156,19 @@ fun WatchLaterScreen(
             }
 
             when {
-                state.isLoading -> item(key = "loading", span = fullWidth) {
-                    Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
-                }
+                state.isLoading -> items(9, key = { "skeleton:$it" }) { SkeletonBox(Modifier.fillMaxWidth().aspectRatio(0.68f), shape = RoundedCornerShape(22.dp)) }
                 state.totalCount == 0 -> item(key = "empty", span = fullWidth) {
                     LibraryEmptyState(
                         icon = Icons.Default.BookmarkBorder,
                         title = stringResource(R.string.li_nothing_saved),
-                        body = stringResource(R.string.li_tap_list_hint)
+                        body = stringResource(R.string.saved_none_body)
                     )
                 }
                 state.items.isEmpty() -> item(key = "no-matches", span = fullWidth) {
                     LibraryEmptyState(
                         icon = Icons.Default.SearchOff,
-                        title = stringResource(R.string.er_no_results),
-                        body = stringResource(R.string.li_nothing_saved_filter),
+                        title = stringResource(R.string.nothing_found_title),
+                        body = stringResource(R.string.saved_no_match_body),
                         action = {
                             TextButton(onClick = {
                                 viewModel.onQueryChange("")
@@ -283,113 +193,53 @@ fun WatchLaterScreen(
             hostState = snackbar,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 112.dp)
+                .padding(bottom = bottomContentPadding)
         )
     }
 
-    if (creatingList) {
-        ListNameDialog(
-            title = stringResource(R.string.li_new_list),
-            confirmLabel = stringResource(R.string.create_label),
-            onConfirm = { name ->
-                creatingList = false
-                viewModel.createList(name, onOpenList)
-            },
-            onDismiss = { creatingList = false }
-        )
-    }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SavedCard(
-    item: SavedItem,
-    onOpen: () -> Unit,
-    onRemove: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun SavedCard(item: SavedItem, onOpen: () -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier) {
     var menuOpen by remember { mutableStateOf(false) }
-    val haptics = LocalHapticFeedback.current
     val entry = item.entry
     val latest = item.latest
-
     Box(modifier = modifier) {
-        // Clipped to the artwork's shape so the press ripple follows the card; the text is inset from its corners.
-        Column(
-            modifier = Modifier
-                .clip(ExpressiveShapes.medium)
-                .combinedClickable(
-                    onClick = onOpen,
-                    onLongClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        menuOpen = true
-                    },
-                    onClickLabel = stringResource(R.string.misc_open_title, entry.title),
-                    onLongClickLabel = stringResource(R.string.misc_more_options)
-                )
-                .padding(bottom = 10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(0.68f)
-                    .clip(ExpressiveShapes.medium)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            ) {
-                AsyncImage(
-                    model = entry.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" },
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (entry.mediaType == "movie") Badge(stringResource(R.string.details_movie))
-                    if (entry.voteAverage > 0) {
-                        Surface(shape = ExpressiveShapes.extraSmall, color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.65f), contentColor = MaterialTheme.colorScheme.onScrim) {
-                            Row(modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Star, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(12.dp))
-                                Text(String.format(Locale.US, " %.1f", entry.voteAverage), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                            }
+        Column {
+            PosterCard(
+                mediaType = entry.mediaType,
+                id = entry.id,
+                title = entry.title,
+                posterPath = entry.posterPath,
+                row = "saved",
+                onOpen = onOpen,
+                onLongPress = { menuOpen = true },
+                modifier = Modifier.fillMaxWidth(),
+                overlay = {
+                    if (latest != null && !latest.completed && latest.fraction > 0f) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp)
+                        ) {
+                            LinearWavyProgressIndicator(progress = { latest.fraction }, modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp))
                         }
                     }
                 }
-                if (latest != null && !latest.completed && latest.fraction > 0f) {
-                    LinearWavyProgressIndicator(
-                        progress = { latest.fraction },
-                        trackColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f),
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                    )
-                }
-            }
-            Text(
-                text = entry.title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 8.dp, start = 6.dp, end = 6.dp)
             )
             latest?.let {
                 Text(
                     text = when {
-                        it.isMovie && it.completed -> stringResource(R.string.details_watched)
-                        it.isMovie -> stringResource(R.string.home_continue_watching)
-                        it.completed -> stringResource(
-                            R.string.misc_code_watched,
-                            stringResource(R.string.li_episode_code, it.season, it.episode)
-                        )
-                        else -> stringResource(R.string.li_episode_code, it.season, it.episode)
+                        it.completed && it.isMovie -> stringResource(R.string.details_watched)
+                        it.isMovie -> stringResource(R.string.details_minutes_left, ((it.durationMs - it.positionMs) / 60_000L).coerceAtLeast(1L))
+                        it.completed -> stringResource(R.string.saved_last_watched, it.season, it.episode)
+                        else -> stringResource(R.string.saved_you_are_on, it.season, it.episode)
                     },
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 6.dp)
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                 )
             }
         }
@@ -397,13 +247,6 @@ private fun SavedCard(
             DropdownMenuItem(text = { Text(stringResource(R.string.action_open)) }, onClick = { menuOpen = false; onOpen() })
             DropdownMenuItem(text = { Text(stringResource(R.string.action_remove_from_saved)) }, onClick = { menuOpen = false; onRemove() })
         }
-    }
-}
-
-@Composable
-private fun Badge(text: String) {
-    Surface(shape = ExpressiveShapes.extraSmall, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-        Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
     }
 }
 

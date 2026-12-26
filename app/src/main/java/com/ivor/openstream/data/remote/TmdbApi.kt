@@ -1,5 +1,6 @@
 package com.ivor.openstream.data.remote
 
+import com.ivor.openstream.data.remote.model.TitleImagesDto
 import com.ivor.openstream.data.remote.model.AnimeDetailsDto
 import com.ivor.openstream.data.remote.model.AnimeDto
 import com.ivor.openstream.data.remote.model.SeasonDetailsDto
@@ -22,6 +23,14 @@ interface TmdbApi {
     /** Per-country TV ratings (US "TV-Y7", "TV-MA"...) for a show. */
     @GET("tv/{id}/content_ratings")
     suspend fun getTvContentRatings(@Path("id") id: Int): ContentRatingsDto
+
+    /** Posters and title logos; [languages] is a comma list where "null" means "without words". */
+    @GET("{media_type}/{id}/images")
+    suspend fun getImages(
+        @Path("media_type") mediaType: String,
+        @Path("id") id: Int,
+        @Query("include_image_language") languages: String
+    ): TitleImagesDto
 
     @GET("{media_type}/{id}/external_ids")
     suspend fun getExternalIds(

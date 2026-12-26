@@ -8,91 +8,79 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.AutoDelete
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.FormatColorText
-import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.Gavel
-import androidx.compose.material.icons.filled.HistoryToggleOff
-import androidx.compose.material.icons.filled.Launch
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.NewReleases
-import androidx.compose.material.icons.filled.Opacity
-import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.SdCard
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.filled.Sort
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Subscriptions
-import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.Theaters
-import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.ui.platform.LocalUriHandler
-import com.ivor.openstream.data.playback.VolumeBooster
-import com.ivor.openstream.data.settings.AutoDeleteWatched
-import com.ivor.openstream.data.settings.CaptionStyleSettings
-import com.ivor.openstream.data.settings.CaptionTextColor
-import com.ivor.openstream.data.settings.CaptionEdge
-import com.ivor.openstream.data.settings.CaptionFont
-import com.ivor.openstream.data.settings.CaptionPlacement
-import androidx.compose.material.icons.filled.VerticalAlignCenter
-import com.ivor.openstream.presentation.player.components.captionPositionLabel
-import androidx.compose.material.icons.filled.BorderStyle
-import androidx.compose.material.icons.filled.FontDownload
-import androidx.compose.material.icons.filled.FormatBold
-import androidx.compose.material.icons.filled.UnfoldMore
-import com.ivor.openstream.data.settings.HomeRows
-import com.ivor.openstream.data.settings.PlayerPreferences
-import com.ivor.openstream.data.settings.SourceSearchMode
-import com.ivor.openstream.data.settings.StartScreen
-import com.ivor.openstream.domain.model.StreamingService
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.BorderStyle
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CallToAction
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Contrast
-import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FontDownload
+import androidx.compose.material.icons.filled.FormatBold
+import androidx.compose.material.icons.filled.FormatColorText
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.HistoryToggleOff
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Launch
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Opacity
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Recommend
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SlowMotionVideo
+import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Subscriptions
+import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Theaters
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.filled.Update
+import androidx.compose.material.icons.filled.VerticalAlignCenter
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -110,21 +98,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ivor.openstream.BuildConfig
 import com.ivor.openstream.R
 import com.ivor.openstream.data.backup.LibraryBackup
+import com.ivor.openstream.data.playback.VolumeBooster
 import com.ivor.openstream.data.settings.AppLocale
 import com.ivor.openstream.data.settings.AppSettings
+import com.ivor.openstream.data.settings.AutoDeleteWatched
 import com.ivor.openstream.data.settings.CacheSize
+import com.ivor.openstream.data.settings.CaptionEdge
+import com.ivor.openstream.data.settings.CaptionFont
+import com.ivor.openstream.data.settings.CaptionPlacement
+import com.ivor.openstream.data.settings.CaptionStyleSettings
+import com.ivor.openstream.data.settings.CaptionTextColor
 import com.ivor.openstream.data.settings.DnsProvider
+import com.ivor.openstream.data.settings.HomeRows
 import com.ivor.openstream.data.settings.NavBarStyle
 import com.ivor.openstream.data.settings.PipAction
+import com.ivor.openstream.data.settings.PlayerPreferences
+import com.ivor.openstream.data.settings.SourceSearchMode
+import com.ivor.openstream.data.settings.StartScreen
 import com.ivor.openstream.data.settings.ThemeMode
 import com.ivor.openstream.data.settings.VideoGestureCustomization
+import com.ivor.openstream.domain.model.StreamingService
 import com.ivor.openstream.presentation.components.isCompactWidth
 import com.ivor.openstream.presentation.downloads.formatBytes
+import com.ivor.openstream.presentation.player.components.captionPositionLabel
 
 /**
  * Settings: a parent page of categories (Personalization, Playback...), each opening its own page;
@@ -309,7 +311,7 @@ fun SettingsScreen(
                         if (dynamicAvailable) {
                             entry.switch(
                                 key = "dynamic-color",
-                                icon = Icons.Default.AutoAwesome,
+                                icon = Icons.Default.Wallpaper,
                                 title = stringResource(R.string.st_dynamic_color),
                                 summary = stringResource(R.string.st_dynamic_hint),
                                 checked = appSettings.dynamicColor,
@@ -457,7 +459,7 @@ fun SettingsScreen(
                             key = "autoplay-next",
                             icon = Icons.Default.SkipNext,
                             title = stringResource(R.string.sheet_autoplay_next),
-                            summary = stringResource(R.string.player_countdown_next),
+                            summary = stringResource(R.string.set_next_hint),
                             checked = appSettings.autoPlayNext,
                             onCheckedChange = viewModel::setAutoPlayNext
                         ),
@@ -465,7 +467,7 @@ fun SettingsScreen(
                             key = "skip-button",
                             icon = Icons.Default.FastForward,
                             title = stringResource(R.string.sheet_skip_button),
-                            summary = stringResource(R.string.player_offer_skip),
+                            summary = stringResource(R.string.set_skip_hint),
                             checked = appSettings.showSkipButton,
                             onCheckedChange = viewModel::setShowSkipButton
                         ),
@@ -473,7 +475,7 @@ fun SettingsScreen(
                             key = "background-playback",
                             icon = Icons.Default.NotificationsActive,
                             title = stringResource(R.string.st_background_playback),
-                            summary = stringResource(R.string.st_background_playback_hint),
+                            summary = stringResource(R.string.set_background_hint),
                             checked = appSettings.keepPlayingInBackground,
                             onCheckedChange = viewModel::setKeepPlayingInBackground
                         )
@@ -487,7 +489,7 @@ fun SettingsScreen(
                         entries = listOfNotNull(
                             entry.switch(
                                 key = "smooth-motion",
-                                icon = Icons.Default.AutoAwesome,
+                                icon = Icons.Default.SlowMotionVideo,
                                 title = stringResource(R.string.st_smooth_motion),
                                 summary = stringResource(R.string.st_smooth_motion_hint),
                                 checked = appSettings.smoothMotionEnabled,
@@ -628,7 +630,7 @@ fun SettingsScreen(
                         entry.choice(
                             key = "seek-step",
                             icon = Icons.Default.Forward10,
-                            title = stringResource(R.string.sheet_seek_step),
+                            title = stringResource(R.string.set_skip_length),
                             summary = stringResource(R.string.player_double_tap),
                             options = AppSettings.SEEK_STEPS.map { it to "${it}s" },
                             selected = appSettings.seekStepSeconds,
@@ -691,8 +693,8 @@ fun SettingsScreen(
                         entry.choice(
                             key = "stream-cap",
                             icon = Icons.Default.HighQuality,
-                            title = stringResource(R.string.st_stream_cap),
-                            summary = stringResource(R.string.st_stream_cap_hint),
+                            title = stringResource(R.string.set_best_quality),
+                            summary = stringResource(R.string.set_best_quality_hint),
                             options = AppSettings.STREAM_CAPS.map {
                                 it to when (it) {
                                     0 -> stringResource(R.string.st_stream_cap_none)
@@ -707,21 +709,21 @@ fun SettingsScreen(
                 ),
                 SettingsGroupSpec(
                     key = "mobile-data",
-                    title = stringResource(R.string.st_data_mobile),
+                    title = stringResource(R.string.set_mobile),
                     footer = stringResource(R.string.st_data_mobile_used, formatBytes(dataUsed)),
                     entries = listOf(
                         entry.switch(
                             key = "metered-warn",
                             icon = Icons.Default.DataUsage,
                             title = stringResource(R.string.st_data_mobile_warn),
-                            summary = stringResource(R.string.st_data_mobile_warn_hint),
+                            summary = stringResource(R.string.set_mobile_ask_hint),
                             checked = appSettings.warnBeforeMeteredStream,
                             onCheckedChange = viewModel::setWarnBeforeMeteredStream
                         ),
                         entry.choice(
                             key = "metered-cap",
                             icon = Icons.Default.HighQuality,
-                            title = stringResource(R.string.st_data_mobile_cap),
+                            title = stringResource(R.string.set_mobile_quality),
                             summary = stringResource(R.string.st_data_mobile_cap_hint),
                             options = AppSettings.METERED_CAPS.map {
                                 it to if (it == 0) stringResource(R.string.st_data_mobile_remember_none) else "${it}p"
@@ -747,7 +749,7 @@ fun SettingsScreen(
                             key = "download-quality",
                             icon = Icons.Default.HighQuality,
                             title = stringResource(R.string.sheet_quality),
-                            summary = stringResource(R.string.dl_highest_quality),
+                            summary = stringResource(R.string.set_download_quality_hint),
                             options = AppSettings.DOWNLOAD_HEIGHTS.map { it to "${it}p" },
                             selected = appSettings.downloadMaxHeight,
                             onSelect = viewModel::setDownloadMaxHeight
@@ -804,20 +806,20 @@ fun SettingsScreen(
                 ),
                 SettingsGroupSpec(
                     key = "smart-downloads",
-                    title = stringResource(R.string.st_smart_downloads),
+                    title = stringResource(R.string.set_auto_download),
                     entries = listOf(
                         entry.switch(
                             key = "smart-downloads",
                             icon = Icons.Default.Download,
-                            title = stringResource(R.string.st_smart_downloads),
-                            summary = stringResource(R.string.st_smart_hint),
+                            title = stringResource(R.string.set_auto_download),
+                            summary = stringResource(R.string.set_auto_download_hint),
                             checked = appSettings.smartDownloads,
                             onCheckedChange = viewModel::setSmartDownloads
                         ),
                         entry.choice(
                             key = "smart-ahead",
                             icon = Icons.Default.HighQuality,
-                            title = stringResource(R.string.st_smart_ahead),
+                            title = stringResource(R.string.set_auto_download_count),
                             options = AppSettings.SMART_AHEAD_OPTIONS.map { it to it.toString() },
                             selected = appSettings.smartKeepAhead,
                             onSelect = viewModel::setSmartKeepAhead
@@ -857,7 +859,7 @@ fun SettingsScreen(
                             icon = Icons.Default.Storefront,
                             title = stringResource(R.string.st_extension_marketplace),
                             summary = stringResource(
-                                R.string.st_source_summary,
+                                R.string.set_sources_summary,
                                 state.enabledCount, state.installedCount, state.availableCount
                             ),
                             onClick = onOpenMarketplace
@@ -914,8 +916,8 @@ fun SettingsScreen(
             groups = listOf(
                 SettingsGroupSpec(
                     key = "dns",
-                    title = stringResource(R.string.st_dns),
-                    footer = stringResource(R.string.st_dns_private_hint),
+                    title = stringResource(R.string.set_connection),
+                    footer = stringResource(R.string.set_connection_hint),
                     entries = DnsProvider.entries.map { provider ->
                         entry.radio(
                             key = "dns-${provider.name.lowercase()}",
@@ -943,7 +945,7 @@ fun SettingsScreen(
                             key = "episode-notifications",
                             icon = Icons.Default.Notifications,
                             title = stringResource(R.string.st_episode_notify),
-                            summary = stringResource(R.string.st_episode_notify_hint),
+                            summary = stringResource(R.string.set_new_episode_hint),
                             checked = appSettings.episodeNotifications,
                             onCheckedChange = viewModel::setEpisodeNotifications
                         )
@@ -1051,17 +1053,17 @@ fun SettingsScreen(
                         entry.navigation(
                             key = "clear-cache",
                             icon = Icons.Default.Image,
-                            title = stringResource(R.string.st_clear_all_cache),
+                            title = stringResource(R.string.set_space_clear),
                             summary = cacheBytes?.let {
-                                stringResource(R.string.st_cache_used, Formatter.formatShortFileSize(context, it))
+                                stringResource(R.string.set_space_used, Formatter.formatShortFileSize(context, it))
                             } ?: stringResource(R.string.st_cache_hint),
                             onClick = viewModel::clearCache
                         ),
                         entry.choice(
                             key = "cache-limit",
                             icon = Icons.Default.Storage,
-                            title = stringResource(R.string.st_cache_limit),
-                            summary = stringResource(R.string.st_cache_limit_hint),
+                            title = stringResource(R.string.set_space_limit),
+                            summary = stringResource(R.string.set_space_limit_hint),
                             options = CacheSize.entries.map { it to Formatter.formatShortFileSize(context, it.totalBytes) },
                             selected = appSettings.cacheSize,
                             onSelect = viewModel::setCacheSize
@@ -1069,8 +1071,8 @@ fun SettingsScreen(
                         entry.switch(
                             key = "preload-artwork",
                             icon = Icons.Default.Wifi,
-                            title = stringResource(R.string.st_preload_artwork),
-                            summary = stringResource(R.string.st_preload_artwork_hint),
+                            title = stringResource(R.string.set_early_posters),
+                            summary = stringResource(R.string.set_early_posters_hint),
                             checked = appSettings.preloadArtwork,
                             onCheckedChange = viewModel::setPreloadArtwork
                         )
@@ -1363,7 +1365,7 @@ private fun homeRowEntries(
 @Composable
 private fun homeRowLabel(key: String): Pair<ImageVector, String> = when (key) {
     HomeRows.CONTINUE_WATCHING -> Icons.Default.History to stringResource(R.string.home_continue_watching)
-    HomeRows.TOP_MATCHES -> Icons.Default.AutoAwesome to stringResource(R.string.match_rail)
+    HomeRows.TOP_MATCHES -> Icons.Default.Recommend to stringResource(R.string.match_rail)
     HomeRows.TOP10 -> Icons.Default.EmojiEvents to stringResource(R.string.home_top10_week)
     HomeRows.NEW_EPISODES -> Icons.Default.NewReleases to stringResource(R.string.home_new_episodes_week)
     HomeRows.POPULAR_MOVIES -> Icons.Default.Movie to stringResource(R.string.home_popular_movies)

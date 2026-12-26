@@ -5,10 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,11 +16,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -44,8 +40,9 @@ import com.ivor.openstream.data.images.TmdbImages
 import com.ivor.openstream.presentation.components.CenteredListBox
 import com.ivor.openstream.presentation.components.LibraryEmptyState
 import com.ivor.openstream.presentation.components.LibraryHeader
+import com.ivor.openstream.presentation.components.ListSkeleton
+import com.ivor.openstream.presentation.components.SkeletonBox
 import com.ivor.openstream.presentation.components.bottomContentPadding
-import com.ivor.openstream.ui.theme.ExpressiveShapes
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -74,24 +71,24 @@ fun StatsScreen(
             }
 
             when {
-                state.isLoading -> item(key = "loading") { Loading() }
+                state.isLoading -> item(key = "loading") { SkeletonBox(Modifier.padding(horizontal = 28.dp).fillMaxWidth().height(420.dp), shape = RoundedCornerShape(48.dp)) }
 
                 state.isEmpty -> item(key = "empty") {
                     LibraryEmptyState(
-                        icon = Icons.Default.Insights,
-                        title = stringResource(R.string.hi_nothing_watched),
-                        body = stringResource(R.string.stats_empty_hint)
+                        icon = Icons.Default.BarChart,
+                        title = stringResource(R.string.stats_none_title),
+                        body = stringResource(R.string.stats_none_body)
                     )
                 }
 
                 else -> {
-                    item(key = "totals") { Totals(state) }
+                    item(key = "recap") { RecapCards(state) }
 
                     if (state.loadingFacts || state.genres.isNotEmpty()) {
-                        item(key = "genres-title") { SectionTitle(stringResource(R.string.stats_genres)) }
+                        item(key = "genres-title") { SectionTitle(stringResource(R.string.stats_kinds)) }
                     }
                     if (state.loadingFacts) {
-                        item(key = "genres-loading") { Loading() }
+                        item(key = "genres-loading") { ListSkeleton(rows = 3) }
                     } else if (state.genres.isNotEmpty()) {
                         item(key = "genres") { GenreBars(state.genres) }
                     }
@@ -106,78 +103,12 @@ fun StatsScreen(
                             modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            if (state.incomplete) Note(stringResource(R.string.stats_incomplete))
-                            Note(stringResource(R.string.stats_note))
+                            if (state.incomplete) Note(stringResource(R.string.stats_missing_some))
+                            Note(stringResource(R.string.stats_how_counted))
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun Totals(state: StatsUiState) {
-    Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Surface(
-            shape = ExpressiveShapes.extraLarge,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                Modifier
-                    .padding(24.dp)
-                    .semantics(mergeDescendants = true) {}
-            ) {
-                Text(stringResource(R.string.stats_time_watched), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = durationText(state.watchedMs),
-                    style = MaterialTheme.typography.displayLarge,
-                    fontWeight = FontWeight.Black
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            val tile = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-            StatTile(stringResource(R.string.stats_episodes), state.episodes.toString(), tile)
-            StatTile(stringResource(R.string.search_filter_movies), state.movies.toString(), tile)
-            StatTile(
-                stringResource(R.string.stats_shows_finished),
-                if (state.loadingFacts) "…" else state.finishedShows.toString(),
-                tile
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(
-        shape = ExpressiveShapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(16.dp)
-                .semantics(mergeDescendants = true) {},
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(text = value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -201,7 +132,7 @@ private fun GenreBars(genres: List<GenreTime>) {
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = durationText(genre.watchedMs),
+                        text = watchedFor(genre.watchedMs),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 12.dp)
@@ -211,12 +142,11 @@ private fun GenreBars(genres: List<GenreTime>) {
                     Modifier
                         .padding(top = 6.dp)
                         .fillMaxWidth((genre.watchedMs.toFloat() / longest).coerceIn(0.01f, 1f))
-                        .height(10.dp)
-                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
+                        .height(18.dp)
+                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(9.dp))
                 )
             }
         }
-        Note(stringResource(R.string.stats_genres_hint))
     }
 }
 
@@ -237,7 +167,7 @@ private fun TitleRow(title: TitleTime, onClick: () -> Unit) {
             modifier = Modifier
                 .width(48.dp)
                 .height(72.dp)
-                .clip(ExpressiveShapes.small)
+                .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
         )
         Text(
@@ -248,7 +178,7 @@ private fun TitleRow(title: TitleTime, onClick: () -> Unit) {
             modifier = Modifier.weight(1f)
         )
         Text(
-            text = durationText(title.watchedMs),
+            text = watchedFor(title.watchedMs),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -270,25 +200,4 @@ private fun SectionTitle(text: String) {
 @Composable
 private fun Note(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun Loading() {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(32.dp),
-        contentAlignment = Alignment.Center
-    ) { LoadingIndicator() }
-}
-
-@Composable
-private fun durationText(ms: Long): String {
-    val minutes = ms / 60_000L
-    return if (minutes >= 60) {
-        stringResource(R.string.misc_duration_hm, minutes / 60, minutes % 60)
-    } else {
-        stringResource(R.string.misc_duration_m, minutes)
-    }
 }

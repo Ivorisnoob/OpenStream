@@ -17,24 +17,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -70,7 +72,10 @@ import com.ivor.openstream.data.repository.UpcomingKind
 import com.ivor.openstream.presentation.components.CenteredListBox
 import com.ivor.openstream.presentation.components.ConnectedChoiceGroup
 import com.ivor.openstream.presentation.components.ExpressiveMotion
+import com.ivor.openstream.presentation.components.LibraryEmptyState
 import com.ivor.openstream.presentation.components.LibraryHeader
+import com.ivor.openstream.presentation.components.ListSkeleton
+import com.ivor.openstream.presentation.components.PosterCard
 import com.ivor.openstream.presentation.components.bottomContentPadding
 import com.ivor.openstream.ui.theme.ExpressiveShapes
 import com.ivor.openstream.ui.theme.onScrim
@@ -165,7 +170,7 @@ fun CalendarScreen(
                     if (showPartialFailure) {
                         item(key = "partial") {
                             Text(
-                                text = stringResource(R.string.calendar_some_failed),
+                                text = stringResource(R.string.upcoming_some_missing),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -193,6 +198,9 @@ fun CalendarScreen(
                         }
                     }
 
+                    if (state.isLoading) {
+                        item(key = "loading") { ListSkeleton(Modifier.padding(top = 12.dp)) }
+                    }
                     if (!state.isLoading && sections.isEmpty()) {
                         item(key = "empty") {
                             EmptyCalendar(
@@ -205,9 +213,6 @@ fun CalendarScreen(
                 }
             }
         }
-        if (state.isLoading) {
-            LoadingIndicator(modifier = Modifier.align(Alignment.Center))
-        }
     }
 }
 
@@ -215,8 +220,8 @@ fun CalendarScreen(
 private fun SectionHeading(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.ExtraBold,
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier
             .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 6.dp)
@@ -226,8 +231,8 @@ private fun SectionHeading(text: String) {
 
 @Composable
 private fun episodeLine(item: UpcomingItem): String? {
-    val code = item.season?.let { season -> stringResource(R.string.li_episode_code, season, item.episode ?: 0) }
-    return listOfNotNull(code, item.episodeName).joinToString("  ·  ").ifEmpty { null }
+    val code = item.season?.let { season -> stringResource(R.string.episode_in_words, season, item.episode ?: 0) }
+    return code
 }
 
 @Composable
@@ -238,7 +243,7 @@ private fun NextUpBanner(item: UpcomingItem, today: LocalDate, onClick: () -> Un
             .fillMaxWidth()
             .heightIn(max = 240.dp)
             .aspectRatio(16f / 9f)
-            .clip(ExpressiveShapes.extraLarge)
+            .clip(RoundedCornerShape(40.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .clickable(onClick = onClick)
     ) {
@@ -402,7 +407,7 @@ private fun AgendaRow(
     Surface(
         onClick = onOpen,
         shape = ExpressiveShapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
@@ -416,13 +421,13 @@ private fun AgendaRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(width = 112.dp, height = 64.dp)
-                    .clip(ExpressiveShapes.small)
+                    .clip(RoundedCornerShape(18.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             )
             Column(Modifier.weight(1f)) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -465,42 +470,38 @@ private fun AgendaRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EmptyCalendar(state: CalendarUiState, onRetry: () -> Unit, onOpenSuggestion: (AnimeDto) -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 40.dp),
+            .padding(bottom = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = stringResource(
+        LibraryEmptyState(
+            icon = if (state.loadFailed) Icons.Default.CloudOff else Icons.Default.Event,
+            title = stringResource(
                 when {
-                    state.loadFailed -> R.string.calendar_error
-                    state.followedCount == 0 -> R.string.calendar_empty_title
-                    state.items.isNotEmpty() -> R.string.calendar_nothing_filter
-                    else -> R.string.calendar_nothing_scheduled
+                    state.loadFailed -> R.string.details_error_title
+                    state.followedCount == 0 -> R.string.upcoming_none_title
+                    state.items.isNotEmpty() -> R.string.nothing_found_title
+                    else -> R.string.upcoming_quiet_title
                 }
             ),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 32.dp)
+            body = stringResource(
+                when {
+                    state.loadFailed -> R.string.details_error_body
+                    state.followedCount == 0 -> R.string.upcoming_none_body
+                    state.items.isNotEmpty() -> R.string.upcoming_filter_body
+                    else -> R.string.upcoming_quiet_body
+                }
+            ),
+            action = {
+                if (state.loadFailed) Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_try_again)) }
+            }
         )
-        if (state.followedCount == 0) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.calendar_empty_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 32.dp)
-            )
-        }
-        if (state.loadFailed) {
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
-        }
         if (state.suggestions.isNotEmpty()) {
-            Spacer(Modifier.height(28.dp))
             Box(Modifier.fillMaxWidth()) {
                 SectionHeading(stringResource(R.string.calendar_suggestions))
             }
@@ -510,16 +511,15 @@ private fun EmptyCalendar(state: CalendarUiState, onRetry: () -> Unit, onOpenSug
                 modifier = Modifier.padding(top = 6.dp)
             ) {
                 items(state.suggestions, key = { it.id }) { show ->
-                    AsyncImage(
-                        model = TmdbImages.url("w342", show.posterPath),
-                        contentDescription = show.name,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .width(112.dp)
-                            .aspectRatio(0.68f)
-                            .clip(ExpressiveShapes.medium)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                            .clickable { onOpenSuggestion(show) }
+                    PosterCard(
+                        mediaType = "tv",
+                        id = show.id,
+                        title = show.name,
+                        posterPath = show.posterPath,
+                        backdropPath = show.backdropPath,
+                        row = "upcoming",
+                        onOpen = { onOpenSuggestion(show) },
+                        modifier = Modifier.width(132.dp)
                     )
                 }
             }

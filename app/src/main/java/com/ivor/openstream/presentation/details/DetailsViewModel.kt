@@ -1,5 +1,8 @@
 package com.ivor.openstream.presentation.details
 
+import com.ivor.openstream.data.repository.TitleArt
+import com.ivor.openstream.data.repository.TitleArtRepository
+import kotlinx.coroutines.flow.flow
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -65,6 +68,7 @@ class DetailsViewModel @Inject constructor(
     private val settings: AppSettingsStore,
     private val artworkPrefetcher: ArtworkPrefetcher,
     private val playbackSession: PlaybackSession,
+    private val titleArtRepository: TitleArtRepository,
     @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -74,6 +78,10 @@ class DetailsViewModel @Inject constructor(
     
     private val _uiState = MutableStateFlow<DetailsUiState>(DetailsUiState.Loading)
     val uiState: StateFlow<DetailsUiState> = _uiState.asStateFlow()
+
+    /** The title's logo and clean poster. Fetched beside the details, and only for a screen that shows them. */
+    val titleArt: StateFlow<TitleArt?> = flow { emit(titleArtRepository.find(mediaType, animeId) ?: TitleArt()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
 
     val isWatchLater: StateFlow<Boolean> = watchLaterRepository.isWatchLater(animeId)
