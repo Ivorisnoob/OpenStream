@@ -162,7 +162,7 @@ fun DetailsScreen(
         viewModel.messages.collect { snackbar.showSnackbar(it) }
     }
     val latestEpisode by viewModel.latestEpisode.collectAsState()
-    val episodeJump by viewModel.episodeJump.collectAsState()
+    var showAllEpisodes by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val titleArt by viewModel.titleArt.collectAsState()
     // What the tapped card knew: enough for a first frame while the rest is on its way.
@@ -237,23 +237,6 @@ fun DetailsScreen(
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val wide = maxWidth >= WIDE_MIN_WIDTH
                     val episodeColumns = if (maxWidth >= TWO_COLUMN_EPISODES_MIN_WIDTH) 2 else 1
-                    if (loaded != null) {
-                        // Latest: once its season is on screen, scroll to the episode. The header row
-                        // holding the button that asked is on screen, which gives the list position.
-                        LaunchedEffect(episodeJump, loaded.selectedSeasonDetails?.seasonNumber, loaded.isLoadingEpisodes) {
-                            val jump = episodeJump ?: return@LaunchedEffect
-                            val season = loaded.selectedSeasonDetails ?: return@LaunchedEffect
-                            if (loaded.isLoadingEpisodes || season.seasonNumber != jump.first) return@LaunchedEffect
-                            val header = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "episodes-header" }
-                            if (header != null) {
-                                val position = season.episodes.indexOfFirst { it.episodeNumber == jump.second }.coerceAtLeast(0)
-                                val watchedRow = if (season.episodes.any { it.isReleased() }) 1 else 0
-                                listState.animateScrollToItem(header.index + 1 + watchedRow + position / episodeColumns)
-                            }
-                            viewModel.consumeEpisodeJump()
-                        }
-                    }
-
                     val trailers = details?.videos?.results.orEmpty()
                         .filter { it.site == "YouTube" && (it.type == "Trailer" || it.type == "Teaser") }
                     val activeDownloads = episodeDownloads.values.count { DownloadStatus.isActive(it.status) }
@@ -378,6 +361,7 @@ fun DetailsScreen(
                                         progress = episodeProgress,
                                         downloads = episodeDownloads,
                                         latest = latestEpisode,
+                                        onShowAll = { showAllEpisodes = true },
                                         viewModel = viewModel,
                                         onPlay = onPlayClick
                                     )
@@ -459,6 +443,23 @@ fun DetailsScreen(
             dismissButton = { TextButton(onClick = { confirmUnwatched = false }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
+    if (showAllEpisodes && loaded != null) {
+        // The page's own colours: a sheet is drawn outside it.
+        ArtworkTheme(poster ?: backdrop) {
+            AllEpisodesSheet(
+                state = loaded,
+                nextUp = resumeTarget?.let { it.season to it.episode },
+                progress = episodeProgress,
+                downloads = episodeDownloads,
+                viewModel = viewModel,
+                onPlay = { season, episode ->
+                    showAllEpisodes = false
+                    onPlayClick(season, episode)
+                },
+                onDismiss = { showAllEpisodes = false }
+            )
+        }
+    }
     downloadOptions?.let { options ->
         DownloadOptionsSheet(
             state = options,
@@ -479,6 +480,7 @@ private fun LazyListScope.episodeItems(
     progress: Map<Pair<Int, Int>, WatchProgress>,
     downloads: Map<Pair<Int, Int>, DownloadEntity>,
     latest: AiringEpisodeDto?,
+    onShowAll: () -> Unit,
     viewModel: DetailsViewModel,
     onPlay: (season: Int, episode: Int) -> Unit
 ) {
@@ -499,8 +501,21 @@ private fun LazyListScope.episodeItems(
         )
     }
     item(key = "episodes-header") {
-        ShelfHeader(stringResource(R.string.details_episodes))
-        SeasonPicker(details, selected, viewModel::loadSeason, latest, viewModel::jumpToLatest)
+        val long = (state.selectedSeasonDetails?.episodes?.size ?: 0) > LONG_SEASON
+        ShelfHeader(stringResource(R.string.details_episodes), onMore = onShowAll.takeIf { long && state.failedSeason == null })
+        val newest = latest?.takeIf {
+            val key = it.seasonNumber to it.episodeNumber
+            // In a short first season it is plainly in the list below.
+            (seasons.size > 1 || it.episodeNumber > 12) && key != nextUp && progress[key]?.completed != true
+        }
+        if (newest != null) {
+            NewestEpisodeCard(
+                newest,
+                onPlay = { onPlay(newest.seasonNumber, newest.episodeNumber) },
+                modifier = Modifier.widthIn(max = 752.dp).padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+            )
+        }
+        SeasonPicker(details, selected, viewModel::loadSeason)
     }
     if (state.isLoadingEpisodes || (state.selectedSeasonDetails == null && state.failedSeason == null)) {
         items(4, key = { "episode-loading:$it" }) {
@@ -539,8 +554,10 @@ private fun LazyListScope.episodeItems(
             SeasonProgress(watched, released.size, onToggleAll = { viewModel.setSeasonWatched(released, watched < released.size) })
         }
     }
-    // The one Play would start, or the first one left in a season that isn't being watched.
-    val featured = released.firstOrNull { (it.seasonNumber to it.episodeNumber) == nextUp } ?: released.firstOrNull { !seen(it) }
+    val featured = nextEpisode(released, nextUp, ::seen)
+    // Hundreds of episodes would bury the cast and everything else below them.
+    val long = episodes.size > LONG_SEASON
+    val shown = if (long) episodeWindow(episodes, featured, if (columns == 1) 4 else 6) { it.isReleased() } else episodes
     val card: @Composable (EpisodeDto, Modifier) -> Unit = { episode, modifier ->
         EpisodeCard(
             episode = episode,
@@ -555,18 +572,29 @@ private fun LazyListScope.episodeItems(
         )
     }
     if (columns <= 1) {
-        items(episodes, key = { "episode:${it.id}" }) { episode ->
+        items(shown, key = { "episode:${it.id}" }) { episode ->
             Box(Modifier.animateItem().padding(horizontal = 16.dp, vertical = 5.dp).then(swipe())) { card(episode, Modifier.widthIn(max = 720.dp)) }
         }
     } else {
         // Wide screens: episode cards side by side instead of stretched rows.
-        items(episodes.chunked(columns), key = { "episodes:${it.first().id}" }) { row ->
+        items(shown.chunked(columns), key = { "episodes:${it.first().id}" }) { row ->
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp).then(swipe())
             ) {
                 row.forEach { card(it, Modifier.weight(1f)) }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+    if (long) {
+        item(key = "all-episodes") {
+            FilledTonalButton(
+                onClick = onShowAll,
+                shapes = ButtonDefaults.shapesFor(64.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 720.dp).fillMaxWidth().heightIn(min = 64.dp)
+            ) {
+                Text(stringResource(R.string.episodes_all, episodes.size), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
         }
     }

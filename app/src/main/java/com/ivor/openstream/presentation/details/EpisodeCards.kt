@@ -27,16 +27,13 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
-import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
@@ -87,19 +84,16 @@ import com.ivor.openstream.domain.model.WatchProgress
 import com.ivor.openstream.presentation.components.ExpressiveMotion
 import com.ivor.openstream.presentation.components.squish
 
-/** The seasons as buttons that change shape when picked, after a shortcut to the newest episode. */
+/** The seasons as buttons that change shape when picked. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SeasonPicker(
     details: AnimeDetailsDto,
     selected: Int?,
-    onSelect: (Int) -> Unit,
-    latest: AiringEpisodeDto?,
-    onLatest: () -> Unit
+    onSelect: (Int) -> Unit
 ) {
     val seasons = details.orderedSeasons()
-    val showLatest = latest != null && (seasons.size > 1 || latest.episodeNumber > 12)
-    if (seasons.size <= 1 && !showLatest) return
+    if (seasons.size <= 1) return
     val rowState = rememberLazyListState()
     val haptics = LocalHapticFeedback.current
     // Keep the picked season in view, e.g. after swiping to it from the episode list.
@@ -113,14 +107,6 @@ internal fun SeasonPicker(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.padding(bottom = 8.dp)
     ) {
-        if (latest != null && showLatest) {
-            item(key = "latest") {
-                FilledTonalButton(onClick = onLatest, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 48.dp)) {
-                    Icon(Icons.Default.NewReleases, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Text(stringResource(R.string.details_newest_episode), modifier = Modifier.padding(start = 8.dp))
-                }
-            }
-        }
         items(seasons, key = { it.seasonNumber }) { season ->
             ToggleButton(
                 checked = season.seasonNumber == selected,
@@ -131,6 +117,52 @@ internal fun SeasonPicker(
                 modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.Tab }
             ) {
                 Text(season.name, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** The newest episode of a show, ready to play from the top of the list instead of somewhere inside it. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun NewestEpisodeCard(episode: AiringEpisodeDto, onPlay: () -> Unit, modifier: Modifier = Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    Surface(
+        onClick = onPlay,
+        interactionSource = interaction,
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        modifier = modifier.fillMaxWidth().squish(interaction, 0.98f)
+    ) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                shape = MaterialShapes.Cookie7Sided.toShape(),
+                color = MaterialTheme.colorScheme.tertiary,
+                contentColor = MaterialTheme.colorScheme.onTertiary,
+                modifier = Modifier.size(56.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.play_episode, episode.episodeNumber.toString()), modifier = Modifier.size(30.dp))
+                }
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp, end = 4.dp)) {
+                val plainName = stringResource(R.string.misc_episode_number, episode.episodeNumber.toString())
+                val name = episode.name?.takeIf { it.isNotBlank() && it != "Episode ${episode.episodeNumber}" }
+                val date = episode.airDate?.takeIf { it.isNotBlank() }?.let { friendlyDate(it) }
+                Text(
+                    listOfNotNull(stringResource(R.string.details_newest_episode), date).joinToString("  ·  "),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    if (name == null) plainName else "${episode.episodeNumber}. $name",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
@@ -176,7 +208,8 @@ internal fun EpisodeCard(
     onDownload: () -> Unit,
     onDownloadLongPress: () -> Unit,
     onSetWatched: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showOverview: Boolean = true
 ) {
     val released = episode.isReleased()
     val watched = progress?.completed == true
@@ -239,7 +272,7 @@ internal fun EpisodeCard(
                     if (released) EpisodeDownloadAction(download, onDownload, onDownloadLongPress)
                 }
             }
-            if (episode.overview.isNotBlank()) {
+            if (showOverview && episode.overview.isNotBlank()) {
                 Text(
                     text = episode.overview,
                     style = MaterialTheme.typography.bodyMedium,

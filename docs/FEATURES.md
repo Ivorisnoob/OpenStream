@@ -111,6 +111,9 @@ Moved from CLAUDE.md. One heading per feature.
 - **Artwork that moves with the phone.** `Tilt` reads the gravity sensor, only while something on
   screen uses it. `Modifier.floating` slides hero artwork behind its title; `Modifier.glossy` leans a
   card and moves a shine across it. Both do nothing without a sensor or with animations off.
+- **Long seasons.** Past `LONG_SEASON` episodes a title's page shows only the next few, so the cast and
+  the rest stay in reach. `AllEpisodesSheet` has them all: it opens on the next one, finds by number or
+  name, and scrolls with a handle. The newest episode is a card that plays. TV still scrolls to it.
 - **TV keeps its own look.** It uses none of the above. Its wording shares keys with the phone, so a
   key used in `presentation/tv` or a `Tv*` file is not reworded for the phone; the phone gets a new key.
 

@@ -1320,6 +1320,11 @@
     <string name="movie_coming">Not out yet</string>
     <string name="series_coming">Starting soon</string>
     <string name="no_date_yet">No date yet</string>
+    <string name="episodes_all">See all %1$d episodes</string>
+    <string name="episodes_newest_first">Newest first</string>
+    <string name="episodes_search">Episode number or name</string>
+    <string name="episodes_none_body">Try another number, or part of the name.</string>
+    <string name="episodes_back_to">Back to episode %1$d</string>
     <string name="season_one_episode">1 episode</string>
     <string name="season_episodes">%1$d episodes</string>
     <string name="season_some_watched">%1$d of %2$d watched</string>
