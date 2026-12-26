@@ -867,25 +867,33 @@ fun ExoPlayerView(
             selectedQuality = qualityOptions.firstOrNull()
         }
 
-        // Auto-select extracted subtitle if none selected, unless the user has a remembered choice.
-        if (selectedSubtitle == null && preferredSubtitleLanguage == null) {
-            val extracted = subtitles.find { it.label == "English (Extracted)" }
-            if (extracted != null) {
-                Log.i("PlayerSubtitles", "Auto-selecting extracted subtitle: ${extracted.label}")
-                selectedSubtitle = extracted
-                
-                // Programmatically apply selection if player is ready
-                val override = TrackSelectionOverride(
-                    tracks.groups[extracted.groupIndex].mediaTrackGroup,
-                    listOf(extracted.trackIndex)
-                )
-                exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
-                    .buildUpon()
-                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                    .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-                    .addOverride(override)
-                    .build()
+        // Nothing was ever chosen, so the audio decides: words already spoken in English need no
+        // captions, and any other audio keeps the ones the player picks. Whatever is showing is also
+        // what the caption button and the list say is on.
+        if (!subtitleChoiceMade && preferredSubtitleLanguage == null && tracks.groups.isNotEmpty()) {
+            val hide = sameLanguage(audios.firstOrNull { it.isSelected }?.language, "en")
+            val extracted = subtitles.find { it.trackIndex != -1 && it.label == "English (Extracted)" }
+            val current = exoPlayer.trackSelectionParameters
+            val wanted = current.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, hide)
+                .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                .apply {
+                    if (!hide && extracted != null) {
+                        addOverride(
+                            TrackSelectionOverride(
+                                tracks.groups[extracted.groupIndex].mediaTrackGroup,
+                                listOf(extracted.trackIndex)
+                            )
+                        )
+                    }
+                }
+                .build()
+            // A change comes back here through onTracksChanged with the new selection.
+            if (wanted != current) exoPlayer.trackSelectionParameters = wanted
+            selectedSubtitle = if (hide) null else extracted ?: subtitles.firstOrNull {
+                it.trackIndex != -1 && tracks.groups[it.groupIndex].isTrackSelected(it.trackIndex)
             }
+            if (hide) currentSubtitleText = ""
         }
     }
 

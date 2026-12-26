@@ -124,6 +124,9 @@ Moved from CLAUDE.md. One heading per feature.
 
 ## Subtitles
 
+- **Captions nobody chose.** Until the viewer picks a subtitle language or turns subtitles off, the
+  playing audio decides (`parseTracksFromPlayer` in `ExoPlayerView`): English audio shows none, any
+  other audio shows the track the player picks. The caption button shows what is really on.
 - **Subtitles.** `CombinedSubtitleRepository`: `OpenSubtitlesRepository` (keyless legacy REST API)
   and `SubSourceRepository` (keyless, mirrors subsource.net's own API: IMDb search -> list ->
   download token -> zip), plus any the stream carries. `SubtitleFetcher` downloads and unwraps
