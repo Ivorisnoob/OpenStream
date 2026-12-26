@@ -3,14 +3,11 @@
 package com.ivor.openstream.presentation.settings
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,26 +45,16 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -85,15 +72,13 @@ import com.ivor.openstream.presentation.components.AppMark
 import com.ivor.openstream.presentation.components.ExpressiveMotion
 import com.ivor.openstream.presentation.components.SeedTheme
 import com.ivor.openstream.presentation.components.ThemeLooks
+import com.ivor.openstream.presentation.components.rememberRowCarry
 import com.ivor.openstream.presentation.components.squish
 import com.ivor.openstream.presentation.player.components.ChoiceCard
 import com.ivor.openstream.presentation.profiles.PinAnswer
 import com.ivor.openstream.presentation.profiles.PinPad
 import com.ivor.openstream.presentation.profiles.ProfileAvatarBadge
 import com.ivor.openstream.presentation.profiles.profileSeed
-import kotlin.math.roundToInt
-import kotlin.math.sign
-import kotlinx.coroutines.launch
 
 // What Settings is made of besides plain rows: the first page's cards, and rows that show rather than tell.
 
@@ -263,14 +248,6 @@ internal fun AppRow(index: Int, count: Int, version: String, action: String, onA
 
 // region Home rows
 
-/** Which row is being carried on this page, so the list lets it move freely and keeps still itself. */
-@Stable
-internal class RowDrag(val holdStill: () -> Unit) {
-    var key by mutableStateOf<String?>(null)
-}
-
-internal val LocalRowDrag = compositionLocalOf<RowDrag?> { null }
-
 /**
  * One Home row: tapping it shows or hides it, and its handle carries it up and down. A screen
  * reader gets the moves as actions, with the row's name in them.
@@ -288,39 +265,13 @@ internal fun HomeRowItem(
     modifier: Modifier = Modifier,
     highlight: Float = 0f
 ) {
-    val drag = LocalRowDrag.current
-    val haptics = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
-    val still = ExpressiveMotion.reducedMotion()
-    val settling = ExpressiveMotion.spatialSpec<Float>()
-    val place by rememberUpdatedState(index)
-    val last by rememberUpdatedState(count - 1)
-    val move by rememberUpdatedState(onMove)
-    val gap = with(LocalDensity.current) { ListItemDefaults.SegmentedGap.toPx() }
-    var height by remember { mutableIntStateOf(0) }
-    var held by remember { mutableStateOf(false) }
-    var from by remember { mutableIntStateOf(0) }
-    var travelled by remember { mutableFloatStateOf(0f) }
-    val rest = remember { Animatable(0f) }
-    val lift by animateFloatAsState(if (held) 1f else 0f, ExpressiveMotion.effectsSpec(), label = "Lift")
-    // The finger's way, less the places the row has already moved by.
-    fun offset(at: Int) = if (held) travelled - (at - from) * (height + gap) else rest.value
-
+    val carry = rememberRowCarry(entryKey, index, count, ListItemDefaults.SegmentedGap, onMove)
     val up = stringResource(R.string.st_move_up, title)
     val down = stringResource(R.string.st_move_down, title)
     Surface(
-        shape = if (held) RoundedCornerShape(24.dp) else ListItemDefaults.segmentedShapes(index = index, count = count).shape,
-        color = if (held) MaterialTheme.colorScheme.primaryContainer else rowContainerColor(highlight),
-        modifier = Modifier
-            .fillMaxWidth()
-            .onSizeChanged { height = it.height }
-            .graphicsLayer {
-                translationY = offset(index)
-                scaleX = 1f + 0.02f * lift
-                scaleY = 1f + 0.02f * lift
-                shadowElevation = 10.dp.toPx() * lift
-                shape = RoundedCornerShape(24.dp)
-            }
+        shape = if (carry.held) RoundedCornerShape(24.dp) else ListItemDefaults.segmentedShapes(index = index, count = count).shape,
+        color = if (carry.held) MaterialTheme.colorScheme.primaryContainer else rowContainerColor(highlight),
+        modifier = Modifier.fillMaxWidth().then(carry.row)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
@@ -348,47 +299,7 @@ internal fun HomeRowItem(
                 )
                 Switch(checked = shown, onCheckedChange = null)
             }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(56.dp, 68.dp)
-                    .pointerInput(Unit) {
-                        var asked = 0
-                        fun letGo() {
-                            val left = offset(place)
-                            scope.launch {
-                                rest.snapTo(left)
-                                held = false
-                                if (still) rest.snapTo(0f) else rest.animateTo(0f, settling)
-                                if (!held) drag?.key = null
-                            }
-                        }
-                        detectVerticalDragGestures(
-                            onDragStart = {
-                                haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                from = place
-                                asked = place
-                                travelled = 0f
-                                held = true
-                                drag?.key = entryKey
-                            },
-                            onDragEnd = ::letGo,
-                            onDragCancel = ::letGo
-                        ) { change, by ->
-                            change.consume()
-                            val step = height + gap
-                            travelled = (travelled + by).coerceIn(-from * step, (last - from) * step)
-                            val target = from + (travelled / step).roundToInt()
-                            while (asked != target) {
-                                val one = (target - asked).sign
-                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                drag?.holdStill()
-                                move(one)
-                                asked += one
-                            }
-                        }
-                    }
-            ) { Icon(Icons.Default.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(56.dp, 68.dp).then(carry.handle)) { Icon(Icons.Default.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }

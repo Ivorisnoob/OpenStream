@@ -3,6 +3,9 @@ package com.ivor.openstream.data.playback
 import android.content.Context
 import android.opengl.EGL14
 import android.opengl.EGLConfig
+import android.opengl.EGLContext
+import android.opengl.EGLDisplay
+import android.opengl.EGLSurface
 import android.opengl.GLES20
 import android.util.Log
 import androidx.media3.common.VideoFrameProcessingException
@@ -213,6 +216,67 @@ internal class VideoShaderProgram(
     }
 }
 
+/** A small GL context of our own, current on the thread that opened it until it is closed there. */
+internal class OffscreenGl private constructor(
+    private val display: EGLDisplay,
+    private val context: EGLContext,
+    private val surface: EGLSurface
+) {
+    fun close() {
+        EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+        if (surface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, surface)
+        EGL14.eglDestroyContext(display, context)
+        EGL14.eglReleaseThread()
+    }
+
+    companion object {
+        /** Null when this phone will not give one. */
+        fun open(): OffscreenGl? {
+            val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+            if (display == EGL14.EGL_NO_DISPLAY) return null
+            // The display is the process's own, shared with every player, so it is
+            // initialised (a no-op when it already is) and never terminated.
+            val version = IntArray(2)
+            if (!EGL14.eglInitialize(display, version, 0, version, 1)) return null
+            val configs = arrayOfNulls<EGLConfig>(1)
+            val count = IntArray(1)
+            val chosen = EGL14.eglChooseConfig(
+                display,
+                intArrayOf(
+                    EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+                    EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT,
+                    EGL14.EGL_RED_SIZE, 8,
+                    EGL14.EGL_GREEN_SIZE, 8,
+                    EGL14.EGL_BLUE_SIZE, 8,
+                    EGL14.EGL_NONE
+                ),
+                0, configs, 0, 1, count, 0
+            )
+            val config = configs[0]
+            if (!chosen || count[0] == 0 || config == null) return null
+            val context = EGL14.eglCreateContext(
+                display, config, EGL14.EGL_NO_CONTEXT,
+                intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0
+            )
+            if (context == null || context == EGL14.EGL_NO_CONTEXT) return null
+            val surface = EGL14.eglCreatePbufferSurface(
+                display, config,
+                intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0
+            ) ?: EGL14.EGL_NO_SURFACE
+            val gl = OffscreenGl(display, context, surface)
+            if (surface == EGL14.EGL_NO_SURFACE || !EGL14.eglMakeCurrent(display, surface, surface, context)) {
+                gl.close()
+                return null
+            }
+            return gl
+        }
+    }
+}
+
+/** Whether the look changes from one moment to the next, like tape wobble and film grain. */
+internal val VideoShaderCustomization.moves: Boolean
+    get() = "uTime" in if (activePreset == VideoShaderPreset.CUSTOM) customShaderSource else lookSource(activePreset)
+
 /**
  * Checks a custom shader the way playback will build it, without a player:
  * compiled and linked against the app's vertex stage on a throwaway context.
@@ -226,53 +290,11 @@ object VideoShaderValidator {
      * shader that fails there. Blocking: call it off the main thread.
      */
     fun check(fragmentSource: String): String? {
-        val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
-        if (display == EGL14.EGL_NO_DISPLAY) return null
-        // The display is the process's own, shared with every player, so it is
-        // initialised (a no-op when it already is) and never terminated.
-        val version = IntArray(2)
-        if (!EGL14.eglInitialize(display, version, 0, version, 1)) return null
-        val configs = arrayOfNulls<EGLConfig>(1)
-        val count = IntArray(1)
-        val chosen = EGL14.eglChooseConfig(
-            display,
-            intArrayOf(
-                EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
-                EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT,
-                EGL14.EGL_RED_SIZE, 8,
-                EGL14.EGL_GREEN_SIZE, 8,
-                EGL14.EGL_BLUE_SIZE, 8,
-                EGL14.EGL_NONE
-            ),
-            0, configs, 0, 1, count, 0
-        )
-        val config = configs[0]
-        if (!chosen || count[0] == 0 || config == null) return null
-        val context = EGL14.eglCreateContext(
-            display, config, EGL14.EGL_NO_CONTEXT,
-            intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0
-        )
-        if (context == null || context == EGL14.EGL_NO_CONTEXT) return null
-        val surface = EGL14.eglCreatePbufferSurface(
-            display, config,
-            intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0
-        )
-        try {
-            if (surface == null || surface == EGL14.EGL_NO_SURFACE ||
-                !EGL14.eglMakeCurrent(display, surface, surface, context)
-            ) {
-                return null
-            }
-            return build(fragmentSource)
+        val gl = OffscreenGl.open() ?: return null
+        return try {
+            build(fragmentSource)
         } finally {
-            EGL14.eglMakeCurrent(
-                display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT
-            )
-            if (surface != null && surface != EGL14.EGL_NO_SURFACE) {
-                EGL14.eglDestroySurface(display, surface)
-            }
-            EGL14.eglDestroyContext(display, context)
-            EGL14.eglReleaseThread()
+            gl.close()
         }
     }
 

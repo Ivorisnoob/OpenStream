@@ -2367,7 +2367,8 @@ fun ExoPlayerView(
                 volumeBoostPercent = volumeBoostPercent,
                 videoShaders = videoShaders,
                 zoomToFill = zoomToFill,
-                zoomToFillAvailable = canZoomToFill()
+                zoomToFillAvailable = canZoomToFill(),
+                artwork = artworkUri
             ),
             actions = PlayerSettingsActions(
                 sources = sourceActions,

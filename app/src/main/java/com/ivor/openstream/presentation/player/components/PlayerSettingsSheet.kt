@@ -230,7 +230,9 @@ class PlayerSettingsModel(
     /** Whether the picture fills the screen, cropping the small band that does not fit. */
     val zoomToFill: Boolean = false,
     /** False when a fill would crop more of the picture than is worth losing, which hides the row. */
-    val zoomToFillAvailable: Boolean = false
+    val zoomToFillAvailable: Boolean = false,
+    /** A picture from what is playing, for showing the looks on. */
+    val artwork: String? = null
 )
 
 class PlayerSettingsActions(
@@ -1252,7 +1254,7 @@ private fun <T> CaptionChipRow(
 // region Video shaders
 
 /**
- * The panel's Shaders page: the looks, the sliders that tune every built-in one, and a way back to
+ * The Shaders page on a TV (phones have `LooksPage`): the looks, the sliders that tune every built-in one, and a way back to
  * a neutral picture.
  *
  * Always offered. With shaders switched off it reads as no look and a neutral picture, and choosing
@@ -1263,13 +1265,7 @@ internal fun LazyListScope.shadersPage(
     actions: PlayerSettingsActions
 ) {
     // What is stored while switched off is not on the picture, so it is not shown either.
-    val settings = model.videoShaders.let { stored ->
-        if (stored.masterEnabled) {
-            stored
-        } else {
-            stored.selectPreset(VideoShaderPreset.NONE).copy(masterEnabled = true)
-        }
-    }
+    val settings = model.videoShaders.asShown()
     item(key = "shader-presets") {
         // Four to a row: the names are one or two words on purpose, so a wider cell would only
         // stretch them.

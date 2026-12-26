@@ -174,7 +174,7 @@ internal fun TouchSettings(
             PlayerSettingsPage.VOLUME_BOOST -> VolumePage(model, actions)
             PlayerSettingsPage.QUALITY -> QualityPage(model, actions, onDone = goHome, onOpenSources = { page = PlayerSettingsPage.SOURCES })
             PlayerSettingsPage.SPEED -> SpeedPage(model, actions)
-            PlayerSettingsPage.SHADERS -> LazyColumn(contentPadding = PagePadding) { shadersPage(model, actions) }
+            PlayerSettingsPage.SHADERS -> LooksPage(model, actions)
             PlayerSettingsPage.SUBTITLES -> SubtitlesPage(model, actions, onOpenLook = { page = PlayerSettingsPage.CAPTIONS })
             PlayerSettingsPage.CAPTIONS -> SubtitleLookPage(model.captionSettings, actions.onCaptionSettingsChange)
             PlayerSettingsPage.SLEEP -> SleepPage(model, actions)

@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
@@ -363,6 +364,10 @@ class SettingsViewModel @Inject constructor(
     fun setSmoothMotionEnabled(enabled: Boolean) = appSettingsStore.setSmoothMotionEnabled(enabled)
     fun setSmoothMotionMaxFps(fps: Int) = appSettingsStore.setSmoothMotionMaxFps(fps)
     fun setVideoShaders(shaders: VideoShaderCustomization) = appSettingsStore.setVideoShaders(shaders)
+
+    /** A picture from whatever was watched last, to show the looks on. */
+    suspend fun pictureForLooks(): String? =
+        watchProgressRepository.allProgress().first().sortedByDescending { it.updatedAt }.firstNotNullOfOrNull { it.stillPath ?: it.backdropPath }
     fun setVideoGestures(gestures: VideoGestureCustomization) = appSettingsStore.setVideoGestures(gestures)
 
     fun setWarnBeforeMeteredStream(enabled: Boolean) = appSettingsStore.setWarnBeforeMeteredStream(enabled)

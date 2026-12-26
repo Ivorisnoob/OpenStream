@@ -124,6 +124,7 @@ import com.ivor.openstream.data.settings.VideoGestureCustomization
 import com.ivor.openstream.domain.model.StreamingService
 import com.ivor.openstream.presentation.components.isCompactWidth
 import com.ivor.openstream.presentation.downloads.formatBytes
+import com.ivor.openstream.presentation.marketplace.SourcesPage
 import com.ivor.openstream.presentation.player.components.captionPositionLabel
 
 /**
@@ -134,7 +135,7 @@ import com.ivor.openstream.presentation.player.components.captionPositionLabel
 @Composable
 fun SettingsScreen(
     onBackClick: () -> Unit,
-    onOpenMarketplace: () -> Unit,
+    onOpenSources: (SourcesPage) -> Unit,
     onOpenProfiles: () -> Unit = {},
     onOpenVideoShaders: () -> Unit = {},
     onOpenUpdates: () -> Unit = {},
@@ -869,19 +870,19 @@ fun SettingsScreen(
                         entry.navigation(
                             key = "marketplace",
                             icon = Icons.Default.Storefront,
-                            title = stringResource(R.string.st_extension_marketplace),
+                            title = stringResource(R.string.store_your_sources),
                             summary = stringResource(
                                 R.string.set_sources_summary,
                                 state.enabledCount, state.installedCount, state.availableCount
                             ),
-                            onClick = onOpenMarketplace
+                            onClick = { onOpenSources(SourcesPage.MINE) }
                         ),
                         entry.navigation(
                             key = "repositories",
                             icon = Icons.Default.Public,
                             title = stringResource(R.string.st_repositories),
                             summary = stringResource(R.string.mk_repo_connected, state.repoCount),
-                            onClick = onOpenMarketplace
+                            onClick = { onOpenSources(SourcesPage.COLLECTIONS) }
                         ),
                         if (state.updateCount > 0) {
                             entry.navigation(
@@ -890,7 +891,7 @@ fun SettingsScreen(
                                 title = stringResource(R.string.st_extension_updates),
                                 summary = stringResource(R.string.st_ready_install),
                                 badge = state.updateCount.toString(),
-                                onClick = onOpenMarketplace
+                                onClick = { onOpenSources(SourcesPage.MINE) }
                             )
                         } else {
                             null

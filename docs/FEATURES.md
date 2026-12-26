@@ -57,6 +57,13 @@ Moved from CLAUDE.md. One heading per feature.
   megaplay embeds decrypt with a fixed AES key; `ImagePrefixStrippingDataSource` strips the fake
   PNG header some anime CDNs put before TS segments.
 
+- **How Sources looks (phone and tablet).** `MarketplaceScreen` has three pages (`SourcesPage`): Yours,
+  Find more and Collections; each row in Settings opens its own. Yours says how many are ready, how
+  they are asked, and offers to update or clear out ones marked `DOWN`; rows are carried by a handle
+  (`rememberRowCarry`, shared with Home rows in Settings). Find more leaves out what is already added
+  unless it is searched for, and folds the ones that stopped working away. A source's colour and shape
+  come from its key (`sourceSeed`). The TV has its own screen and shares only the view model.
+
 ## Catalog
 
 - **Catalog.** `extensions/index.json` is published; `app/src/main/assets/extensions/official-repo.json`
@@ -369,6 +376,15 @@ Moved from CLAUDE.md. One heading per feature.
   index, and to read the newer language tag; without it seeks in those files restart from zero.
   `ExternalPlayer` hands the stream, position, headers and plain web subtitles to another app using
   MX Player's extras, which is a convention and not a contract.
+
+- **How picture looks are shown.** `LookPainter` draws a still through `VideoShaderProgram`, the program
+  the player uses, so a preview is the real effect. The still is from what was watched or is playing, or
+  a drawn scene when there is none (`LookGallery.kt`). A look that moves (`moves`) moves in the big
+  preview, unless animations are off. Settings and the player's Looks page share the gallery; the TV
+  keeps its icon grid. A new preset needs a `LookGroup`, which the compiler asks for.
+- **App updates.** `UpdateScreen` shows one card that carries an update from found to installed.
+  `parseReleaseNotes` splits the GitHub notes: the first picture is the cover, a list whose points all
+  start in bold becomes cards, and other headings fold.
 
 ## Files on the device
 

@@ -111,6 +111,7 @@ import com.ivor.openstream.presentation.home.HomeScreen
 import com.ivor.openstream.presentation.library.LibraryScreen
 import com.ivor.openstream.presentation.lists.CustomListScreen
 import com.ivor.openstream.presentation.marketplace.MarketplaceScreen
+import com.ivor.openstream.presentation.marketplace.SourcesPage
 import com.ivor.openstream.presentation.person.PersonScreen
 import com.ivor.openstream.presentation.player.PlayerScreen
 import com.ivor.openstream.presentation.player.session.MiniPlayer
@@ -156,7 +157,9 @@ sealed class Screen(
     data object Update : Screen("update")
     data object Settings : Screen("settings")
     data object VideoShaders : Screen("video_shaders")
-    data object Marketplace : Screen("marketplace")
+    data object Marketplace : Screen("marketplace?page={page}") {
+        fun createRoute(page: SourcesPage?) = if (page == null) "marketplace" else "marketplace?page=$page"
+    }
     data object Calendar : Screen("calendar")
     data object Stats : Screen("stats")
     data object Person : Screen("person/{personId}") {
@@ -601,7 +604,7 @@ fun AppNavigation(
                 screen(Screen.Settings.route) {
                     SettingsScreen(
                         onBackClick = { navController.popBackStack() },
-                        onOpenMarketplace = { navController.navigate(Screen.Marketplace.route) },
+                        onOpenSources = { navController.navigate(Screen.Marketplace.createRoute(it)) },
                         onOpenProfiles = { navController.navigate(Screen.Profiles.route) },
                         onOpenVideoShaders = { navController.navigate(Screen.VideoShaders.route) },
                         onOpenUpdates = { navController.navigate(Screen.Update.route) }
@@ -621,9 +624,13 @@ fun AppNavigation(
                     )
                 }
 
-                screen(Screen.Marketplace.route) {
+                screen(
+                    route = Screen.Marketplace.route,
+                    arguments = listOf(navArgument("page") { type = NavType.StringType; nullable = true })
+                ) { entry ->
                     MarketplaceScreen(
-                        onBackClick = { navController.popBackStack() }
+                        onBackClick = { navController.popBackStack() },
+                        startPage = SourcesPage.entries.firstOrNull { it.name == entry.arguments?.getString("page") }
                     )
                 }
 

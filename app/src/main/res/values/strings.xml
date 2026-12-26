@@ -1650,4 +1650,101 @@
     <string name="welcome_look">Light or dark?</string>
     <string name="welcome_like_phone">Like my phone</string>
     <string name="welcome_watch">Start watching</string>
+    <!-- Sources, picture looks and app updates on phones and tablets -->
+    <string name="cd_expanded">Open</string>
+    <string name="cd_collapsed">Folded</string>
+    <string name="store_your_sources">Your sources</string>
+    <string name="store_subtitle">Where OpenStream looks for things to play</string>
+    <string name="store_page_mine">Yours</string>
+    <string name="store_page_find">Find more</string>
+    <string name="store_kind_movies">Movies</string>
+    <string name="store_kind_shows">Shows</string>
+    <string name="store_kind_anime">Anime</string>
+    <string name="store_kind_drama">Asian drama</string>
+    <string name="store_kind_dub">Dubbed</string>
+    <string name="store_kind_sub">Subtitled</string>
+    <string name="store_kind_4k">4K</string>
+    <string name="store_many_languages">Many languages</string>
+    <string name="store_add">Add</string>
+    <string name="store_added">Added</string>
+    <string name="store_adding">Adding…</string>
+    <string name="store_off">Turned off</string>
+    <string name="store_gone">Stopped working</string>
+    <string name="store_worked">Worked %1$d%% of the time</string>
+    <string name="store_backup">A backup for when the others find nothing</string>
+    <string name="store_slow">Can take a while to answer</string>
+    <string name="store_from">From %1$s</string>
+    <string name="store_updated">changed %1$s</string>
+    <string name="store_gone_body">This one has stopped working for everybody. You can safely remove it.</string>
+    <string name="store_rate_body">of the time it found something for you to play</string>
+    <string name="store_backup_body">Only asked when your other sources find nothing.</string>
+    <string name="store_new_body">Still being tried out, so it may have its off days.</string>
+    <string name="store_fine_body">Working well.</string>
+    <string name="store_none_on">Nothing to play from</string>
+    <string name="store_none_on_body">Turn on a source below, or find a new one.</string>
+    <string name="store_ready_one_body">When you press Play, this is where OpenStream looks.</string>
+    <string name="store_all_body">When you press Play, they are all asked at the same time.</string>
+    <string name="store_order_body">When you press Play, they are asked one by one from the top, until one has it.</string>
+    <string name="store_more_count">+%1$d</string>
+    <string name="store_drag">Hold the handle and drag your favourites to the top.</string>
+    <string name="store_stopped_body">%1$s can\'t find anything any more.</string>
+    <string name="store_clear_one">Remove it</string>
+    <string name="store_clear_all">Remove them</string>
+    <string name="store_no_list_body">We couldn\'t get the list of sources. Check your connection and try again.</string>
+    <string name="store_nothing_body">Try another word, or look through all of them.</string>
+    <string name="store_show_all">Show all</string>
+    <string name="store_have_all">You have them all</string>
+    <string name="store_have_all_body">Know somebody who shares more? Add their collection.</string>
+    <string name="store_your_collections">Your collections</string>
+    <string name="store_add_title">Got a link?</string>
+    <string name="store_add_body">People share sources as links: a collection, or a Stremio add-on. Paste one here. Add-ons that only have torrents can\'t play.</string>
+    <string name="store_paste_hint">Paste the link here</string>
+    <string name="store_paste">Paste</string>
+    <string name="store_remove_title">Remove %1$s?</string>
+    <string name="store_remove_none">You can add it again with its link.</string>
+    <string name="look_group_mood">Colour and mood</string>
+    <string name="look_group_anime">For anime</string>
+    <string name="look_group_fun">Just for fun</string>
+    <string name="look_group_yours">Your own</string>
+    <string name="look_hold">Hold to see it without</string>
+    <string name="look_off">Off</string>
+    <string name="look_off_body">Videos look the way they were made. Pick a look to change that.</string>
+    <string name="look_own_body">For people who write shaders</string>
+    <string name="look_own_sub">The shader you wrote</string>
+    <string name="look_note">A look is used on every video you play until you change it. HDR videos look a little less bright with one on.</string>
+    <string name="up_is_here">%1$s is here</string>
+    <string name="up_you_have">You have %1$s</string>
+    <string name="up_all_versions">All versions</string>
+    <plurals name="store_ready">
+        <item quantity="one">%d source ready</item>
+        <item quantity="other">%d sources ready</item>
+    </plurals>
+    <plurals name="store_updates">
+        <item quantity="one">%d source has an update</item>
+        <item quantity="other">%d sources have an update</item>
+    </plurals>
+    <plurals name="store_stopped">
+        <item quantity="one">%d source has stopped working</item>
+        <item quantity="other">%d sources have stopped working</item>
+    </plurals>
+    <plurals name="store_gone_list">
+        <item quantity="one">%d that stopped working</item>
+        <item quantity="other">%d that stopped working</item>
+    </plurals>
+    <plurals name="store_working">
+        <item quantity="one">%d working source</item>
+        <item quantity="other">%d working sources</item>
+    </plurals>
+    <plurals name="store_removed">
+        <item quantity="one">%d source removed</item>
+        <item quantity="other">%d sources removed</item>
+    </plurals>
+    <plurals name="store_remove_body">
+        <item quantity="one">The source you added from it goes too.</item>
+        <item quantity="other">The %d sources you added from it go too.</item>
+    </plurals>
+    <plurals name="up_changes">
+        <item quantity="one">%d change</item>
+        <item quantity="other">%d changes</item>
+    </plurals>
 </resources>
