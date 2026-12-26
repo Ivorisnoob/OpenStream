@@ -227,6 +227,16 @@ Moved from CLAUDE.md. One heading per feature.
   filters to discover calls and checks everything else against the US rating (G/PG,
   TV-Y..TV-PG; unrated is hidden); Home hides Settings and leaving takes a hold on the avatar.
   `include_adult=false` is added to every TMDB request.
+- **Profile pictures.** `profiles.avatar` holds a `ProfilePicture`: a drawn `StreamFace` (shape, colour,
+  eyes, mouth, what it wears, blush) and optionally a photo over it. The face is six saved numbers, so
+  its sets in `StreamFaceDrawing.kt` only grow at the end; the icons profiles used to have map to the
+  ready-made characters. Its colours are its own in every theme; pages about someone use a scheme from
+  the accent (`profileSeed`). Faces blink and look about (`FaceLife`) unless animations are off. A photo
+  is a 512 px square copy in `noBackupFilesDir/profile_photos` (`ProfilePhotos`); it is never in a
+  backup, which carries the face instead, and unused ones are deleted on launch and after an edit.
+- **"Who's watching?"** (`WhoIsWatching.kt`). The tapped picture's shape grows over the screen, then
+  fades into Home or becomes the PIN page (`PinPad`), where the face shuts its eyes while you type. The
+  parental PIN uses the same page. Making and editing is one sheet (`ProfileEditor.kt`).
 
 ## Home rows
 

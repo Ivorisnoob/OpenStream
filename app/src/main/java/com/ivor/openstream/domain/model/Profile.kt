@@ -4,7 +4,7 @@ package com.ivor.openstream.domain.model
 data class Profile(
     val id: Long,
     val name: String,
-    /** Built-in avatar key; the UI maps it to an icon and color role. */
+    /** Their picture, as [ProfilePicture] saves it. */
     val avatar: String,
     /** Home and Search only show titles rated for children; Settings sits behind a hold gesture. */
     val isKids: Boolean,

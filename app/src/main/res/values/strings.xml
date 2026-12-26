@@ -782,6 +782,24 @@
 
     <!-- Supplement: person / profiles / history -->
     <string name="ps_died">Died %1$s</string>
+    <string name="pf_hey">hey %1$s</string>
+    <string name="pf_surprise">Surprise me</string>
+    <string name="pf_use_photo">Use a photo</string>
+    <string name="pf_other_photo">Another photo</string>
+    <string name="pf_remove_photo">Back to the face</string>
+    <string name="pf_photo_failed">That photo wouldn\'t open. Try another one.</string>
+    <string name="pf_poke">Poke</string>
+    <string name="pf_part_characters">Characters</string>
+    <string name="pf_part_shape">Shape</string>
+    <string name="pf_part_colour">Colour</string>
+    <string name="pf_part_eyes">Eyes</string>
+    <string name="pf_part_mouth">Mouth</string>
+    <string name="pf_part_extra">Wearing</string>
+    <string name="pf_part_option">%1$s %2$d</string>
+    <string name="pf_blush">Rosy cheeks</string>
+    <string name="pf_pin_off">No PIN</string>
+    <string name="pf_pin_hint">A PIN keeps everyone else out of this profile.</string>
+    <string name="pf_delete_this">Delete this profile</string>
     <string name="pf_watch_as">Watch as %1$s</string>
     <string name="pf_edit_profile">Edit %1$s</string>
     <string name="pf_profile_tile_desc">Profile %1$s. Switch profile.</string>

@@ -19,13 +19,14 @@ import com.ivor.openstream.data.settings.NavBarStyle
 import com.ivor.openstream.data.settings.PipAction
 import com.ivor.openstream.data.settings.SourceSearchMode
 import com.ivor.openstream.data.settings.ThemeMode
-import kotlinx.coroutines.flow.first
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import com.ivor.openstream.domain.model.ProfilePicture
 import java.io.InputStream
 import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 /** What a restore added, for the confirmation message. */
 data class RestoreSummary(
@@ -42,7 +43,7 @@ class BackupFormatException(@StringRes val resId: Int) : Exception()
 /**
  * The user's library as one JSON file: every profile with its Watch Later, custom lists, watch
  * progress (which is also History) and hidden titles, plus app settings. Downloads aren't included;
- * they're video files tied to this device.
+ * they're video files tied to this device. Nor are profile photos: the face under one is saved instead.
  * Restoring merges: nothing already on the device is deleted, profiles and lists merge by name,
  * and progress keeps the newer row. A version 1 backup (from before profiles) goes into the
  * active profile.
@@ -68,7 +69,7 @@ class LibraryBackup @Inject constructor(
             profiles = profiles.all().map { profile ->
                 BackupProfile(
                     name = profile.name,
-                    avatar = profile.avatar,
+                    avatar = ProfilePicture.withoutPhoto(profile.avatar),
                     isKids = profile.isKids,
                     library = libraryOf(profile.id)
                 )
@@ -102,7 +103,7 @@ class LibraryBackup @Inject constructor(
 
         var total = MergeCounts()
         backup.profiles.forEach { profile ->
-            val profileId = profiles.findOrCreate(profile.name, profile.avatar, profile.isKids)
+            val profileId = profiles.findOrCreate(profile.name, ProfilePicture.withoutPhoto(profile.avatar), profile.isKids)
             total += restoreLibrary(profile.library, profileId)
         }
         // Version 1 kept one library at the top level: it belongs to whoever is restoring.
