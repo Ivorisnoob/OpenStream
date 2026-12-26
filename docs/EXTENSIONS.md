@@ -120,7 +120,8 @@ catalog stays forward-compatible: publishing an entry for a future engine does n
 `MarketplaceRanker` blends publisher signals with local evidence:
 
 - `installs` (log-scaled) and `rating` when the publisher reports them;
-- `status`, as a multiplier — a source flagged **down** sinks below a healthy one;
+- `status`, as a multiplier — a source flagged **down** sinks below a healthy one (in the official
+  repository `status: 0` means retired, and the entry is dropped before ranking);
 - `engine.priority` as curation order, so a repository that publishes **no** telemetry still ranks
   sensibly. The official repository publishes no install counts, because the app collects none;
 - the device's own success rate per extension, recorded by `StreamingRepositoryImpl` on every
@@ -157,7 +158,7 @@ an entry, installed right away when it serves streams and doesn't require config
 
 Add-ons listed in the official catalog were checked to return direct streams without an account
 or key for a movie and an episode when they were added (status `3`, Beta). Public add-on hosts move
-often; when one stops answering, mark it `0` (Down) or retire the entry.
+often; when one stops answering, retire it with status `0`.
 
 ## Runtime
 

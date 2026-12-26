@@ -27,7 +27,7 @@ as "Needs a newer app version".
 
 | `engine.type` | Use it for | Fields |
 | --- | --- | --- |
-| `vidking-direct` | A route of the Vidking API (`api.speedracelight.com/<route>/sources-with-title`) | `endpoint` (e.g. `cdn/sources-with-title`), optional `language`, `qualityFilter` |
+| `vidking-direct` | No live source uses this: the API moved and refuses the app (see `CLAUDE.md`). A route of the Vidking API (`<route>/sources-with-title`) | `endpoint` (e.g. `cdn/sources-with-title`), optional `language`, `qualityFilter` |
 | `web-embed` | Any web player page the app can load in a hidden browser and record the video requests of | `movieUrl` and/or `tvUrl` |
 | `vidking-webview` | The built-in Vidking page fallback; there is already one, don't add another | none |
 | `anikoto` / `reanime` / `animepahe` | Anime sites with a built-in scraper; point `endpoint` at the site's current domain when it moves | `endpoint` (e.g. `https://anikototv.to`) |
@@ -83,7 +83,7 @@ Rules the catalog follows:
 - **`language`**: `Multi`, or the language of the audio when the route is a dub (`English`,
   `Hindi`…). The Audio page uses this to offer the route as a language choice.
 - **`status`**: `3` (Beta) for anything new, `1` (Online) once it has worked for a while, `2` (Slow),
-  `0` (Down).
+  `0` (retired: the app no longer shows or uses it).
 - **`fallback: true` is required for `web-embed`.** Web players load a whole page in a hidden
   browser, so they only run when the direct routes return nothing, or when the user asks for
   "Find more" sources.
@@ -111,7 +111,7 @@ a description is missing, or a web player is not marked as a fallback.
 
 Then try it in the app: install a debug build, open **Settings → Extension marketplace**, install
 the source, and play a movie and a TV episode. Web players only run as a fallback, so to test one
-on its own, disable the Vidking routes under **Installed** first. **Settings → Sources** in the
+on its own, disable the direct sources under **Installed** first. **Settings → Sources** in the
 player shows which source each stream came from.
 
 ### 5. Open a pull request
@@ -128,7 +128,10 @@ Use a title like `extensions: add Sage (web player)` and include:
   compares its bundled copy with the published one entry by entry, and the higher `versionCode`
   wins.
 - **To retire a source**, don't delete it: set `"status": 0`, bump `versionCode`, and say why in the
-  description. A deleted entry would live on in older APKs that bundled it.
+  description. The app then drops it from the marketplace and from every search. A deleted entry would
+  come back from whichever copy (bundled or published) still has it. App versions that predate this
+  rule keep running the source and only label it Down. To bring one back, set another status and bump
+  `versionCode` again.
 
 ## Things that are not accepted
 

@@ -9,6 +9,10 @@ import com.ivor.openstream.R
 import com.ivor.openstream.data.downloads.DownloadStorageExporter
 import com.ivor.openstream.data.downloads.ExportState
 import com.ivor.openstream.data.local.entity.DownloadEntity
+import com.ivor.openstream.data.local.entity.WatchProgressEntity
+import com.ivor.openstream.domain.model.WatchProgress
+import com.ivor.openstream.domain.repository.WatchProgressRepository
+import kotlinx.coroutines.flow.map
 import com.ivor.openstream.data.local.entity.LocalMediaEntity
 import com.ivor.openstream.data.repository.LocalMediaRepository
 import com.ivor.openstream.data.subtitles.SavedSubtitleRepository
@@ -58,6 +62,8 @@ data class DownloadsUiState(
     val freeBytes: Long = 0L,
     /** Saved subtitles per movie or episode, by [SavedSubtitleRepository.keyFor]. */
     val subtitleCounts: Map<String, Int> = emptyMap(),
+    /** How far each movie or episode has been watched, by [WatchProgressEntity.idFor]. */
+    val progress: Map<String, WatchProgress> = emptyMap(),
     val selectedTab: DownloadTab = DownloadTab.DOWNLOADS,
     val localFiles: List<LocalMediaEntity> = emptyList(),
     val sortOrder: LocalMediaSortOrder = LocalMediaSortOrder.DATE_ADDED_DESC,
@@ -69,7 +75,21 @@ data class DownloadsUiState(
         SavedSubtitleRepository.keyFor(download.mediaType, download.tmdbId, download.season, download.episode)
     ] ?: 0
 
+    fun progressOf(download: DownloadEntity): WatchProgress? =
+        progress[WatchProgressEntity.idFor(download.mediaType, download.tmdbId, download.season, download.episode)]
+
     val isEmpty: Boolean get() = !isLoading && inProgress.isEmpty() && library.isEmpty()
+}
+
+/**
+ * What to play of a title: the one that was left half way, or the first unwatched one after the
+ * last that was finished. [items] are in episode order. Everything seen starts over.
+ */
+internal fun upNext(items: List<DownloadEntity>, progressOf: (DownloadEntity) -> WatchProgress?): DownloadEntity {
+    val latest = items.filter { progressOf(it) != null }.maxByOrNull { progressOf(it)?.updatedAt ?: 0L } ?: return items.first()
+    if (progressOf(latest)?.completed == false) return latest
+    fun unseen(item: DownloadEntity) = progressOf(item)?.completed != true
+    return items.drop(items.indexOf(latest) + 1).firstOrNull(::unseen) ?: items.firstOrNull(::unseen) ?: items.first()
 }
 
 @HiltViewModel
@@ -79,7 +99,8 @@ class DownloadViewModel @Inject constructor(
     private val localMediaRepository: LocalMediaRepository,
     val storageExporter: DownloadStorageExporter,
     private val downloadStorage: DownloadStorage,
-    savedSubtitles: SavedSubtitleRepository
+    savedSubtitles: SavedSubtitleRepository,
+    watchProgress: WatchProgressRepository
 ) : ViewModel() {
 
     private val _selectedTab = MutableStateFlow(DownloadTab.DOWNLOADS)
@@ -108,11 +129,13 @@ class DownloadViewModel @Inject constructor(
 
     val uiState: StateFlow<DownloadsUiState> = combine(
         repository.getAllDownloads(),
-        savedSubtitles.observeCounts(),
+        savedSubtitles.observeCounts().combine(
+            watchProgress.allProgress().map { all -> all.associateBy { WatchProgressEntity.idFor(it.mediaType, it.tmdbId, it.season, it.episode) } }
+        ) { counts, progress -> counts to progress },
         localMediaRepository.getAllLocalMedia(),
         localFilter,
         storageExporter.exportStates
-    ) { downloads, subtitleCounts, localMedia, filter, exportStates ->
+    ) { downloads, (subtitleCounts, progress), localMedia, filter, exportStates ->
         val completed = downloads.filter { it.status == DownloadStatus.COMPLETED }
 
         val filteredLocal = if (filter.query.isBlank()) {
@@ -146,6 +169,7 @@ class DownloadViewModel @Inject constructor(
             // Free space where downloads go: internal storage or the SD card chosen in Settings.
             freeBytes = downloadStorage.currentRoot().usableSpace,
             subtitleCounts = subtitleCounts,
+            progress = progress,
             selectedTab = filter.tab,
             localFiles = sortedLocal,
             sortOrder = filter.sortOrder,

@@ -14,6 +14,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import com.ivor.openstream.domain.model.AnimeCatalog
 import com.ivor.openstream.domain.model.BrowseGenre
+import com.ivor.openstream.domain.model.GenreShelf
 import com.ivor.openstream.domain.model.StreamingService
 import com.ivor.openstream.di.NetworkModule
 import kotlinx.coroutines.awaitAll
@@ -209,6 +210,52 @@ class AnimeRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun discoverShelf(shelf: GenreShelf): Result<List<AnimeDto>> = runCatching {
+        fun filters(genres: String, votes: Int) = buildMap {
+            put("sort_by", "popularity.desc")
+            put("include_adult", "false")
+            put("vote_count.gte", "$votes")
+            if (genres.isNotEmpty()) put("with_genres", genres)
+            shelf.keywords?.let { put("with_keywords", it) }
+            putAll(shelf.filters)
+        }
+        coroutineScope {
+            // A kids profile's own limits come last, so they win over the shelf's.
+            val films = shelf.movieGenres?.let { genres ->
+                async { api.discoverMovieWith(filters(genres, shelf.votes) + kids.movieDiscoverParams()).results.map { it.copy(mediaType = "movie") } }
+            }
+            val series = shelf.tvGenres?.let { genres ->
+                async { api.discoverTvWith(filters(genres, shelf.votes / 3) + kids.tvDiscoverParams()).results.map { it.copy(mediaType = "tv") } }
+            }
+            val combined = (films?.await().orEmpty() + series?.await().orEmpty())
+                .filter { it.posterPath != null }
+                .sortedByDescending { it.popularity ?: 0.0 }
+            kids.filter(combined, moviesPreFiltered = true)
+        }
+    }
+
+    override suspend fun discoverByLength(mediaType: String, minutes: IntRange): Result<List<AnimeDto>> = runCatching {
+        val isMovie = mediaType == "movie"
+        val filters = mapOf(
+            "sort_by" to "popularity.desc",
+            "include_adult" to "false",
+            "with_runtime.gte" to "${minutes.first}",
+            "with_runtime.lte" to "${minutes.last}",
+            "vote_count.gte" to if (isMovie) "100" else "50"
+        )
+        val found = if (isMovie) {
+            api.discoverMovieWith(filters + kids.movieDiscoverParams()).results
+        } else {
+            api.discoverTvWith(filters + kids.tvDiscoverParams()).results
+                .filterNot { show -> show.genreIds.orEmpty().any { it in NOT_FOR_AN_EVENING } }
+        }
+        kids.filter(found.filter { it.posterPath != null }.map { it.copy(mediaType = mediaType) }, moviesPreFiltered = true)
+    }
+
+    override suspend fun getShortDetails(id: Int, mediaType: String): Result<AnimeDetailsDto> = runCatching {
+        if (mediaType == "movie") api.getMovieDetails(id, appendToResponse = null) else api.getAnimeDetails(id, appendToResponse = null)
+    }
+
     override suspend fun searchAnime(
         query: String,
         page: Int,
@@ -295,5 +342,8 @@ class AnimeRepositoryImpl @Inject constructor(
         const val SERVICE_ROW_SIZE = 20
         const val RECENT_EPISODE_DAYS = 7L
         const val DEFAULT_WATCH_REGION = "US"
+
+        /** News and talk shows: long lists of episodes nobody starts because they have half an hour. */
+        val NOT_FOR_AN_EVENING = setOf(10763, 10767)
     }
 }

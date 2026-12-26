@@ -269,7 +269,8 @@ private object MatroskaSeekRecovery {
         if (payloadPosition + cuesSize > segmentEnd) return null
         val payload = readAt(uri, payloadPosition, cuesSize.toInt(), dataSourceFactory) ?: return null
         if (payload.size != cuesSize.toInt()) return null
-        val cues = MatroskaEbml.parseCues(payload, head.timecodeScale) ?: return null
+        val videoTrack = head.tracks.firstOrNull { it.type == MatroskaEbml.TRACK_TYPE_VIDEO }?.number
+        val cues = MatroskaEbml.parseCues(payload, head.timecodeScale, videoTrack) ?: return null
         return buildSeekMap(cues, segmentStart, segmentEnd, durationUs)
     }
 
@@ -566,6 +567,7 @@ internal object MatroskaEbml {
     const val ID_TRACKS = 0x1654AE6BL
     const val ID_TRACK_ENTRY = 0xAEL
     const val ID_TRACK_NUMBER = 0xD7L
+    const val ID_TRACK_TYPE = 0x83L
     const val ID_LANGUAGE = 0x22B59CL
     const val ID_LANGUAGE_BCP47 = 0x22B59DL
     const val ID_CLUSTER = 0x1F43B675L
@@ -573,10 +575,13 @@ internal object MatroskaEbml {
     const val ID_CUE_POINT = 0xBBL
     const val ID_CUE_TIME = 0xB3L
     const val ID_CUE_TRACK_POSITIONS = 0xB7L
+    const val ID_CUE_TRACK = 0xF7L
     const val ID_CUE_CLUSTER_POSITION = 0xF1L
+    const val TRACK_TYPE_VIDEO = 1L
 
     internal class Track(
         val number: Int,
+        val type: Long?,
         val language: String?,
         val languageBcp47: String?
     )
@@ -684,20 +689,31 @@ internal object MatroskaEbml {
         }
     }
 
-    fun parseCues(data: ByteArray, timecodeScale: Long): Cues? {
+    /**
+     * The places a seek can start from, one per cluster. Many files index their subtitles as well,
+     * so several entries share a cluster, and a subtitle's cluster need not hold a video keyframe.
+     * Only [videoTrack]'s entries are used, or every entry when it is unknown or has none.
+     */
+    fun parseCues(data: ByteArray, timecodeScale: Long, videoTrack: Int?): Cues? =
+        videoTrack?.let { readCues(data, timecodeScale, it) } ?: readCues(data, timecodeScale, null)
+
+    private fun readCues(data: ByteArray, timecodeScale: Long, track: Int?): Cues? {
         val limit = data.size
         val times = LongList()
         val positions = LongList()
+        var lastCluster = -1L
         var position = 0
         while (position < limit) {
             val header = readHeader(data, position, limit) ?: return null
             if (!isComplete(header, limit)) return null
             val childEnd = (header.contentStart + header.contentSize).toInt()
             if (header.id == ID_CUE_POINT) {
-                val point = parseCuePoint(data, header.contentStart, childEnd, timecodeScale)
-                    ?: return null
-                times.add(point.first)
-                positions.add(point.second)
+                val point = parseCuePoint(data, header.contentStart, childEnd, timecodeScale, track)
+                if (point != null && point.second != lastCluster) {
+                    times.add(point.first)
+                    positions.add(point.second)
+                    lastCluster = point.second
+                }
             }
             position = childEnd
         }
@@ -739,6 +755,7 @@ internal object MatroskaEbml {
 
     private fun parseTrackEntry(data: ByteArray, start: Int, end: Int, out: MutableList<Track>) {
         var number: Long? = null
+        var type: Long? = null
         var language: String? = null
         var languageBcp47: String? = null
         var position = start
@@ -748,6 +765,7 @@ internal object MatroskaEbml {
             val childEnd = (header.contentStart + header.contentSize).toInt()
             when (header.id) {
                 ID_TRACK_NUMBER -> number = readUnsigned(data, header.contentStart, childEnd)
+                ID_TRACK_TYPE -> type = readUnsigned(data, header.contentStart, childEnd)
                 ID_LANGUAGE -> language = readString(data, header.contentStart, childEnd)
                 ID_LANGUAGE_BCP47 -> languageBcp47 = readString(data, header.contentStart, childEnd)
             }
@@ -755,7 +773,7 @@ internal object MatroskaEbml {
         }
         val trackNumber = number
         if (trackNumber != null && trackNumber in 1..Int.MAX_VALUE.toLong()) {
-            out += Track(trackNumber.toInt(), language, languageBcp47)
+            out += Track(trackNumber.toInt(), type, language, languageBcp47)
         }
     }
 
@@ -763,7 +781,8 @@ internal object MatroskaEbml {
         data: ByteArray,
         start: Int,
         end: Int,
-        timecodeScale: Long
+        timecodeScale: Long,
+        track: Int?
     ): Pair<Long, Long>? {
         var timeUs: Long? = null
         var clusterPosition: Long? = null
@@ -781,7 +800,7 @@ internal object MatroskaEbml {
                 }
                 ID_CUE_TRACK_POSITIONS -> {
                     if (clusterPosition == null) {
-                        clusterPosition = firstClusterPosition(data, header.contentStart, childEnd)
+                        clusterPosition = clusterPositionFor(track, data, header.contentStart, childEnd)
                     }
                 }
             }
@@ -792,19 +811,23 @@ internal object MatroskaEbml {
         return if (time != null && cluster != null) time to cluster else null
     }
 
-    private fun firstClusterPosition(data: ByteArray, start: Int, end: Int): Long? {
+    /** The cluster this entry points at, or null when it is about a track other than [track]. */
+    private fun clusterPositionFor(track: Int?, data: ByteArray, start: Int, end: Int): Long? {
         var position = start
-        var result: Long? = null
+        var cluster: Long? = null
+        var cueTrack: Long? = null
         while (position < end) {
-            val header = readHeader(data, position, end) ?: return result
-            if (!isComplete(header, end)) return result
+            val header = readHeader(data, position, end) ?: break
+            if (!isComplete(header, end)) break
             val childEnd = (header.contentStart + header.contentSize).toInt()
-            if (header.id == ID_CUE_CLUSTER_POSITION && result == null) {
-                result = readUnsigned(data, header.contentStart, childEnd)
+            when (header.id) {
+                ID_CUE_TRACK -> cueTrack = readUnsigned(data, header.contentStart, childEnd)
+                ID_CUE_CLUSTER_POSITION ->
+                    if (cluster == null) cluster = readUnsigned(data, header.contentStart, childEnd)
             }
             position = childEnd
         }
-        return result
+        return cluster.takeIf { track == null || cueTrack == track.toLong() }
     }
 
     private fun readElementId(data: ByteArray, start: Int, limit: Int): Pair<Long, Int>? {

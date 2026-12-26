@@ -129,13 +129,20 @@ fun PlayerPanelHost(
                 modifier = Modifier.align(Alignment.CenterEnd)
             ) {
                 Surface(
-                    // Inner edge rounds with the extraLarge token; the outer edge stays square.
-                    shape = ExpressiveShapes.extraLarge.copy(
+                    // On a TV it is part of the screen's edge; on a phone or tablet it floats over the video.
+                    shape = if (tvControls) ExpressiveShapes.extraLarge.copy(
                         topEnd = CornerSize(0.dp),
                         bottomEnd = CornerSize(0.dp)
-                    ),
+                    ) else ExpressiveShapes.extraLarge,
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier
+                        .then(
+                            // The insets used here are not applied a second time to the content.
+                            if (tvControls) Modifier
+                            else Modifier
+                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Vertical))
+                                .padding(12.dp)
+                        )
                         .fillMaxHeight()
                         .width(400.dp)
                         .focusRequester(panelFocus)

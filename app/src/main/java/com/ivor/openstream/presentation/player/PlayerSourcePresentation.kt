@@ -53,11 +53,15 @@ fun VideoServer.repoLabel(context: Context): String? {
     }
 }
 
+/** The line under a server in source lists: who serves it, where it comes from and what it is. */
+fun VideoServer.sourceDetails(context: Context): String =
+    listOf(sourceOrigin(context), sourceSummary(context)).filter { it.isNotBlank() }.joinToString(" · ")
+
 /**
- * The line under a server in source lists: who serves it, where it comes from and what it is.
- * The extension's name is added only when neither the provider nor the server already shows it.
+ * Who serves it and where it comes from. The extension's name is added only when neither the
+ * provider nor the server already shows it.
  */
-fun VideoServer.sourceDetails(context: Context): String = buildList {
+fun VideoServer.sourceOrigin(context: Context): String = buildList {
     add(providerName)
     origin?.extensionName
         ?.takeIf { extension ->
@@ -67,5 +71,4 @@ fun VideoServer.sourceDetails(context: Context): String = buildList {
         }
         ?.let(::add)
     repoLabel(context)?.let(::add)
-    add(sourceSummary(context))
 }.filter { it.isNotBlank() }.joinToString(" · ")

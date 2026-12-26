@@ -1,15 +1,18 @@
 package com.ivor.openstream.presentation.profiles
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivor.openstream.R
+import com.ivor.openstream.data.images.ProfilePhotos
 import com.ivor.openstream.data.repository.ProfileRepository
 import com.ivor.openstream.data.settings.AppSettingsStore
 import com.ivor.openstream.domain.model.Profile
 import com.ivor.openstream.presentation.player.session.PlaybackSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -20,7 +23,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** Profiles for the picker, the Home avatar and Settings → Profiles. */
 @HiltViewModel
@@ -28,6 +30,7 @@ class ProfilesViewModel @Inject constructor(
     private val repository: ProfileRepository,
     private val playbackSession: PlaybackSession,
     private val settings: AppSettingsStore,
+    private val photos: ProfilePhotos,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -59,6 +62,9 @@ class ProfilesViewModel @Inject constructor(
     fun dismissLaunchPicker() {
         launchChoiceMade.value = true
     }
+
+    /** Copies a picked photo into the app; its name, or null when it can't be opened. */
+    suspend fun addPhoto(source: Uri): String? = photos.add(source)
 
     fun create(name: String, avatar: String, isKids: Boolean) {
         if (name.isBlank()) return

@@ -1,5 +1,8 @@
 # OpenStream Implementation Plan
 
+> **Old planning document.** Kept for background only; it does not describe the app as it is now.
+> See `docs/FEATURES.md` for how things work.
+
 > **Goal:** Build a beautiful, expressive Android anime streaming app using Material 3 Expressive design with Vidking as the streaming backend.
 
 ---

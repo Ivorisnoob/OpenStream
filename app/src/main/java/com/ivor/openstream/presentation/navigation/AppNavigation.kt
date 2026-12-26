@@ -1,124 +1,143 @@
 package com.ivor.openstream.presentation.navigation
 
-import com.ivor.openstream.data.local.entity.LOCAL_MEDIA_TYPE
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
-import com.ivor.openstream.R
-import androidx.navigation.NavHostController
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import com.ivor.openstream.presentation.details.DetailsScreen
-import com.ivor.openstream.presentation.person.PersonScreen
-import com.ivor.openstream.presentation.home.HomeScreen
-import com.ivor.openstream.presentation.downloads.DownloadsScreen
-import com.ivor.openstream.presentation.player.PlayerScreen
-import com.ivor.openstream.presentation.search.SearchScreen
-import com.ivor.openstream.presentation.watch_history.WatchHistoryScreen
-import com.ivor.openstream.presentation.watch_later.WatchLaterScreen
-import com.ivor.openstream.presentation.update.UpdateScreen
-import com.ivor.openstream.presentation.settings.SettingsScreen
-import com.ivor.openstream.presentation.settings.VideoShaderSettingsScreen
-import com.ivor.openstream.presentation.marketplace.MarketplaceScreen
-import com.ivor.openstream.presentation.player.session.MiniPlayer
-import com.ivor.openstream.presentation.lists.CustomListScreen
-import com.ivor.openstream.data.settings.NavBarStyle
-import com.ivor.openstream.data.settings.StartScreen
-import com.ivor.openstream.presentation.profiles.ManageProfilesScreen
-import com.ivor.openstream.presentation.profiles.ProfilesViewModel
-import com.ivor.openstream.presentation.profiles.WhoIsWatchingScreen
-import androidx.activity.compose.BackHandler
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.ivor.openstream.presentation.welcome.WelcomeSheet
-import com.ivor.openstream.presentation.shortcuts.AppShortcut
-import com.ivor.openstream.presentation.shortcuts.ShortcutRequest
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import com.ivor.openstream.ui.theme.ExpressiveShapes
-import com.ivor.openstream.presentation.player.session.MiniPlayerViewModel
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.ui.unit.IntOffset
-import com.ivor.openstream.presentation.components.ExpressiveMotion
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import com.ivor.openstream.presentation.components.LocalWindowWidthClass
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NamedNavArgument
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.ivor.openstream.R
+import com.ivor.openstream.data.local.entity.LOCAL_MEDIA_TYPE
+import com.ivor.openstream.data.settings.NavBarStyle
+import com.ivor.openstream.data.settings.StartScreen
+import com.ivor.openstream.domain.model.BrowseGenre
+import com.ivor.openstream.presentation.components.ExpressiveMotion
+import com.ivor.openstream.presentation.components.LocalPageTint
+import com.ivor.openstream.presentation.components.LocalScreenTransition
+import com.ivor.openstream.presentation.components.LocalSharedTransition
+import com.ivor.openstream.presentation.components.LocalWindowWidthClass
+import com.ivor.openstream.presentation.components.PageTint
+import com.ivor.openstream.presentation.details.DetailsScreen
+import com.ivor.openstream.presentation.downloads.DownloadsScreen
+import com.ivor.openstream.presentation.home.HomeScreen
+import com.ivor.openstream.presentation.library.LibraryScreen
+import com.ivor.openstream.presentation.lists.CustomListScreen
+import com.ivor.openstream.presentation.marketplace.MarketplaceScreen
+import com.ivor.openstream.presentation.marketplace.SourcesPage
+import com.ivor.openstream.presentation.person.PersonScreen
+import com.ivor.openstream.presentation.player.PlayerScreen
+import com.ivor.openstream.presentation.player.session.MiniPlayer
+import com.ivor.openstream.presentation.player.session.CarryVideoAway
+import com.ivor.openstream.presentation.player.session.LocalVideoFlight
+import com.ivor.openstream.presentation.player.session.MiniPlayerViewModel
+import com.ivor.openstream.presentation.player.session.RisingDock
+import com.ivor.openstream.presentation.player.session.VideoFlightOverlay
+import com.ivor.openstream.presentation.player.session.rememberVideoFlight
+import com.ivor.openstream.presentation.profiles.ManageProfilesScreen
+import com.ivor.openstream.presentation.profiles.ProfilesViewModel
+import com.ivor.openstream.presentation.profiles.WhoIsWatchingScreen
+import com.ivor.openstream.presentation.search.SearchScreen
+import com.ivor.openstream.presentation.settings.SettingsScreen
+import com.ivor.openstream.presentation.settings.VideoShaderSettingsScreen
+import com.ivor.openstream.presentation.shortcuts.AppShortcut
+import com.ivor.openstream.presentation.shortcuts.ShortcutRequest
+import com.ivor.openstream.presentation.stats.StatsScreen
+import com.ivor.openstream.presentation.update.UpdateScreen
+import com.ivor.openstream.presentation.watch_history.WatchHistoryScreen
+import com.ivor.openstream.presentation.watch_later.WatchLaterScreen
+import com.ivor.openstream.presentation.welcome.WelcomeScreen
+import com.ivor.openstream.presentation.widget.ResumeRequest
+import com.ivor.openstream.ui.theme.ExpressiveShapes
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 sealed class Screen(
     val route: String,
@@ -128,14 +147,21 @@ sealed class Screen(
 ) {
     data object Home : Screen("home", "Home", R.string.nav_home, Icons.Default.Home)
     data object Search : Screen("search", "Search", R.string.nav_search, Icons.Default.Search)
+    data object Library : Screen("library")
+    data object Genre : Screen("genre/{genre}") {
+        fun createRoute(genre: BrowseGenre) = "genre/${genre.name}"
+    }
     data object WatchLater : Screen("watch_later", "Saved", R.string.nav_saved, Icons.Default.Bookmark)
     data object Downloads : Screen("downloads", "Downloads", R.string.nav_downloads, Icons.Default.Download)
     data object History : Screen("history", "History", R.string.nav_history, Icons.Default.History)
     data object Update : Screen("update")
     data object Settings : Screen("settings")
     data object VideoShaders : Screen("video_shaders")
-    data object Marketplace : Screen("marketplace")
+    data object Marketplace : Screen("marketplace?page={page}") {
+        fun createRoute(page: SourcesPage?) = if (page == null) "marketplace" else "marketplace?page=$page"
+    }
     data object Calendar : Screen("calendar")
+    data object Stats : Screen("stats")
     data object Person : Screen("person/{personId}") {
         fun createRoute(personId: Int) = "person/$personId"
     }
@@ -168,7 +194,7 @@ sealed class Screen(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun AppNavigation(
     navController: NavHostController = rememberNavController(),
@@ -176,13 +202,14 @@ fun AppNavigation(
     shortcutRequest: ShortcutRequest? = null,
     onShortcutHandled: () -> Unit = {},
     deepLinkRequest: DeepLinkRequest? = null,
-    onDeepLinkHandled: () -> Unit = {}
+    onDeepLinkHandled: () -> Unit = {},
+    resumeRequest: ResumeRequest? = null,
+    onResumeHandled: () -> Unit = {}
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
-    val bottomNavItems = listOf(Screen.Home, Screen.Search, Screen.WatchLater, Screen.Downloads, Screen.History)
-    val showBottomBar = currentDestination?.route in bottomNavItems.map { it.route }
+    val currentTab = DockTab.of(currentDestination?.route)
     val isCompact = windowSizeClass == WindowWidthSizeClass.Compact
     val isOnPlayer = currentDestination?.route?.startsWith("player/") == true
     val miniPlayerViewModel: MiniPlayerViewModel = hiltViewModel()
@@ -207,15 +234,42 @@ fun AppNavigation(
     val isOnline by appViewModel.isOnline.collectAsState()
     val navBarStyle by appViewModel.navBarStyle.collectAsState()
     val dockedNavBar = navBarStyle == NavBarStyle.DOCKED
-    var toolbarHeightPx by remember { mutableIntStateOf(0) }
+    val dockState = rememberDockState()
+    // Every page starts with the whole dock in view.
+    LaunchedEffect(currentDestination?.route) { dockState.unfold() }
+    // Something on the page has taken the whole screen, so the tabs step aside.
+    var pageCovered by remember { mutableStateOf(false) }
+    val pageTint = remember { PageTint() }
     var dockedBarHeightPx by remember { mutableIntStateOf(0) }
 
-    fun openTab(screen: Screen) {
-        navController.navigate(screen.route) {
+    fun openTab(route: String) {
+        navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
             restoreState = true
         }
+    }
+
+    fun openTab(screen: Screen) = openTab(screen.route)
+
+    // A second tap on the open tab goes back to its front page, then to the top of it (or, on
+    // Search, into the search box).
+    fun onTab(tab: DockTab) {
+        dockState.unfold()
+        val route = currentDestination?.route
+        when {
+            route == tab.route -> navController.currentBackStackEntry?.savedStateHandle?.set(
+                if (tab == DockTab.SEARCH) "focusSearch" else "scrollToTop",
+                System.currentTimeMillis()
+            )
+            currentTab == tab && navController.popBackStack(tab.route, inclusive = false) -> Unit
+            else -> openTab(tab.route)
+        }
+    }
+
+    // Saved, Downloads or History can be the page the app opens on; back from there has nowhere to go.
+    fun goBack() {
+        if (navController.previousBackStackEntry == null) openTab(DockTab.LIBRARY.route) else navController.popBackStack()
     }
 
     LaunchedEffect(shortcutRequest) {
@@ -243,11 +297,31 @@ fun AppNavigation(
         onDeepLinkHandled()
     }
 
-    // Last top-level tab the user was on, so the rail keeps showing where they came from on Details etc.
-    var lastTabRoute by rememberSaveable { mutableStateOf(Screen.Home.route) }
-    LaunchedEffect(currentDestination?.route) {
-        currentDestination?.route?.takeIf { route -> bottomNavItems.any { it.route == route } }?.let { lastTabRoute = it }
+    // A row tapped on the home screen widget. The row says whose it is, which answers "Who's
+    // watching?" too, but never for a profile with a PIN or one that is no longer active.
+    LaunchedEffect(resumeRequest) {
+        val request = resumeRequest ?: return@LaunchedEffect
+        val profile = profilesViewModel.activeProfile.filterNotNull().first()
+        if (profile.id == request.profileId && !profile.hasPin) {
+            profilesViewModel.dismissLaunchPicker()
+            showProfilePicker = false
+            val open = navController.currentBackStackEntry
+                ?.takeIf { it.destination.route == Screen.Player.route }?.arguments
+            val alreadyOpen = open != null &&
+                open.getString("mediaType") == request.mediaType && open.getInt("animeId") == request.tmdbId &&
+                open.getInt("season") == request.season && open.getInt("episode") == request.episode
+            if (!alreadyOpen) {
+                navController.navigate(
+                    Screen.Player.createRoute(request.mediaType, request.tmdbId, request.season, request.episode)
+                ) { popUpTo(Screen.Player.route) { inclusive = true } }
+            }
+        }
+        onResumeHandled()
     }
+
+    // Last top-level tab the user was on, so the rail keeps showing where they came from on Details etc.
+    var lastTab by rememberSaveable { mutableStateOf(DockTab.HOME) }
+    LaunchedEffect(currentTab) { currentTab?.let { lastTab = it } }
     // Tablets keep the rail on every screen but the player; phones only show the toolbar on tabs.
     val showRail = !isCompact && !isOnPlayer
     // "Remove animations" kills screen transitions as well as in-screen motion.
@@ -255,12 +329,33 @@ fun AppNavigation(
     // Set when the mini player opens the player, so it rises out of the card instead of fading in.
     var playerFromMini by remember { mutableStateOf(false) }
     LaunchedEffect(isOnPlayer) { if (!isOnPlayer) playerFromMini = false }
-    // The player stays in this list until its exit animation ends. The mini player waits for that:
-    // its video view would take the surface from the player while it is still sliding away.
+    // The player stays in this list until its exit animation ends. The mini player waits for that, or
+    // for the video to land on it: its video view takes the surface from the player.
     val visibleEntries by navController.visibleEntries.collectAsState()
     val playerOnScreen = visibleEntries.any { it.destination.route == Screen.Player.route }
+    val flight = rememberVideoFlight()
+    val castStatus by miniPlayerViewModel.session.castStatus.collectAsState()
+    val nativeHdr by miniPlayerViewModel.session.nativeHdr.collectAsState()
+    SideEffect {
+        flight.onPlayer = isOnPlayer
+        // HDR video is drawn in a window of its own, which can't be shrunk or rounded.
+        flight.carries = animatedNav && nowPlaying != null && (!nativeHdr || castStatus.isCasting)
+    }
+    LaunchedEffect(flight.active) { if (flight.active) flight.liftsDock = true }
+    LaunchedEffect(isOnPlayer, playerOnScreen) {
+        if (isOnPlayer || !playerOnScreen) {
+            flight.landed = false
+        } else {
+            snapshotFlow { flight.active && flight.progress >= 1f }.first { it }
+            flight.landed = true
+        }
+    }
 
-    CompositionLocalProvider(LocalWindowWidthClass provides windowSizeClass) {
+    CompositionLocalProvider(
+        LocalWindowWidthClass provides windowSizeClass,
+        LocalPageTint provides pageTint,
+        LocalVideoFlight provides flight
+    ) {
     Row(modifier = Modifier.fillMaxSize()) {
         AnimatedVisibility(
             visible = showRail,
@@ -269,33 +364,30 @@ fun AppNavigation(
         ) {
             // Compact rail (labels under icons) on the page's own background, centered on the
             // edge: it reads as part of the screen rather than a separate drawer strip.
+            Box(Modifier.background(MaterialTheme.colorScheme.background)) {
+            Crossfade(pageTint.paint, animationSpec = ExpressiveMotion.finiteEffectsSpec(), label = "Rail colour", modifier = Modifier.matchParentSize()) { paint ->
+                Box(Modifier.fillMaxSize().drawBehind { paint?.invoke(this) })
+            }
             WideNavigationRail(
                 modifier = Modifier.fillMaxHeight(),
                 // Clear of a display cutout too, which sits on this edge when a phone is on its side.
                 windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
                 colors = WideNavigationRailDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = Color.Transparent
                 ),
                 arrangement = Arrangement.Center
             ) {
-                bottomNavItems.forEach { screen ->
-                    val selected = screen.route == lastTabRoute
+                DockTab.entries.forEach { tab ->
+                    val selected = tab == lastTab
                     WideNavigationRailItem(
                         selected = selected,
                         railExpanded = false,
-                        onClick = {
-                            if (selected && screen.route == Screen.Search.route) {
-                                navController.currentBackStackEntry?.savedStateHandle?.set(
-                                    "focusSearch",
-                                    System.currentTimeMillis()
-                                )
-                            }
-                            openTab(screen)
-                        },
-                        icon = { Icon(screen.icon!!, contentDescription = null) },
-                        label = { screen.labelRes?.let { Text(stringResource(it)) } ?: Text(screen.label) }
+                        onClick = { onTab(tab) },
+                        icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
+                        label = { Text(stringResource(tab.label)) }
                     )
                 }
+            }
             }
         }
 
@@ -303,12 +395,15 @@ fun AppNavigation(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
+                .nestedScroll(dockState.connection)
                 // The rail already sits on the start edge, so screens beside it don't pad for it.
                 .then(
                     if (showRail) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
                     else Modifier
                 )
         ) {
+            SharedTransitionLayout {
+            CompositionLocalProvider(LocalSharedTransition provides this) {
             NavHost(
                 navController = navController,
                 startDestination = startRoute,
@@ -318,8 +413,12 @@ fun AppNavigation(
                 popEnterTransition = { with(NavTransitions) { popEnter(animatedNav) } },
                 popExitTransition = { with(NavTransitions) { popExit(animatedNav) } }
             ) {
-                composable(Screen.Home.route) {
+                screen(Screen.Home.route) { backStackEntry ->
+                    val scrollToTop = backStackEntry.savedStateHandle.getStateFlow("scrollToTop", 0L).collectAsState().value
                     HomeScreen(
+                        scrollToTop = scrollToTop,
+                        onCover = { pageCovered = it },
+                        somethingPlaying = nowPlaying != null || pendingPlayback != null,
                         onAnimeClick = { animeId, mediaType ->
                             navController.navigate(Screen.Details.createRoute(mediaType, animeId))
                         },
@@ -333,6 +432,10 @@ fun AppNavigation(
                                 )
                             )
                         },
+                        onPlay = { mediaType, id ->
+                            navController.navigate(Screen.Player.createRoute(mediaType, id, season = 1, episode = 1))
+                        },
+                        onOpenDownloads = { openTab(Screen.Downloads) },
                         onOpenDetails = { mediaType, id ->
                             navController.navigate(Screen.Details.createRoute(mediaType, id))
                         },
@@ -342,7 +445,7 @@ fun AppNavigation(
                     )
                 }
 
-                composable(Screen.Search.route) { backStackEntry ->
+                screen(Screen.Search.route) { backStackEntry ->
                     val focusTrigger =
                         backStackEntry.savedStateHandle.getStateFlow("focusSearch", 0L).collectAsState().value
                     SearchScreen(
@@ -350,24 +453,66 @@ fun AppNavigation(
                         onAnimeClick = { animeId, mediaType ->
                             navController.navigate(Screen.Details.createRoute(mediaType, animeId))
                         },
-                        focusTrigger = focusTrigger
+                        focusTrigger = focusTrigger,
+                        onOpenGenre = { genre -> navController.navigate(Screen.Genre.createRoute(genre)) }
                     )
                 }
 
-                composable(Screen.WatchLater.route) {
-                    WatchLaterScreen(
+                // A genre tapped on a title page: the same screen, but on top, so Back returns to the title.
+                screen(
+                    route = Screen.Genre.route,
+                    arguments = listOf(navArgument("genre") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    SearchScreen(
                         onBackClick = { navController.popBackStack() },
                         onAnimeClick = { animeId, mediaType ->
                             navController.navigate(Screen.Details.createRoute(mediaType, animeId))
                         },
-                        onOpenList = { listId ->
-                            navController.navigate(Screen.CustomList.createRoute(listId))
-                        },
-                        onOpenCalendar = { navController.navigate(Screen.Calendar.route) }
+                        startGenre = BrowseGenre.entries.firstOrNull { it.name == backStackEntry.arguments?.getString("genre") }
                     )
                 }
 
-                composable(Screen.Calendar.route) {
+                screen(Screen.Library.route) { backStackEntry ->
+                    val scrollToTop = backStackEntry.savedStateHandle.getStateFlow("scrollToTop", 0L).collectAsState().value
+                    LibraryScreen(
+                        onOpenTitle = { type, id -> navController.navigate(Screen.Details.createRoute(type, id)) },
+                        onPlayDownload = { download ->
+                            navController.navigate(
+                                Screen.Player.createRoute(
+                                    download.mediaType,
+                                    download.tmdbId,
+                                    download.season,
+                                    download.episode,
+                                    downloadId = download.downloadId
+                                )
+                            )
+                        },
+                        onResume = { entry ->
+                            navController.navigate(
+                                Screen.Player.createRoute(entry.mediaType, entry.tmdbId, entry.season, entry.episode)
+                            )
+                        },
+                        onOpenSaved = { navController.navigate(Screen.WatchLater.route) },
+                        onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
+                        onOpenHistory = { navController.navigate(Screen.History.route) },
+                        onOpenCalendar = { navController.navigate(Screen.Calendar.route) },
+                        onOpenStats = { navController.navigate(Screen.Stats.route) },
+                        onOpenList = { listId -> navController.navigate(Screen.CustomList.createRoute(listId)) },
+                        onBrowse = { openTab(Screen.Home) },
+                        scrollToTop = scrollToTop
+                    )
+                }
+
+                screen(Screen.WatchLater.route) {
+                    WatchLaterScreen(
+                        onBackClick = ::goBack,
+                        onAnimeClick = { animeId, mediaType ->
+                            navController.navigate(Screen.Details.createRoute(mediaType, animeId))
+                        }
+                    )
+                }
+
+                screen(Screen.Calendar.route) {
                     com.ivor.openstream.presentation.calendar.CalendarScreen(
                         onBackClick = { navController.popBackStack() },
                         onOpenDetails = { id, type ->
@@ -386,7 +531,7 @@ fun AppNavigation(
                     )
                 }
 
-                composable(
+                screen(
                     route = Screen.CustomList.route,
                     arguments = listOf(navArgument("listId") { type = NavType.LongType })
                 ) {
@@ -398,9 +543,9 @@ fun AppNavigation(
                     )
                 }
 
-                composable(Screen.Downloads.route) {
+                screen(Screen.Downloads.route) {
                     DownloadsScreen(
-                        onBackClick = { navController.popBackStack() },
+                        onBackClick = ::goBack,
                         onDownloadClick = { download ->
                             navController.navigate(
                                 Screen.Player.createRoute(
@@ -426,9 +571,10 @@ fun AppNavigation(
                     )
                 }
 
-                composable(Screen.History.route) {
+                screen(Screen.History.route) {
                     WatchHistoryScreen(
-                        onBackClick = { navController.popBackStack() },
+                        onBackClick = ::goBack,
+                        onOpenStats = { navController.navigate(Screen.Stats.route) },
                         onResume = { entry ->
                             navController.navigate(
                                 Screen.Player.createRoute(entry.mediaType, entry.tmdbId, entry.season, entry.episode)
@@ -440,42 +586,55 @@ fun AppNavigation(
                     )
                 }
 
-                composable(Screen.Update.route) {
+                screen(Screen.Stats.route) {
+                    StatsScreen(
+                        onBackClick = { navController.popBackStack() },
+                        onOpenDetails = { mediaType, id ->
+                            navController.navigate(Screen.Details.createRoute(mediaType, id))
+                        }
+                    )
+                }
+
+                screen(Screen.Update.route) {
                     UpdateScreen(
                         onBackClick = { navController.popBackStack() }
                     )
                 }
 
-                composable(Screen.Settings.route) {
+                screen(Screen.Settings.route) {
                     SettingsScreen(
                         onBackClick = { navController.popBackStack() },
-                        onOpenMarketplace = { navController.navigate(Screen.Marketplace.route) },
+                        onOpenSources = { navController.navigate(Screen.Marketplace.createRoute(it)) },
                         onOpenProfiles = { navController.navigate(Screen.Profiles.route) },
                         onOpenVideoShaders = { navController.navigate(Screen.VideoShaders.route) },
                         onOpenUpdates = { navController.navigate(Screen.Update.route) }
                     )
                 }
 
-                composable(Screen.VideoShaders.route) {
+                screen(Screen.VideoShaders.route) {
                     VideoShaderSettingsScreen(
                         onBackClick = { navController.popBackStack() }
                     )
                 }
 
-                composable(Screen.Profiles.route) {
+                screen(Screen.Profiles.route) {
                     ManageProfilesScreen(
                         viewModel = profilesViewModel,
                         onBackClick = { navController.popBackStack() }
                     )
                 }
 
-                composable(Screen.Marketplace.route) {
+                screen(
+                    route = Screen.Marketplace.route,
+                    arguments = listOf(navArgument("page") { type = NavType.StringType; nullable = true })
+                ) { entry ->
                     MarketplaceScreen(
-                        onBackClick = { navController.popBackStack() }
+                        onBackClick = { navController.popBackStack() },
+                        startPage = SourcesPage.entries.firstOrNull { it.name == entry.arguments?.getString("page") }
                     )
                 }
 
-                composable(
+                screen(
                     route = Screen.Details.route,
                     arguments = listOf(
                         navArgument("mediaType") { type = NavType.StringType },
@@ -483,7 +642,7 @@ fun AppNavigation(
                     )
                 ) { backStackEntry ->
                     val mediaType = backStackEntry.arguments?.getString("mediaType") ?: "tv"
-                    val animeId = backStackEntry.arguments?.getInt("animeId") ?: return@composable
+                    val animeId = backStackEntry.arguments?.getInt("animeId") ?: return@screen
                     DetailsScreen(
                         mediaType = mediaType,
                         onBackClick = { navController.popBackStack() },
@@ -496,6 +655,7 @@ fun AppNavigation(
                         onOpenPerson = { personId ->
                             navController.navigate(Screen.Person.createRoute(personId))
                         },
+                        onOpenGenre = { genre -> navController.navigate(Screen.Genre.createRoute(genre)) },
                         onOpenDownloads = {
                             navController.navigate(Screen.Downloads.route) {
                                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -506,7 +666,7 @@ fun AppNavigation(
                     )
                 }
 
-                composable(
+                screen(
                     route = Screen.Person.route,
                     arguments = listOf(navArgument("personId") { type = NavType.IntType })
                 ) {
@@ -518,7 +678,7 @@ fun AppNavigation(
                     )
                 }
 
-                composable(
+                screen(
                     route = Screen.Player.route,
                     arguments = listOf(
                         navArgument("mediaType") { type = NavType.StringType },
@@ -537,12 +697,25 @@ fun AppNavigation(
                     )
                 ) { backStackEntry ->
                     val mediaType = backStackEntry.arguments?.getString("mediaType") ?: "tv"
-                    val animeId = backStackEntry.arguments?.getInt("animeId") ?: return@composable
-                    val season = backStackEntry.arguments?.getInt("season") ?: return@composable
-                    val episode = backStackEntry.arguments?.getInt("episode") ?: return@composable
+                    val animeId = backStackEntry.arguments?.getInt("animeId") ?: return@screen
+                    val season = backStackEntry.arguments?.getInt("season") ?: return@screen
+                    val episode = backStackEntry.arguments?.getInt("episode") ?: return@screen
                     val downloadId = backStackEntry.arguments?.getString("downloadId")
                     val localMediaIdArg = backStackEntry.arguments?.getLong("localMediaId")?.takeIf { it != -1L }
 
+                    CarryVideoAway(flight) {
+                        val current = navController.currentBackStackEntry
+                        val below = navController.previousBackStackEntry
+                        when {
+                            // A back gesture is held: nothing has closed yet.
+                            current?.id == backStackEntry.id -> below?.destination?.route != Screen.Player.route
+                            // Another episode takes this one's place, and the video stays a page.
+                            current?.destination?.route == Screen.Player.route -> false
+                            // A page opened on top. Only the video leaves, if there is one.
+                            below?.id == backStackEntry.id -> flight.carries
+                            else -> true
+                        }
+                    }
                     PlayerScreen(
                         mediaType = mediaType,
                         tmdbId = animeId,
@@ -565,9 +738,8 @@ fun AppNavigation(
                     )
                 }
             }
-
-            // First launch only: sets expectations about which titles can play.
-            WelcomeSheet()
+            }
+            }
 
             val onDownloads = currentDestination?.route == Screen.Downloads.route
             androidx.compose.animation.AnimatedVisibility(
@@ -585,168 +757,101 @@ fun AppNavigation(
                 )
             }
 
-            val showToolbar = showBottomBar && isCompact
-            val miniPlayerInsets = WindowInsets.safeDrawing.union(WindowInsets.navigationBarsIgnoringVisibility)
-            val safeBottom = miniPlayerInsets.asPaddingValues().calculateBottomPadding()
-            val floatingBottom = maxOf(ToolbarBottomOffset, safeBottom + 8.dp)
-            val floatingHeight = with(LocalDensity.current) {
-                if (toolbarHeightPx > 0) toolbarHeightPx.toDp() else 66.dp
+            // While the video is on its way down, the dock is already the one of the page below.
+            val dockTab = if (isOnPlayer && flight.active) {
+                DockTab.of(navController.previousBackStackEntry?.destination?.route)
+            } else {
+                currentTab
             }
+            val showTabs = dockTab != null && isCompact && !pageCovered
+            val dockInsets = WindowInsets.safeDrawing.union(WindowInsets.navigationBarsIgnoringVisibility)
+            val safeBottom = dockInsets.asPaddingValues().calculateBottomPadding()
             val dockedHeight = with(LocalDensity.current) {
                 if (dockedBarHeightPx > 0) dockedBarHeightPx.toDp() else safeBottom + DockedBarFallbackHeight
             }
-            // Keep the system clearance fixed while the card settles above the app's toolbar.
-            val miniPlayerBase = safeBottom + 8.dp
-            val miniPlayerBottom = when {
-                showToolbar && dockedNavBar -> dockedHeight + 8.dp
-                showToolbar -> floatingBottom + floatingHeight + 12.dp
-                else -> safeBottom + 16.dp
-            }
-            val miniPlayerLift by animateDpAsState(
-                targetValue = (miniPlayerBottom - miniPlayerBase).coerceAtLeast(0.dp),
-                animationSpec = ExpressiveMotion.spatialSpec(),
-                label = "Mini-player toolbar clearance"
+            // The dock makes room for the video as soon as it sets off, but may only take it once it is
+            // there. A player that leaves without a flight keeps the video until it is gone.
+            val videoReady = !playerOnScreen || flight.landed
+            val showPlayer = (flight.active || (!isOnPlayer && videoReady)) && (nowPlaying != null || pendingPlayback != null)
+            val dockTabs = showTabs && !dockedNavBar
+            val dockBottom by animateDpAsState(
+                targetValue = if (showTabs && dockedNavBar) dockedHeight + 8.dp else safeBottom + 12.dp,
+                // The video is aimed at the dock's resting place, which must not move meanwhile.
+                animationSpec = if (flight.active) snap() else ExpressiveMotion.spatialSpec(),
+                label = "Dock clearance"
             )
-            val miniPlayerFade = ExpressiveMotion.finiteEffectsSpec()
+            val dockFade = ExpressiveMotion.finiteEffectsSpec()
+            val dockSlide = ExpressiveMotion.finiteSpatialSpec()
+            // Held while the dock leaves, so it does not fall back to the app's own colours on the way out.
+            val playingItem = nowPlaying ?: pendingPlayback?.item
+            var playingArtwork by remember { mutableStateOf<String?>(null) }
+            LaunchedEffect(playingItem) { playingItem?.let { playingArtwork = it.posterPath ?: it.backdropPath } }
             androidx.compose.animation.AnimatedVisibility(
-                visible = !isOnPlayer && !playerOnScreen && (nowPlaying != null || pendingPlayback != null),
-                enter = fadeIn(miniPlayerFade),
-                exit = fadeOut(miniPlayerFade),
+                visible = (!isOnPlayer || flight.active) && (dockTabs || showPlayer),
+                // With a flight, RisingDock moves it.
+                enter = if (flight.active) EnterTransition.None else slideInVertically(dockSlide) { it } + fadeIn(dockFade),
+                exit = if (flight.liftsDock) ExitTransition.None else slideOutVertically(dockSlide) { it } + fadeOut(dockFade),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(miniPlayerInsets.only(WindowInsetsSides.Horizontal))
-                    .padding(start = 16.dp, end = 16.dp, bottom = miniPlayerBase)
-                    .offset { IntOffset(0, -miniPlayerLift.coerceAtLeast(0.dp).roundToPx()) }
-                    .widthIn(max = 560.dp)
+                    .windowInsetsPadding(dockInsets.only(WindowInsetsSides.Horizontal))
+                    .offset { IntOffset(0, -dockBottom.coerceAtLeast(0.dp).roundToPx()) }
+                    .padding(horizontal = 16.dp)
             ) {
-                MiniPlayer(
-                    viewModel = miniPlayerViewModel,
-                    onExpand = { item ->
-                        playerFromMini = true
-                        navController.navigate(
-                            Screen.Player.createRoute(
-                                mediaType = item.mediaType,
-                                animeId = item.tmdbId,
-                                season = item.season,
-                                episode = item.episode,
-                                downloadId = item.downloadId,
-                                // A local file plays under its row id; reopen it as that file.
-                                localMediaId = item.tmdbId.toLong().takeIf { item.mediaType == LOCAL_MEDIA_TYPE }
-                            )
-                        ) { launchSingleTop = true }
-                    }
-                )
+                RisingDock(flight) {
+                AppDock(
+                    state = dockState,
+                    showTabs = dockTabs,
+                    selected = dockTab,
+                    onTab = ::onTab,
+                    playingArtwork = playingArtwork,
+                    showPlayer = showPlayer
+                ) {
+                    MiniPlayer(
+                        viewModel = miniPlayerViewModel,
+                        videoReady = videoReady,
+                        onLift = { dockState.lift = it },
+                        onExpand = { item ->
+                            playerFromMini = true
+                            navController.navigate(
+                                Screen.Player.createRoute(
+                                    mediaType = item.mediaType,
+                                    animeId = item.tmdbId,
+                                    season = item.season,
+                                    episode = item.episode,
+                                    downloadId = item.downloadId,
+                                    // A local file plays under its row id; reopen it as that file.
+                                    localMediaId = item.tmdbId.toLong().takeIf { item.mediaType == LOCAL_MEDIA_TYPE }
+                                )
+                            ) { launchSingleTop = true }
+                        }
+                    )
+                }
+                }
             }
 
-            // Standard bar docked to the bottom edge, chosen in Settings instead of the toolbar.
+            // Standard bar docked to the bottom edge, chosen in Settings instead of the floating dock.
             androidx.compose.animation.AnimatedVisibility(
-                visible = showToolbar && dockedNavBar,
+                visible = showTabs && dockedNavBar,
                 enter = slideInVertically { it } + fadeIn(),
                 exit = slideOutVertically { it } + fadeOut(),
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
-                val currentIndex = bottomNavItems.indexOfFirst { screen ->
-                    currentDestination?.hierarchy?.any { it.route == screen.route } == true
-                }
                 ShortNavigationBar(
                     modifier = Modifier.onSizeChanged { dockedBarHeightPx = it.height }
                 ) {
-                    bottomNavItems.forEachIndexed { index, screen ->
-                        val isSelected = index == currentIndex
+                    DockTab.entries.forEach { tab ->
+                        val selected = tab == (dockTab ?: lastTab)
                         ShortNavigationBarItem(
-                            selected = isSelected,
-                            onClick = {
-                                if (isSelected && screen.route == Screen.Search.route) {
-                                    navController.currentBackStackEntry?.savedStateHandle?.set(
-                                        "focusSearch",
-                                        System.currentTimeMillis()
-                                    )
-                                }
-                                openTab(screen)
-                            },
-                            icon = { Icon(screen.icon!!, contentDescription = null) },
-                            label = { Text(screen.labelRes?.let { stringResource(it) } ?: screen.label) }
+                            selected = selected,
+                            onClick = { onTab(tab) },
+                            icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
+                            label = { Text(stringResource(tab.label)) }
                         )
                     }
                 }
             }
 
-            // Expressive Floating Navigation for Mobile (Compact screens)
-            androidx.compose.animation.AnimatedVisibility(
-                visible = showToolbar && !dockedNavBar,
-                enter = slideInVertically { it } + fadeIn(),
-                exit = slideOutVertically { it } + fadeOut(),
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
-                // Tap a tab, or drag across the toolbar to scrub between them (one tick per tab,
-                // switching when the finger lifts).
-                val haptics = LocalHapticFeedback.current
-                val currentIndex = bottomNavItems.indexOfFirst { screen ->
-                    currentDestination?.hierarchy?.any { it.route == screen.route } == true
-                }
-                var scrubIndex by remember { mutableStateOf<Int?>(null) }
-                var scrubTravel by remember { mutableFloatStateOf(0f) }
-                val stepPx = with(LocalDensity.current) { 50.dp.toPx() }
-                val latestIndex by rememberUpdatedState(currentIndex)
-                HorizontalFloatingToolbar(
-                    expanded = true,
-                    modifier = Modifier
-                        .padding(bottom = floatingBottom)
-                        .onSizeChanged { toolbarHeightPx = it.height }
-                        .pointerInput(Unit) {
-                            detectHorizontalDragGestures(
-                                onDragStart = {
-                                    scrubTravel = 0f
-                                    scrubIndex = latestIndex.coerceAtLeast(0)
-                                },
-                                onDragEnd = {
-                                    val target = scrubIndex
-                                    scrubIndex = null
-                                    if (target != null && target != latestIndex) openTab(bottomNavItems[target])
-                                },
-                                onDragCancel = { scrubIndex = null },
-                                onHorizontalDrag = { change, amount ->
-                                    change.consume()
-                                    scrubTravel += amount
-                                    val start = latestIndex.coerceAtLeast(0)
-                                    val next = (start + (scrubTravel / stepPx).toInt()).coerceIn(0, bottomNavItems.lastIndex)
-                                    if (next != scrubIndex) {
-                                        scrubIndex = next
-                                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                    }
-                                }
-                            )
-                        },
-                    content = {
-                        val shownIndex = scrubIndex ?: currentIndex
-                        bottomNavItems.forEachIndexed { index, screen ->
-                            val isSelected = index == shownIndex
-                            val onClick = {
-                                if (!isSelected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                if (isSelected && screen.route == Screen.Search.route) {
-                                    navController.currentBackStackEntry?.savedStateHandle?.set(
-                                        "focusSearch",
-                                        System.currentTimeMillis()
-                                    )
-                                }
-                                openTab(screen)
-                            }
-                            // Icon-only tabs: expose which one is active so screen readers
-                            // announce e.g. "Home, selected" instead of five bare buttons.
-                            val tabSemantics = Modifier.semantics { selected = isSelected }
-                            if (isSelected) {
-                                FilledIconButton(onClick = onClick, modifier = Modifier.size(50.dp).then(tabSemantics)) {
-                                    Icon(screen.icon!!, contentDescription = screen.labelRes?.let { stringResource(it) } ?: screen.label)
-                                }
-                            } else {
-                                IconButton(onClick = onClick, modifier = Modifier.size(50.dp).then(tabSemantics)) {
-                                    Icon(screen.icon!!, contentDescription = screen.labelRes?.let { stringResource(it) } ?: screen.label)
-                                }
-                            }
-                        }
-                    }
-                )
-            }
+            VideoFlightOverlay(flight)
         }
     }
     }
@@ -757,11 +862,14 @@ fun AppNavigation(
         enter = fadeIn(),
         exit = fadeOut()
     ) {
-        BackHandler(enabled = showProfilePicker && !showLaunchPicker) { showProfilePicker = false }
         WhoIsWatchingScreen(
             profiles = profiles,
             activeId = activeProfile?.id,
             viewModel = profilesViewModel,
+            // On launch someone has to be chosen.
+            onBack = if (showProfilePicker && !showLaunchPicker) {
+                { showProfilePicker = false }
+            } else null,
             onSelect = { profile ->
                 profilesViewModel.select(profile.id)
                 showProfilePicker = false
@@ -774,10 +882,19 @@ fun AppNavigation(
             }
         )
     }
+
+    // Once for everyone, over everything, but not over a video that a link or the widget opened.
+    WelcomeScreen(waiting = showLaunchPicker || isOnPlayer)
 }
 
-/** Gap between the floating toolbar and the bottom edge of the window. */
-private val ToolbarBottomOffset = 50.dp
+/** A page of the app. It hands its own enter and exit down, for posters that travel between pages. */
+private fun NavGraphBuilder.screen(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit
+) = composable(route = route, arguments = arguments) { entry ->
+    CompositionLocalProvider(LocalScreenTransition provides this) { content(entry) }
+}
 
 /** Height of the docked bar above the navigation bar inset, used until it has been measured. */
 private val DockedBarFallbackHeight = 64.dp

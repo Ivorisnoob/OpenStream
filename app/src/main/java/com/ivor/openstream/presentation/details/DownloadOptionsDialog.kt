@@ -128,7 +128,7 @@ fun DownloadOptionsSheet(
                         Text(
                             text = if (state.totalProviders > 0) {
                                 stringResource(
-                                    R.string.src_progress,
+                                    R.string.sources_progress,
                                     state.servers.size,
                                     state.completedProviders,
                                     state.totalProviders

@@ -762,7 +762,6 @@
     <string name="play_episode">播放第 %1$s 集</string>
     <string name="coming_date">%1$s 播出</string>
     <string name="coming_soon">即将上线</string>
-    <string name="play_on_youtube">在 YouTube 上播放 %1$s</string>
     <string name="info_released">发布</string>
     <string name="info_network">电视台</string>
     <string name="info_studios">制作公司</string>

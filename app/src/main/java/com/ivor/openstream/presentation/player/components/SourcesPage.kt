@@ -74,6 +74,16 @@ fun SourcesPanel(
         tvControls = tvControls
     ) { listModifier, onClose ->
         val filter = rememberSourceFilter()
+        if (!tvControls) {
+            TouchPanelHeader(
+                title = stringResource(R.string.sheet_sources),
+                subtitle = sourcesStatus(state),
+                onBack = null,
+                onClose = onClose
+            ) { SourcesRefreshAction(state, actions.onRetry) }
+            TouchSourcesPage(state, filter, actions, listModifier)
+            return@PlayerPanelHost
+        }
         PanelHeader(
             title = stringResource(R.string.sheet_sources),
             subtitle = sourcesStatus(state),
@@ -114,7 +124,7 @@ fun sourcesStatus(state: ServersState): String {
     val failed = state.unavailableProviders.distinct()
     return when (state) {
         is ServersState.Resolving ->
-            stringResource(R.string.src_progress, servers.size, state.completedProviders, state.totalProviders)
+            stringResource(R.string.sources_progress, servers.size, state.completedProviders, state.totalProviders)
         is ServersState.Ready ->
             if (failed.isNotEmpty()) {
                 stringResource(
@@ -130,7 +140,7 @@ fun sourcesStatus(state: ServersState): String {
     }
 }
 
-/** The list itself, shared by the settings page and the standalone panel. */
+/** The TV's list, shared by the settings page and the standalone panel. Others have [TouchSourcesPage]. */
 fun LazyListScope.sourcesPage(
     state: ServersState,
     filter: SourceFilter,
@@ -342,14 +352,14 @@ val ServersState.availableServers: List<VideoServer>
         else -> emptyList()
     }
 
-private val ServersState.selectedServerId: String?
+internal val ServersState.selectedServerId: String?
     get() = when (this) {
         is ServersState.Resolving -> activeId
         is ServersState.Ready -> activeId
         else -> null
     }
 
-private val ServersState.unavailableProviders: List<String>
+internal val ServersState.unavailableProviders: List<String>
     get() = when (this) {
         is ServersState.Resolving -> failedProviders
         is ServersState.Ready -> failedProviders
@@ -357,12 +367,12 @@ private val ServersState.unavailableProviders: List<String>
         ServersState.Idle -> emptyList()
     }
 
-private fun StreamQuality.filterLabel(): String = when (this) {
+internal fun StreamQuality.filterLabel(): String = when (this) {
     StreamQuality.UNKNOWN -> "Adaptive"
     else -> label
 }
 
-private fun qualityRank(label: String): Int = when (label) {
+internal fun qualityRank(label: String): Int = when (label) {
     "4K" -> 6
     "1440p" -> 5
     "1080p" -> 4

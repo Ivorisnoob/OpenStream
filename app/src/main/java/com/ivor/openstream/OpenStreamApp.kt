@@ -16,6 +16,7 @@ import com.ivor.openstream.data.settings.AppDns
 import com.ivor.openstream.data.settings.AppLocale
 import com.ivor.openstream.data.settings.AppSettingsStore
 import com.ivor.openstream.data.settings.CacheSize
+import com.ivor.openstream.presentation.widget.ContinueWatchingWidgetUpdater
 import dagger.hilt.android.HiltAndroidApp
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
@@ -37,6 +38,9 @@ class OpenStreamApp : Application(), SingletonImageLoader.Factory {
     @Inject
     lateinit var watchedDownloadCleaner: WatchedDownloadCleaner
 
+    @Inject
+    lateinit var continueWatchingWidget: ContinueWatchingWidgetUpdater
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(AppLocale.wrap(base, AppLocale.savedTag(base)))
     }
@@ -52,6 +56,7 @@ class OpenStreamApp : Application(), SingletonImageLoader.Factory {
         }
         smartDownloads.start()
         watchedDownloadCleaner.start()
+        continueWatchingWidget.start()
     }
 
     /**

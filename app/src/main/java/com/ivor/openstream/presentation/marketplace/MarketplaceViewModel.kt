@@ -19,6 +19,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -33,7 +34,9 @@ data class MarketplaceUiState(
     val query: String = "",
     val sort: MarketplaceSort = MarketplaceSort.POPULAR,
     val tag: String? = null,
-    val message: String? = null
+    val message: String? = null,
+    /** Whether the ones that have stopped working are listed too. */
+    val showGone: Boolean = false
 ) {
     val installed: List<MarketplaceExtension> get() = catalog.installed
     val updatable: List<MarketplaceExtension> get() = catalog.updatable
@@ -56,7 +59,8 @@ class MarketplaceViewModel @Inject constructor(
 
     /** Moves an installed source [offset] places up (negative) or down in the search order. */
     fun moveSource(extension: MarketplaceExtension, offset: Int) {
-        val keys = state.value.installed.map { it.key }.toMutableList()
+        // The repository's own list, which already has the move before this one.
+        val keys = repository.catalog.value.installed.map { it.key }.toMutableList()
         val from = keys.indexOf(extension.key)
         val to = (from + offset).coerceIn(0, keys.lastIndex)
         if (from < 0 || from == to) return
@@ -68,6 +72,12 @@ class MarketplaceViewModel @Inject constructor(
     private val sort = MutableStateFlow(MarketplaceSort.POPULAR)
     private val tag = MutableStateFlow<String?>(null)
     private val message = MutableStateFlow<String?>(null)
+    private val showGone = MutableStateFlow(false)
+
+    private val _adding = MutableStateFlow(false)
+
+    /** A collection is being fetched. */
+    val adding: StateFlow<Boolean> = _adding.asStateFlow()
 
     val state: StateFlow<MarketplaceUiState> = combine(
         repository.catalog,
@@ -90,7 +100,7 @@ class MarketplaceViewModel @Inject constructor(
             tag = currentTag,
             message = currentMessage
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MarketplaceUiState())
+    }.combine(showGone) { current, gone -> current.copy(showGone = gone) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MarketplaceUiState())
 
     fun setQuery(value: String) {
         query.value = value
@@ -106,6 +116,10 @@ class MarketplaceViewModel @Inject constructor(
 
     fun clearTag() {
         tag.value = null
+    }
+
+    fun toggleGone() {
+        showGone.value = !showGone.value
     }
 
     fun refresh() {
@@ -130,6 +144,11 @@ class MarketplaceViewModel @Inject constructor(
         message.value = context.getString(R.string.st_extension_removed, extension.manifest.name)
     }
 
+    fun removeAll(extensions: List<MarketplaceExtension>) {
+        extensions.forEach { repository.uninstall(it.key) }
+        message.value = context.resources.getQuantityString(R.plurals.store_removed, extensions.size, extensions.size)
+    }
+
     fun setEnabled(extension: MarketplaceExtension, enabled: Boolean) {
         repository.setEnabled(extension.key, enabled)
     }
@@ -145,11 +164,19 @@ class MarketplaceViewModel @Inject constructor(
         else context.getString(R.string.st_updated_count, count)
     }
 
-    fun addRepo(url: String) {
+    fun addRepo(url: String, onAdded: () -> Unit = {}) {
         viewModelScope.launch {
-            repository.addRepo(url)
-                .onSuccess { message.value = context.getString(R.string.st_repo_added, it.name) }
-                .onFailure { message.value = failureMessage(it, R.string.st_could_not_add_repo) }
+            _adding.value = true
+            try {
+                repository.addRepo(url)
+                    .onSuccess {
+                        message.value = context.getString(R.string.st_repo_added, it.name)
+                        onAdded()
+                    }
+                    .onFailure { message.value = failureMessage(it, R.string.st_could_not_add_repo) }
+            } finally {
+                _adding.value = false
+            }
         }
     }
 

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -73,4 +74,9 @@ object ExpressiveMotion {
         if (reducedMotion()) snap() else
             (MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>() as? FiniteAnimationSpec<IntOffset>
                 ?: spring(stiffness = 700f, dampingRatio = 0.9f))
+
+    /** For things that grow and shrink, such as text that opens. No overshoot: neighbours move with it. */
+    @Composable
+    fun finiteSizeSpec(): FiniteAnimationSpec<IntSize> =
+        if (reducedMotion()) snap() else spring(stiffness = 500f, dampingRatio = 1f)
 }

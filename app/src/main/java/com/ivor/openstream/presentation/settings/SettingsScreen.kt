@@ -5,97 +5,84 @@ import android.os.Build
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.AutoDelete
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.FormatColorText
-import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.Gavel
-import androidx.compose.material.icons.filled.HistoryToggleOff
-import androidx.compose.material.icons.filled.Launch
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.NewReleases
-import androidx.compose.material.icons.filled.Opacity
-import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.SdCard
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.filled.Sort
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Subscriptions
-import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.Theaters
-import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.ui.platform.LocalUriHandler
-import com.ivor.openstream.data.playback.VolumeBooster
-import com.ivor.openstream.data.settings.AutoDeleteWatched
-import com.ivor.openstream.data.settings.CaptionStyleSettings
-import com.ivor.openstream.data.settings.CaptionTextColor
-import com.ivor.openstream.data.settings.CaptionEdge
-import com.ivor.openstream.data.settings.CaptionFont
-import com.ivor.openstream.data.settings.CaptionPlacement
-import androidx.compose.material.icons.filled.VerticalAlignCenter
-import com.ivor.openstream.presentation.player.components.captionPositionLabel
-import androidx.compose.material.icons.filled.BorderStyle
-import androidx.compose.material.icons.filled.FontDownload
-import androidx.compose.material.icons.filled.FormatBold
-import androidx.compose.material.icons.filled.UnfoldMore
-import com.ivor.openstream.data.settings.HomeRows
-import com.ivor.openstream.data.settings.PlayerPreferences
-import com.ivor.openstream.data.settings.SourceSearchMode
-import com.ivor.openstream.data.settings.StartScreen
-import com.ivor.openstream.domain.model.StreamingService
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.BorderStyle
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CallToAction
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Contrast
-import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FontDownload
+import androidx.compose.material.icons.filled.FormatBold
+import androidx.compose.material.icons.filled.FormatColorText
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.HistoryToggleOff
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Launch
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Opacity
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Recommend
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SlowMotionVideo
+import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Subscriptions
+import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Theaters
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.filled.Update
+import androidx.compose.material.icons.filled.VerticalAlignCenter
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -107,24 +94,38 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ivor.openstream.BuildConfig
 import com.ivor.openstream.R
 import com.ivor.openstream.data.backup.LibraryBackup
+import com.ivor.openstream.data.playback.VolumeBooster
 import com.ivor.openstream.data.settings.AppLocale
 import com.ivor.openstream.data.settings.AppSettings
+import com.ivor.openstream.data.settings.AutoDeleteWatched
 import com.ivor.openstream.data.settings.CacheSize
+import com.ivor.openstream.data.settings.CaptionEdge
+import com.ivor.openstream.data.settings.CaptionFont
+import com.ivor.openstream.data.settings.CaptionPlacement
+import com.ivor.openstream.data.settings.CaptionStyleSettings
+import com.ivor.openstream.data.settings.CaptionTextColor
 import com.ivor.openstream.data.settings.DnsProvider
+import com.ivor.openstream.data.settings.HomeRows
 import com.ivor.openstream.data.settings.NavBarStyle
 import com.ivor.openstream.data.settings.PipAction
+import com.ivor.openstream.data.settings.PlayerPreferences
+import com.ivor.openstream.data.settings.SourceSearchMode
+import com.ivor.openstream.data.settings.StartScreen
 import com.ivor.openstream.data.settings.ThemeMode
 import com.ivor.openstream.data.settings.VideoGestureCustomization
+import com.ivor.openstream.domain.model.StreamingService
 import com.ivor.openstream.presentation.components.isCompactWidth
 import com.ivor.openstream.presentation.downloads.formatBytes
+import com.ivor.openstream.presentation.marketplace.SourcesPage
+import com.ivor.openstream.presentation.player.components.captionPositionLabel
 
 /**
  * Settings: a parent page of categories (Personalization, Playback...), each opening its own page;
@@ -134,7 +135,7 @@ import com.ivor.openstream.presentation.downloads.formatBytes
 @Composable
 fun SettingsScreen(
     onBackClick: () -> Unit,
-    onOpenMarketplace: () -> Unit,
+    onOpenSources: (SourcesPage) -> Unit,
     onOpenProfiles: () -> Unit = {},
     onOpenVideoShaders: () -> Unit = {},
     onOpenUpdates: () -> Unit = {},
@@ -156,6 +157,7 @@ fun SettingsScreen(
     val subtitleLanguage by viewModel.subtitleLanguage.collectAsState()
     val audioLanguage by viewModel.audioLanguage.collectAsState()
     val hasKidsLock by viewModel.hasKidsLock.collectAsState()
+    val profile by viewModel.profile.collectAsState()
     val storage by viewModel.storage.collectAsState()
     val storageMove by viewModel.storageMove.collectAsState()
     var pickingSubtitleLanguage by rememberSaveable { mutableStateOf(false) }
@@ -168,7 +170,7 @@ fun SettingsScreen(
     LaunchedEffect(Unit) { viewModel.refreshStorage() }
 
     if (pickingSubtitleLanguage) {
-        LanguagePickerDialog(
+        LanguagePickerSheet(
             title = stringResource(R.string.st_preferred_subtitles),
             current = subtitleLanguage,
             allowOff = true,
@@ -181,7 +183,7 @@ fun SettingsScreen(
     }
 
     if (pickingAudioLanguage) {
-        LanguagePickerDialog(
+        LanguagePickerSheet(
             title = stringResource(R.string.st_preferred_audio),
             current = audioLanguage,
             allowOff = false,
@@ -194,8 +196,9 @@ fun SettingsScreen(
     }
 
     if (editingKidsLock) {
-        KidsLockDialog(
+        KidsLockSheet(
             hasLock = hasKidsLock,
+            avatar = profile?.avatar,
             onSet = { pin ->
                 viewModel.setKidsLock(pin)
                 editingKidsLock = false
@@ -226,7 +229,10 @@ fun SettingsScreen(
     }
 
     if (pickingAppLanguage) {
-        AppLanguageDialog(
+        PickerSheet(
+            title = stringResource(R.string.st_language),
+            options = listOf<Pair<String?, String>>(null to stringResource(R.string.st_language_system)) +
+                AppLocale.supportedTags.map { it to AppLocale.autonym(it) },
             current = appSettings.appLanguage,
             onSelect = { tag ->
                 pickingAppLanguage = false
@@ -294,22 +300,27 @@ fun SettingsScreen(
             title = stringResource(R.string.st_cat_personalization),
             icon = Icons.Default.Palette,
             cluster = 0,
+            status = if (dynamicAvailable && appSettings.dynamicColor) stringResource(R.string.set_stat_wallpaper, themeName(appSettings.themeMode)) else themeName(appSettings.themeMode),
             groups = listOf(
                 SettingsGroupSpec(
                     key = "look",
                     entries = listOfNotNull(
-                        entry.choice(
-                            key = "theme",
-                            icon = Icons.Default.DarkMode,
-                            title = stringResource(R.string.st_theme),
-                            options = ThemeMode.entries.map { it to stringResource(it.labelRes) },
-                            selected = appSettings.themeMode,
-                            onSelect = viewModel::setThemeMode
-                        ),
+                        stringResource(R.string.st_theme).let { title ->
+                            SettingEntry(
+                                key = "theme",
+                                icon = Icons.Default.DarkMode,
+                                title = title,
+                                summary = null,
+                                value = themeName(appSettings.themeMode),
+                                terms = ThemeMode.entries.map { stringResource(it.labelRes) }
+                            ) { index, count, modifier, highlight ->
+                                ThemeRow(index, count, Icons.Default.DarkMode, title, appSettings.themeMode, viewModel::setThemeMode, modifier, highlight)
+                            }
+                        },
                         if (dynamicAvailable) {
                             entry.switch(
                                 key = "dynamic-color",
-                                icon = Icons.Default.AutoAwesome,
+                                icon = Icons.Default.Wallpaper,
                                 title = stringResource(R.string.st_dynamic_color),
                                 summary = stringResource(R.string.st_dynamic_hint),
                                 checked = appSettings.dynamicColor,
@@ -383,6 +394,7 @@ fun SettingsScreen(
             title = stringResource(R.string.st_cat_home),
             icon = Icons.Default.Dashboard,
             cluster = 0,
+            status = stringResource(R.string.set_stat_opens, stringResource(startScreenLabel(appSettings.startScreen))),
             groups = listOf(
                 SettingsGroupSpec(
                     key = "start",
@@ -401,7 +413,7 @@ fun SettingsScreen(
                 SettingsGroupSpec(
                     key = "home-rows",
                     title = stringResource(R.string.st_home_rows),
-                    footer = stringResource(R.string.st_home_rows_footer),
+                    footer = stringResource(R.string.set_rows_footer),
                     entries = homeRowEntries(
                         order = HomeRows.ordered(appSettings.homeRowOrder),
                         hidden = appSettings.hiddenHomeRows,
@@ -430,6 +442,7 @@ fun SettingsScreen(
             title = stringResource(R.string.st_playback),
             icon = Icons.Default.PlayCircle,
             cluster = 1,
+            status = stringResource(if (appSettings.autoPlayNext) R.string.set_stat_next_on else R.string.set_stat_next_off),
             groups = listOfNotNull(
                 SettingsGroupSpec(
                     key = "playing",
@@ -457,7 +470,7 @@ fun SettingsScreen(
                             key = "autoplay-next",
                             icon = Icons.Default.SkipNext,
                             title = stringResource(R.string.sheet_autoplay_next),
-                            summary = stringResource(R.string.player_countdown_next),
+                            summary = stringResource(R.string.set_next_hint),
                             checked = appSettings.autoPlayNext,
                             onCheckedChange = viewModel::setAutoPlayNext
                         ),
@@ -465,7 +478,7 @@ fun SettingsScreen(
                             key = "skip-button",
                             icon = Icons.Default.FastForward,
                             title = stringResource(R.string.sheet_skip_button),
-                            summary = stringResource(R.string.player_offer_skip),
+                            summary = stringResource(R.string.set_skip_hint),
                             checked = appSettings.showSkipButton,
                             onCheckedChange = viewModel::setShowSkipButton
                         ),
@@ -473,7 +486,7 @@ fun SettingsScreen(
                             key = "background-playback",
                             icon = Icons.Default.NotificationsActive,
                             title = stringResource(R.string.st_background_playback),
-                            summary = stringResource(R.string.st_background_playback_hint),
+                            summary = stringResource(R.string.set_background_hint),
                             checked = appSettings.keepPlayingInBackground,
                             onCheckedChange = viewModel::setKeepPlayingInBackground
                         )
@@ -487,7 +500,7 @@ fun SettingsScreen(
                         entries = listOfNotNull(
                             entry.switch(
                                 key = "smooth-motion",
-                                icon = Icons.Default.AutoAwesome,
+                                icon = Icons.Default.SlowMotionVideo,
                                 title = stringResource(R.string.st_smooth_motion),
                                 summary = stringResource(R.string.st_smooth_motion_hint),
                                 checked = appSettings.smoothMotionEnabled,
@@ -545,6 +558,11 @@ fun SettingsScreen(
             title = stringResource(R.string.st_cat_subtitles),
             icon = Icons.Default.ClosedCaption,
             cluster = 1,
+            status = when (subtitleLanguage) {
+                null -> stringResource(R.string.st_lang_auto)
+                PlayerPreferences.SUBTITLES_OFF -> stringResource(R.string.set_stat_subtitles_off)
+                else -> languageName(subtitleLanguage.orEmpty())
+            },
             groups = listOf(
                 SettingsGroupSpec(
                     key = "languages",
@@ -590,6 +608,7 @@ fun SettingsScreen(
             title = stringResource(R.string.st_cat_player),
             icon = Icons.Default.Gesture,
             cluster = 1,
+            status = stringResource(R.string.set_stat_skip, appSettings.seekStepSeconds),
             groups = listOf(
                 SettingsGroupSpec(
                     key = "look",
@@ -628,7 +647,7 @@ fun SettingsScreen(
                         entry.choice(
                             key = "seek-step",
                             icon = Icons.Default.Forward10,
-                            title = stringResource(R.string.sheet_seek_step),
+                            title = stringResource(R.string.set_skip_length),
                             summary = stringResource(R.string.player_double_tap),
                             options = AppSettings.SEEK_STEPS.map { it to "${it}s" },
                             selected = appSettings.seekStepSeconds,
@@ -684,6 +703,11 @@ fun SettingsScreen(
             title = stringResource(R.string.st_section_quality),
             icon = Icons.Default.HighQuality,
             cluster = 1,
+            status = when (val cap = appSettings.streamMaxHeight) {
+                0 -> stringResource(R.string.set_quality_4k)
+                2160 -> stringResource(R.string.src_up_to_quality, stringResource(R.string.q_2160p))
+                else -> stringResource(R.string.src_up_to_quality, "${cap}p")
+            },
             groups = listOf(
                 SettingsGroupSpec(
                     key = "stream-quality",
@@ -691,8 +715,8 @@ fun SettingsScreen(
                         entry.choice(
                             key = "stream-cap",
                             icon = Icons.Default.HighQuality,
-                            title = stringResource(R.string.st_stream_cap),
-                            summary = stringResource(R.string.st_stream_cap_hint),
+                            title = stringResource(R.string.set_best_quality),
+                            summary = stringResource(R.string.set_best_quality_hint),
                             options = AppSettings.STREAM_CAPS.map {
                                 it to when (it) {
                                     0 -> stringResource(R.string.st_stream_cap_none)
@@ -707,21 +731,21 @@ fun SettingsScreen(
                 ),
                 SettingsGroupSpec(
                     key = "mobile-data",
-                    title = stringResource(R.string.st_data_mobile),
+                    title = stringResource(R.string.set_mobile),
                     footer = stringResource(R.string.st_data_mobile_used, formatBytes(dataUsed)),
                     entries = listOf(
                         entry.switch(
                             key = "metered-warn",
                             icon = Icons.Default.DataUsage,
                             title = stringResource(R.string.st_data_mobile_warn),
-                            summary = stringResource(R.string.st_data_mobile_warn_hint),
+                            summary = stringResource(R.string.set_mobile_ask_hint),
                             checked = appSettings.warnBeforeMeteredStream,
                             onCheckedChange = viewModel::setWarnBeforeMeteredStream
                         ),
                         entry.choice(
                             key = "metered-cap",
                             icon = Icons.Default.HighQuality,
-                            title = stringResource(R.string.st_data_mobile_cap),
+                            title = stringResource(R.string.set_mobile_quality),
                             summary = stringResource(R.string.st_data_mobile_cap_hint),
                             options = AppSettings.METERED_CAPS.map {
                                 it to if (it == 0) stringResource(R.string.st_data_mobile_remember_none) else "${it}p"
@@ -739,15 +763,21 @@ fun SettingsScreen(
             title = stringResource(R.string.dl_title),
             icon = Icons.Default.Download,
             cluster = 2,
+            status = storage?.downloadsBytes?.takeIf { it > 0 }?.let { stringResource(R.string.set_stat_kept, Formatter.formatShortFileSize(context, it)) }
+                ?: stringResource(R.string.dl_nothing_yet),
             groups = listOf(
                 SettingsGroupSpec(
                     key = "downloads",
                     entries = listOf(
+                        storageEntry(storage, enabled = storageMove == null) {
+                            viewModel.refreshStorage()
+                            pickingStorage = true
+                        },
                         entry.choice(
                             key = "download-quality",
                             icon = Icons.Default.HighQuality,
                             title = stringResource(R.string.sheet_quality),
-                            summary = stringResource(R.string.dl_highest_quality),
+                            summary = stringResource(R.string.set_download_quality_hint),
                             options = AppSettings.DOWNLOAD_HEIGHTS.map { it to "${it}p" },
                             selected = appSettings.downloadMaxHeight,
                             onSelect = viewModel::setDownloadMaxHeight
@@ -761,22 +791,6 @@ fun SettingsScreen(
                                 subtitleLanguagesSummary(appSettings.subtitleDownloadLanguages)
                             ),
                             onClick = { pickingSubtitleLanguages = true }
-                        ),
-                        entry.navigation(
-                            key = "storage-location",
-                            icon = if (storage?.volumes?.firstOrNull { it.root.absolutePath == storage?.currentRoot }?.removable == true) {
-                                Icons.Default.SdCard
-                            } else {
-                                Icons.Default.Smartphone
-                            },
-                            title = stringResource(R.string.st_storage_location),
-                            summary = storageSummary(storage),
-                            terms = listOf(stringResource(R.string.st_storage_sd), stringResource(R.string.st_storage_internal)),
-                            enabled = storageMove == null,
-                            onClick = {
-                                viewModel.refreshStorage()
-                                pickingStorage = true
-                            }
                         )
                     )
                 ),
@@ -804,20 +818,20 @@ fun SettingsScreen(
                 ),
                 SettingsGroupSpec(
                     key = "smart-downloads",
-                    title = stringResource(R.string.st_smart_downloads),
+                    title = stringResource(R.string.set_auto_download),
                     entries = listOf(
                         entry.switch(
                             key = "smart-downloads",
                             icon = Icons.Default.Download,
-                            title = stringResource(R.string.st_smart_downloads),
-                            summary = stringResource(R.string.st_smart_hint),
+                            title = stringResource(R.string.set_auto_download),
+                            summary = stringResource(R.string.set_auto_download_hint),
                             checked = appSettings.smartDownloads,
                             onCheckedChange = viewModel::setSmartDownloads
                         ),
                         entry.choice(
                             key = "smart-ahead",
                             icon = Icons.Default.HighQuality,
-                            title = stringResource(R.string.st_smart_ahead),
+                            title = stringResource(R.string.set_auto_download_count),
                             options = AppSettings.SMART_AHEAD_OPTIONS.map { it to it.toString() },
                             selected = appSettings.smartKeepAhead,
                             onSelect = viewModel::setSmartKeepAhead
@@ -847,6 +861,7 @@ fun SettingsScreen(
             title = stringResource(R.string.st_group_sources),
             icon = Icons.Default.Storefront,
             cluster = 2,
+            status = stringResource(R.string.set_stat_in_use, state.enabledCount),
             groups = listOf(
                 SettingsGroupSpec(
                     key = "sources",
@@ -855,19 +870,19 @@ fun SettingsScreen(
                         entry.navigation(
                             key = "marketplace",
                             icon = Icons.Default.Storefront,
-                            title = stringResource(R.string.st_extension_marketplace),
+                            title = stringResource(R.string.store_your_sources),
                             summary = stringResource(
-                                R.string.st_source_summary,
+                                R.string.set_sources_summary,
                                 state.enabledCount, state.installedCount, state.availableCount
                             ),
-                            onClick = onOpenMarketplace
+                            onClick = { onOpenSources(SourcesPage.MINE) }
                         ),
                         entry.navigation(
                             key = "repositories",
                             icon = Icons.Default.Public,
                             title = stringResource(R.string.st_repositories),
                             summary = stringResource(R.string.mk_repo_connected, state.repoCount),
-                            onClick = onOpenMarketplace
+                            onClick = { onOpenSources(SourcesPage.COLLECTIONS) }
                         ),
                         if (state.updateCount > 0) {
                             entry.navigation(
@@ -876,7 +891,7 @@ fun SettingsScreen(
                                 title = stringResource(R.string.st_extension_updates),
                                 summary = stringResource(R.string.st_ready_install),
                                 badge = state.updateCount.toString(),
-                                onClick = onOpenMarketplace
+                                onClick = { onOpenSources(SourcesPage.MINE) }
                             )
                         } else {
                             null
@@ -911,11 +926,12 @@ fun SettingsScreen(
             title = stringResource(R.string.st_section_network),
             icon = Icons.Default.Dns,
             cluster = 2,
+            status = if (appSettings.dnsProvider == DnsProvider.SYSTEM) stringResource(R.string.set_stat_normal) else stringResource(appSettings.dnsProvider.labelRes),
             groups = listOf(
                 SettingsGroupSpec(
                     key = "dns",
-                    title = stringResource(R.string.st_dns),
-                    footer = stringResource(R.string.st_dns_private_hint),
+                    title = stringResource(R.string.set_connection),
+                    footer = stringResource(R.string.set_connection_hint),
                     entries = DnsProvider.entries.map { provider ->
                         entry.radio(
                             key = "dns-${provider.name.lowercase()}",
@@ -935,6 +951,7 @@ fun SettingsScreen(
             title = stringResource(R.string.st_group_notifications),
             icon = Icons.Default.Notifications,
             cluster = 3,
+            status = stringResource(if (appSettings.episodeNotifications) R.string.set_stat_episodes_on else R.string.set_stat_episodes_off),
             groups = listOf(
                 SettingsGroupSpec(
                     key = "notifications",
@@ -943,7 +960,7 @@ fun SettingsScreen(
                             key = "episode-notifications",
                             icon = Icons.Default.Notifications,
                             title = stringResource(R.string.st_episode_notify),
-                            summary = stringResource(R.string.st_episode_notify_hint),
+                            summary = stringResource(R.string.set_new_episode_hint),
                             checked = appSettings.episodeNotifications,
                             onCheckedChange = viewModel::setEpisodeNotifications
                         )
@@ -958,6 +975,7 @@ fun SettingsScreen(
             title = stringResource(R.string.st_cat_library),
             icon = Icons.Default.VideoLibrary,
             cluster = 3,
+            status = stringResource(R.string.set_stat_library),
             busy = isWorking,
             groups = listOf(
                 SettingsGroupSpec(
@@ -1044,24 +1062,17 @@ fun SettingsScreen(
             title = stringResource(R.string.tv_st_storage),
             icon = Icons.Default.Storage,
             cluster = 4,
+            status = cacheBytes?.let { stringResource(R.string.set_stat_kept, Formatter.formatShortFileSize(context, it)) } ?: stringResource(R.string.st_cache_hint),
             groups = listOf(
                 SettingsGroupSpec(
                     key = "storage",
                     entries = listOf(
-                        entry.navigation(
-                            key = "clear-cache",
-                            icon = Icons.Default.Image,
-                            title = stringResource(R.string.st_clear_all_cache),
-                            summary = cacheBytes?.let {
-                                stringResource(R.string.st_cache_used, Formatter.formatShortFileSize(context, it))
-                            } ?: stringResource(R.string.st_cache_hint),
-                            onClick = viewModel::clearCache
-                        ),
+                        cacheEntry(cacheBytes, appSettings.cacheSize.totalBytes, viewModel::clearCache),
                         entry.choice(
                             key = "cache-limit",
                             icon = Icons.Default.Storage,
-                            title = stringResource(R.string.st_cache_limit),
-                            summary = stringResource(R.string.st_cache_limit_hint),
+                            title = stringResource(R.string.set_space_limit),
+                            summary = stringResource(R.string.set_space_limit_hint),
                             options = CacheSize.entries.map { it to Formatter.formatShortFileSize(context, it.totalBytes) },
                             selected = appSettings.cacheSize,
                             onSelect = viewModel::setCacheSize
@@ -1069,8 +1080,8 @@ fun SettingsScreen(
                         entry.switch(
                             key = "preload-artwork",
                             icon = Icons.Default.Wifi,
-                            title = stringResource(R.string.st_preload_artwork),
-                            summary = stringResource(R.string.st_preload_artwork_hint),
+                            title = stringResource(R.string.set_early_posters),
+                            summary = stringResource(R.string.set_early_posters_hint),
                             checked = appSettings.preloadArtwork,
                             onCheckedChange = viewModel::setPreloadArtwork
                         )
@@ -1084,17 +1095,17 @@ fun SettingsScreen(
             title = stringResource(R.string.st_cat_about),
             icon = Icons.Default.Info,
             cluster = 4,
+            status = stringResource(R.string.up_version_format, BuildConfig.VERSION_NAME),
             groups = listOf(
                 SettingsGroupSpec(
                     key = "support",
                     entries = listOf(
-                        entry.navigation(
-                            key = "check-updates",
-                            icon = Icons.Default.SystemUpdate,
-                            title = stringResource(R.string.action_check_for_updates),
-                            summary = stringResource(R.string.st_check_updates_hint, BuildConfig.VERSION_NAME),
-                            onClick = onOpenUpdates
-                        ),
+                        stringResource(R.string.action_check_for_updates).let { title ->
+                            val version = stringResource(R.string.up_version_format, BuildConfig.VERSION_NAME)
+                            SettingEntry("check-updates", Icons.Default.SystemUpdate, title, summary = version) { index, count, modifier, highlight ->
+                                AppRow(index, count, version, title, onOpenUpdates, modifier, highlight)
+                            }
+                        },
                         entry.navigation(
                             key = "report-problem",
                             icon = Icons.Default.Forum,
@@ -1150,6 +1161,8 @@ fun SettingsScreen(
 
     SettingsLayout(
         categories = categories,
+        profile = profile,
+        onOpenProfiles = onOpenProfiles,
         snackbarHostState = snackbarHostState,
         onBackClick = onBackClick
     )
@@ -1239,51 +1252,6 @@ private fun dnsSupportingText(provider: DnsProvider): String = when (provider) {
     DnsProvider.GOOGLE -> "8.8.8.8"
 }
 
-/** App language picker: system default plus every language the app is translated into. */
-@Composable
-private fun AppLanguageDialog(
-    current: String?,
-    onSelect: (String?) -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.st_language)) },
-        text = {
-            LazyColumn(Modifier.selectableGroup()) {
-                item(key = "system") {
-                    RadioRow(
-                        index = 0,
-                        count = AppLocale.supportedTags.size + 1,
-                        icon = Icons.Default.Translate,
-                        title = stringResource(R.string.st_language_system),
-                        supporting = null,
-                        selected = current == null,
-                        onClick = { onSelect(null) }
-                    )
-                }
-                AppLocale.supportedTags.forEachIndexed { i, tag ->
-                    item(key = tag) {
-                        RadioRow(
-                            index = i + 1,
-                            count = AppLocale.supportedTags.size + 1,
-                            icon = Icons.Default.Translate,
-                            title = AppLocale.autonym(tag),
-                            supporting = null,
-                            selected = current == tag,
-                            onClick = { onSelect(tag) }
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        }
-    )
-}
-
 /** Date for suggested file names, e.g. 2026-09-27 or 2026-09-27-1715. */
 private fun fileDate(withTime: Boolean = false): String =
     java.text.SimpleDateFormat(if (withTime) "yyyy-MM-dd-HHmm" else "yyyy-MM-dd", java.util.Locale.US)
@@ -1323,7 +1291,60 @@ private fun storageSummary(storage: SettingsViewModel.StorageState?): String {
     } ?: name
 }
 
-/** One entry per Home row, in [order], each with its switch and arrows. */
+@Composable
+private fun themeName(mode: ThemeMode): String =
+    stringResource(if (mode == ThemeMode.SYSTEM) R.string.welcome_like_phone else mode.labelRes)
+
+/** How full the place downloads go to is. Plain words while it is being measured, or when its card is out. */
+@Composable
+private fun storageEntry(storage: SettingsViewModel.StorageState?, enabled: Boolean, onChange: () -> Unit): SettingEntry {
+    val context = LocalContext.current
+    val volume = storage?.volumes?.firstOrNull { it.root.absolutePath == storage.currentRoot }
+    val icon = if (volume?.removable == true) Icons.Default.SdCard else Icons.Default.Smartphone
+    val title = stringResource(R.string.st_storage_location)
+    val summary = storageSummary(storage)
+    val terms = listOf(stringResource(R.string.st_storage_sd), stringResource(R.string.st_storage_internal))
+    if (storage == null || volume == null || volume.totalBytes <= 0 || storage.chosenMissing) {
+        return SettingEntry("storage-location", icon, title, summary, terms = terms) { index, count, modifier, highlight ->
+            NavigationRow(index, count, icon, title, summary, onChange, modifier, enabled, highlight = highlight)
+        }
+    }
+    fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
+    val total = volume.totalBytes.toFloat()
+    val other = (volume.totalBytes - volume.freeBytes - storage.downloadsBytes).coerceAtLeast(0)
+    val scheme = MaterialTheme.colorScheme
+    val parts = listOf(
+        SpacePart(storage.downloadsBytes / total, scheme.primary, stringResource(R.string.set_space_downloads, size(storage.downloadsBytes))),
+        SpacePart(other / total, scheme.outline, stringResource(R.string.set_space_other, size(other))),
+        SpacePart(volume.freeBytes / total, scheme.surfaceContainerHighest, stringResource(R.string.set_space_free, size(volume.freeBytes)))
+    )
+    val where = stringResource(if (volume.removable) R.string.st_storage_sd else R.string.st_storage_internal)
+    val action = stringResource(R.string.set_space_change)
+    return SettingEntry("storage-location", icon, title, summary, terms = terms) { index, count, modifier, highlight ->
+        SpaceRow(index, count, icon, title, where, parts, action, enabled, onChange, modifier, highlight)
+    }
+}
+
+/** What pictures and streamed video take up, out of what they may. */
+@Composable
+private fun cacheEntry(used: Long?, limit: Long, onClear: () -> Unit): SettingEntry {
+    val context = LocalContext.current
+    val title = stringResource(R.string.set_space_now)
+    val action = stringResource(R.string.set_space_clear)
+    val summary = used?.let { stringResource(R.string.set_space_used, Formatter.formatShortFileSize(context, it)) } ?: stringResource(R.string.st_cache_hint)
+    val left = (limit - (used ?: 0)).coerceAtLeast(0)
+    val whole = ((used ?: 0) + left).coerceAtLeast(1).toFloat()
+    val scheme = MaterialTheme.colorScheme
+    val parts = listOf(
+        SpacePart((used ?: 0) / whole, scheme.primary, stringResource(R.string.set_space_taken, Formatter.formatShortFileSize(context, used ?: 0))),
+        SpacePart(left / whole, scheme.surfaceContainerHighest, stringResource(R.string.set_space_left, Formatter.formatShortFileSize(context, left)))
+    )
+    return SettingEntry("clear-cache", Icons.Default.Image, action, summary) { index, count, modifier, highlight ->
+        SpaceRow(index, count, Icons.Default.Image, title, stringResource(R.string.st_cache_hint), parts, action, enabled = (used ?: 0) > 0, onClear, modifier, highlight)
+    }
+}
+
+/** One entry per Home row, in [order], each with its switch and a handle to move it. */
 @Composable
 private fun homeRowEntries(
     order: List<String>,
@@ -1333,7 +1354,7 @@ private fun homeRowEntries(
 ): List<SettingEntry> {
     val on = stringResource(R.string.misc_on)
     val off = stringResource(R.string.misc_off)
-    return order.mapIndexed { position, key ->
+    return order.map { key ->
         val (icon, title) = homeRowLabel(key)
         val shown = key !in hidden
         SettingEntry(
@@ -1344,13 +1365,12 @@ private fun homeRowEntries(
             value = if (shown) on else off
         ) { index, count, modifier, highlight ->
             HomeRowItem(
+                entryKey = "home-row:$key",
                 index = index,
                 count = count,
                 icon = icon,
                 title = title,
                 shown = shown,
-                canMoveUp = position > 0,
-                canMoveDown = position < order.lastIndex,
                 onShownChange = { onShownChange(key, it) },
                 onMove = { delta -> onMove(key, delta) },
                 modifier = modifier,
@@ -1363,7 +1383,7 @@ private fun homeRowEntries(
 @Composable
 private fun homeRowLabel(key: String): Pair<ImageVector, String> = when (key) {
     HomeRows.CONTINUE_WATCHING -> Icons.Default.History to stringResource(R.string.home_continue_watching)
-    HomeRows.TOP_MATCHES -> Icons.Default.AutoAwesome to stringResource(R.string.match_rail)
+    HomeRows.TOP_MATCHES -> Icons.Default.Recommend to stringResource(R.string.match_rail)
     HomeRows.TOP10 -> Icons.Default.EmojiEvents to stringResource(R.string.home_top10_week)
     HomeRows.NEW_EPISODES -> Icons.Default.NewReleases to stringResource(R.string.home_new_episodes_week)
     HomeRows.POPULAR_MOVIES -> Icons.Default.Movie to stringResource(R.string.home_popular_movies)

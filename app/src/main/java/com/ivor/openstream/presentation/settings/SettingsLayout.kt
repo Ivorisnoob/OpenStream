@@ -1,5 +1,12 @@
 package com.ivor.openstream.presentation.settings
 
+import com.ivor.openstream.domain.model.Profile
+import androidx.compose.ui.zIndex
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -12,21 +19,21 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -46,6 +53,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
@@ -55,9 +63,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -90,7 +99,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ivor.openstream.BuildConfig
 import com.ivor.openstream.R
+import com.ivor.openstream.presentation.components.LocalRowDrag
+import com.ivor.openstream.presentation.components.RowDrag
 import com.ivor.openstream.presentation.components.ExpressiveBackButton
+import com.ivor.openstream.presentation.components.ExpressiveMotion
+import com.ivor.openstream.presentation.components.LibraryEmptyState
 import com.ivor.openstream.ui.theme.groupedPageColor
 
 // region Model
@@ -127,6 +140,8 @@ internal class SettingsCategory(
     val icon: ImageVector,
     val cluster: Int,
     val groups: List<SettingsGroupSpec>,
+    /** How it stands right now, in a few words. */
+    val status: String,
     val busy: Boolean = false
 ) {
     val entries: List<SettingEntry> get() = groups.flatMap { it.entries }
@@ -175,6 +190,9 @@ private fun SettingsCategory.items(): List<CategoryItem> = buildList {
 @Composable
 internal fun SettingsLayout(
     categories: List<SettingsCategory>,
+    /** Whose settings these are; null while that is loading. */
+    profile: Profile?,
+    onOpenProfiles: () -> Unit,
     snackbarHostState: SnackbarHostState,
     onBackClick: () -> Unit
 ) {
@@ -214,6 +232,9 @@ internal fun SettingsLayout(
         Row(Modifier.fillMaxSize()) {
             CategoryListPane(
                 categories = categories,
+                profile = profile,
+                onOpenProfiles = onOpenProfiles,
+                tiles = false,
                 selectedKey = shown?.key,
                 query = query,
                 onQueryChange = { query = it },
@@ -251,14 +272,16 @@ internal fun SettingsLayout(
         }
     } else {
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val slide = ExpressiveMotion.finiteSpatialSpec()
+        val fade = ExpressiveMotion.finiteEffectsSpec()
         AnimatedContent(
             targetState = selected?.key,
             transitionSpec = {
                 // Into a category the new page comes in from the end side; back, it leaves that way.
                 val forward = targetState != null
                 val sign = if (forward != rtl) 1 else -1
-                (slideInHorizontally(tween(300)) { sign * it / 3 } + fadeIn(tween(300))) togetherWith
-                    (slideOutHorizontally(tween(300)) { -sign * it / 3 } + fadeOut(tween(200)))
+                (slideInHorizontally(slide) { sign * it / 3 } + fadeIn(fade)) togetherWith
+                    (slideOutHorizontally(slide) { -sign * it / 3 } + fadeOut(fade))
             },
             label = "settings-pages"
         ) { key ->
@@ -266,6 +289,9 @@ internal fun SettingsLayout(
             if (category == null) {
                 CategoryListPane(
                     categories = categories,
+                    profile = profile,
+                    onOpenProfiles = onOpenProfiles,
+                    tiles = true,
                     selectedKey = null,
                     query = query,
                     onQueryChange = { query = it },
@@ -362,6 +388,10 @@ private fun paneInsets(edges: WindowInsetsSides): WindowInsets =
 @Composable
 private fun CategoryListPane(
     categories: List<SettingsCategory>,
+    profile: Profile?,
+    onOpenProfiles: () -> Unit,
+    /** Tiles where this is the whole page; rows where it is the list beside one. */
+    tiles: Boolean,
     selectedKey: String?,
     query: String,
     onQueryChange: (String) -> Unit,
@@ -433,6 +463,9 @@ private fun CategoryListPane(
             } else {
                 CategoryList(
                     categories = categories,
+                    profile = profile,
+                    onOpenProfiles = onOpenProfiles,
+                    tiles = tiles,
                     selectedKey = selectedKey,
                     state = listState,
                     contentPadding = listPadding,
@@ -443,17 +476,20 @@ private fun CategoryListPane(
     }
 }
 
-/** The categories in their clusters, each a block of connected rows. */
+/** Whose settings these are, then the categories in their clusters. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CategoryList(
     categories: List<SettingsCategory>,
+    profile: Profile?,
+    onOpenProfiles: () -> Unit,
+    tiles: Boolean,
     selectedKey: String?,
     state: LazyListState,
     contentPadding: PaddingValues,
     onOpen: (String) -> Unit
 ) {
-    val clusters = categories.groupBy { it.cluster }.toSortedMap().values.toList()
+    val clusters = categories.groupBy { it.cluster }.toSortedMap()
     LazyColumn(
         state = state,
         modifier = Modifier
@@ -461,21 +497,34 @@ private fun CategoryList(
             .widthIn(max = 720.dp),
         contentPadding = contentPadding
     ) {
-        clusters.forEachIndexed { clusterIndex, cluster ->
-            itemsIndexed(cluster, key = { _, category -> category.key }) { index, category ->
-                val top = when {
-                    index > 0 -> ListItemDefaults.SegmentedGap
-                    clusterIndex > 0 -> 20.dp
-                    else -> 0.dp
+        if (profile != null) item(key = "profile") { ProfileCard(profile, onOpenProfiles) }
+        clusters.forEach { (number, cluster) ->
+            item(key = "cluster:$number") {
+                SettingsGroupLabel(stringResource(ClusterTitles[number]), modifier = Modifier.padding(top = 20.dp))
+            }
+            if (tiles) {
+                items(cluster.chunked(2), key = { row -> row.first().key }) { row ->
+                    // As tall as each other, whatever their words need.
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(bottom = 8.dp).height(IntrinsicSize.Min)
+                    ) {
+                        row.forEach { category ->
+                            CategoryTile(category, flat = row.size == 1, onClick = { onOpen(category.key) }, Modifier.weight(1f).fillMaxHeight())
+                        }
+                    }
                 }
-                Box(Modifier.padding(top = top)) {
-                    CategoryRow(
-                        category = category,
-                        index = index,
-                        count = cluster.size,
-                        selected = category.key == selectedKey,
-                        onClick = { onOpen(category.key) }
-                    )
+            } else {
+                itemsIndexed(cluster, key = { _, category -> category.key }) { index, category ->
+                    Box(Modifier.padding(top = if (index > 0) ListItemDefaults.SegmentedGap else 0.dp)) {
+                        CategoryRow(
+                            category = category,
+                            index = index,
+                            count = cluster.size,
+                            selected = category.key == selectedKey,
+                            onClick = { onOpen(category.key) }
+                        )
+                    }
                 }
             }
         }
@@ -487,16 +536,22 @@ private fun CategoryList(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 32.dp)
+                    .padding(top = 24.dp)
             )
         }
     }
 }
 
-/**
- * A category on the parent page: its name and the first few settings inside, so what it holds is
- * clear before it is opened. Side by side, the open one is shown selected.
- */
+/** What each [SettingsCategory.cluster] is called. */
+private val ClusterTitles = listOf(
+    R.string.set_group_app,
+    R.string.sheet_group_stream_playback,
+    R.string.set_group_videos,
+    R.string.set_group_you,
+    R.string.set_group_rest
+)
+
+/** A category in the list beside an open one, which is shown selected. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CategoryRow(
@@ -506,7 +561,6 @@ private fun CategoryRow(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val preview = category.entries.map { it.title }.distinct().take(3).joinToString(", ")
     SegmentedListItem(
         selected = selected,
         onClick = onClick,
@@ -515,28 +569,33 @@ private fun CategoryRow(
             containerColor = MaterialTheme.colorScheme.surfaceBright,
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer
         ),
-        leadingContent = { CategoryIcon(category.icon, selected) },
-        supportingContent = { Text(preview, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        trailingContent = {
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        leadingContent = { CategoryIcon(category, selected) },
+        supportingContent = { Text(category.status, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     ) {
-        Text(category.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(category.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
 }
 
+/** Each cluster has a colour, on the first page and inside its categories. */
 @Composable
-private fun CategoryIcon(icon: ImageVector, selected: Boolean) {
-    androidx.compose.material3.Surface(
-        shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.padding(10.dp).size(22.dp))
+private fun SettingsCategory.tint(): RowTint = with(MaterialTheme.colorScheme) {
+    when (cluster % 3) {
+        0 -> RowTint(primaryContainer, onPrimaryContainer)
+        1 -> RowTint(tertiaryContainer, onTertiaryContainer)
+        else -> RowTint(secondaryContainer, onSecondaryContainer)
+    }
+}
+
+/** Every category keeps a shape of its own, so it can be found again without reading. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun CategoryIcon(category: SettingsCategory, selected: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
+    val tint = if (selected) RowTint(scheme.primary, scheme.onPrimary) else category.tint()
+    val shapes = listOf(MaterialShapes.Cookie9Sided, MaterialShapes.Clover4Leaf, MaterialShapes.Sunny, MaterialShapes.Cookie6Sided, MaterialShapes.Flower)
+    val shape = shapes[category.key.sumOf { it.code } % shapes.size]
+    Surface(shape = shape.toShape(), color = tint.container, contentColor = tint.content) {
+        Icon(category.icon, contentDescription = null, modifier = Modifier.padding(13.dp).size(24.dp))
     }
 }
 
@@ -624,26 +683,11 @@ private fun SearchResults(
         }
         if (results.isEmpty()) {
             item(key = "empty") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 32.dp, vertical = 48.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        Icons.Default.SearchOff,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(48.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.st_search_none_hint),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
+                LibraryEmptyState(
+                    icon = Icons.Default.SearchOff,
+                    title = stringResource(R.string.nothing_found_title),
+                    body = stringResource(R.string.st_search_none_hint)
+                )
             }
         }
         itemsIndexed(results, key = { _, (entry, _) -> entry.key }) { index, (entry, category) ->
@@ -702,6 +746,11 @@ private fun CategoryPane(
     var pulsingKey by remember { mutableStateOf<String?>(null) }
     val pulse = remember { Animatable(0f) }
     val density = LocalDensity.current
+    // Moving the first row in sight would otherwise take the list along with it.
+    val drag = remember { RowDrag { listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) } }
+    val still = ExpressiveMotion.reducedMotion()
+    val fade = ExpressiveMotion.finiteEffectsSpec()
+    val glide = ExpressiveMotion.finiteSpatialSpec()
 
     LaunchedEffect(pendingJump) {
         val key = pendingJump ?: return@LaunchedEffect
@@ -748,6 +797,7 @@ private fun CategoryPane(
                     }
                 },
                 actions = {
+                    if (!short) Box(Modifier.padding(end = 16.dp)) { CategoryIcon(category) }
                     if (category.busy) {
                         androidx.compose.material3.LoadingIndicator(
                             modifier = Modifier
@@ -769,6 +819,7 @@ private fun CategoryPane(
                 ),
             contentAlignment = Alignment.TopCenter
         ) {
+            CompositionLocalProvider(LocalRowTint provides category.tint(), LocalRowDrag provides drag) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -796,7 +847,17 @@ private fun CategoryPane(
                                     items[position - 1] is CategoryItem.GroupLabel -> 0.dp
                                     else -> 24.dp
                                 }
-                                Box(Modifier.padding(top = top)) {
+                                val carried = drag.key == item.entry.key
+                                Box(
+                                    Modifier
+                                        .zIndex(if (carried) 1f else 0f)
+                                        // The one being carried follows the finger; the rest make room for it.
+                                        .then(
+                                            if (still) Modifier
+                                            else Modifier.animateItem(fadeInSpec = fade, placementSpec = if (carried) null else glide, fadeOutSpec = fade)
+                                        )
+                                        .padding(top = top)
+                                ) {
                                     item.entry.row(
                                         item.index,
                                         item.count,
@@ -809,6 +870,7 @@ private fun CategoryPane(
                         }
                     }
                 }
+            }
             }
         }
     }

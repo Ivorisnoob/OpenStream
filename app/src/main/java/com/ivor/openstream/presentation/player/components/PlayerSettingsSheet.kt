@@ -2,20 +2,8 @@
 
 package com.ivor.openstream.presentation.player.components
 
-import androidx.annotation.StringRes
-import com.ivor.openstream.R
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import com.ivor.openstream.data.settings.CaptionEdge
-import com.ivor.openstream.data.settings.CaptionFont
-import com.ivor.openstream.data.settings.CaptionPlacement
-import com.ivor.openstream.data.settings.CaptionTextColor
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -24,6 +12,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,18 +21,21 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Check
@@ -60,12 +52,9 @@ import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SlowMotionVideo
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import com.ivor.openstream.data.playback.VolumeBooster
-import com.ivor.openstream.data.settings.VideoShaderCustomization
-import com.ivor.openstream.data.settings.VideoShaderPreset
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -76,13 +65,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Slider
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -92,29 +81,40 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.focusable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ivor.openstream.R
+import com.ivor.openstream.data.playback.VolumeBooster
+import com.ivor.openstream.data.remote.model.EpisodeDto
+import com.ivor.openstream.data.settings.CaptionEdge
+import com.ivor.openstream.data.settings.CaptionFont
+import com.ivor.openstream.data.settings.CaptionPlacement
 import com.ivor.openstream.data.settings.CaptionStyleSettings
+import com.ivor.openstream.data.settings.CaptionTextColor
+import com.ivor.openstream.data.settings.VideoShaderCustomization
+import com.ivor.openstream.data.settings.VideoShaderPreset
+import com.ivor.openstream.domain.model.VideoServer
+import com.ivor.openstream.domain.model.WatchProgress
 import com.ivor.openstream.presentation.player.ServersState
 import com.ivor.openstream.presentation.player.session.SleepTimer
-import com.ivor.openstream.data.remote.model.EpisodeDto
-import com.ivor.openstream.domain.model.WatchProgress
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.filled.AutoAwesome
+import com.ivor.openstream.presentation.player.sourceSummary
+import com.ivor.openstream.ui.theme.ExpressiveShapes
 import io.github.ivorisnoob.smoothmotion.media3.SmoothMotion
 import io.github.ivorisnoob.smoothmotion.media3.describe
-import com.ivor.openstream.presentation.player.sourceSummary
-import com.ivor.openstream.domain.model.VideoServer
-import com.ivor.openstream.ui.theme.ExpressiveShapes
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -230,7 +230,9 @@ class PlayerSettingsModel(
     /** Whether the picture fills the screen, cropping the small band that does not fit. */
     val zoomToFill: Boolean = false,
     /** False when a fill would crop more of the picture than is worth losing, which hides the row. */
-    val zoomToFillAvailable: Boolean = false
+    val zoomToFillAvailable: Boolean = false,
+    /** A picture from what is playing, for showing the looks on. */
+    val artwork: String? = null
 )
 
 class PlayerSettingsActions(
@@ -274,7 +276,14 @@ fun PlayerSettingsHost(
         onDismiss = onDismiss,
         tvControls = tvControls
     ) { listModifier, onClose ->
-        SettingsContent(
+        if (tvControls) SettingsContent(
+            initialPage = initialPage,
+            model = model,
+            actions = actions,
+            onClose = onClose,
+            onDismiss = onDismiss,
+            listModifier = listModifier
+        ) else TouchSettings(
             initialPage = initialPage,
             model = model,
             actions = actions,
@@ -285,6 +294,7 @@ fun PlayerSettingsHost(
     }
 }
 
+/** The TV's pages: lists a remote can walk through. Phones and tablets have [TouchSettings]. */
 @Composable
 private fun ColumnScope.SettingsContent(
     initialPage: PlayerSettingsPage,
@@ -450,7 +460,7 @@ private fun LazyListScope.mainPage(
             val sm = model.smoothMotion
             add(
                 MainRow(
-                    icon = Icons.Default.AutoAwesome,
+                    icon = Icons.Default.SlowMotionVideo,
                     key = "smooth-motion",
                     group = MainGroup.PICTURE,
                     title = { stringResource(R.string.st_smooth_motion) },
@@ -996,9 +1006,9 @@ private fun SubtitleSyncRow(offsetMs: Long, onChange: (Long) -> Unit) {
     }
 }
 
-private const val SUBTITLE_OFFSET_STEP_MS = 250L
+internal const val SUBTITLE_OFFSET_STEP_MS = 250L
 
-private fun formatOffset(ms: Long): String = String.format(Locale.US, "%.2f s", ms / 1000f)
+internal fun formatOffset(ms: Long): String = String.format(Locale.US, "%.2f s", ms / 1000f)
 
 // endregion
 
@@ -1042,7 +1052,7 @@ private fun LazyListScope.episodesPage(
 
 // region Sleep timer
 
-private val SLEEP_TIMER_MINUTES = listOf(15, 30, 45, 60, 90)
+internal val SLEEP_TIMER_MINUTES = listOf(15, 30, 45, 60, 90)
 
 private fun LazyListScope.sleepPage(
     model: PlayerSettingsModel,
@@ -1085,7 +1095,7 @@ private fun LazyListScope.sleepPage(
 }
 
 @Composable
-private fun SleepTimer.After.remainingLabel(): String {
+internal fun SleepTimer.After.remainingLabel(): String {
     val minutesLeft = ((endsAtMs - System.currentTimeMillis()).coerceAtLeast(0L) + 59_999L) / 60_000L
     return stringResource(R.string.details_minutes_left, minutesLeft)
 }
@@ -1244,24 +1254,18 @@ private fun <T> CaptionChipRow(
 // region Video shaders
 
 /**
- * The panel's Shaders page: the looks, the sliders that tune every built-in one, and a way back to
+ * The Shaders page on a TV (phones have `LooksPage`): the looks, the sliders that tune every built-in one, and a way back to
  * a neutral picture.
  *
  * Always offered. With shaders switched off it reads as no look and a neutral picture, and choosing
  * a look or moving a slider switches them on (Settings has the switch to turn them off again).
  */
-private fun LazyListScope.shadersPage(
+internal fun LazyListScope.shadersPage(
     model: PlayerSettingsModel,
     actions: PlayerSettingsActions
 ) {
     // What is stored while switched off is not on the picture, so it is not shown either.
-    val settings = model.videoShaders.let { stored ->
-        if (stored.masterEnabled) {
-            stored
-        } else {
-            stored.selectPreset(VideoShaderPreset.NONE).copy(masterEnabled = true)
-        }
-    }
+    val settings = model.videoShaders.asShown()
     item(key = "shader-presets") {
         // Four to a row: the names are one or two words on purpose, so a wider cell would only
         // stretch them.
@@ -1369,7 +1373,7 @@ private fun PresetCell(
 // endregion
 
 @Composable
-private fun LabeledSlider(
+internal fun LabeledSlider(
     label: String,
     valueLabel: String,
     value: Float,
@@ -1486,7 +1490,7 @@ internal fun SelectableRow(
 
 // endregion
 
-private fun formatSpeed(speed: Float): String =
+internal fun formatSpeed(speed: Float): String =
     if (speed % 1f == 0f) speed.toInt().toString() else speed.toString().trimEnd('0')
 
 @Composable
@@ -1515,7 +1519,7 @@ private fun qualityOptionDescription(option: QualityOption, activeVideoHeight: I
 }
 
 /** Short name for a codec string from the stream (avc1.640028 -> H.264, hvc1.1.6... -> H.265). */
-private fun codecName(codec: String): String = when {
+internal fun codecName(codec: String): String = when {
     codec.startsWith("avc1", ignoreCase = true) ||
         codec.startsWith("avc3", ignoreCase = true) -> "H.264"
     codec.startsWith("hvc1", ignoreCase = true) ||
@@ -1538,7 +1542,7 @@ private fun AudioGroupLabel(text: String) {
 }
 
 /** One server per spoken language the other sources offer, excluding what is playing now. */
-private fun ServersState.otherLanguageServers(): List<VideoServer> {
+internal fun ServersState.otherLanguageServers(): List<VideoServer> {
     val activeId = when (this) {
         is ServersState.Resolving -> activeId
         is ServersState.Ready -> activeId
@@ -1550,6 +1554,6 @@ private fun ServersState.otherLanguageServers(): List<VideoServer> {
         .distinctBy { it.audioLanguage }
 }
 
-private fun PlayerSettingsModel.originalLanguageName(): String? =
+internal fun PlayerSettingsModel.originalLanguageName(): String? =
     originalLanguage?.let { Locale.forLanguageTag(it).getDisplayLanguage(Locale.ENGLISH) }
 

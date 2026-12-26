@@ -93,7 +93,7 @@ class StaleIfErrorInterceptor(
         if (response.code < 500 && response.code != 429) return response
 
         // Keep the error to hand back if nothing is cached; its body is small.
-        val errorBody = response.body?.let { body -> body.bytes().toResponseBody(body.contentType()) }
+        val errorBody = response.body.let { body -> body.bytes().toResponseBody(body.contentType()) }
         response.close()
         return cached(chain) ?: response.newBuilder().body(errorBody).build()
     }
