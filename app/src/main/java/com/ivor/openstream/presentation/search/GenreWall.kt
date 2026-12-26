@@ -46,7 +46,7 @@ import com.ivor.openstream.presentation.components.squish
 
 /**
  * Every genre as a block of colour with a current title melting into it. The first is full width and
- * tall; the rest pair up, one wider than the other, taking turns.
+ * tall; the rest pair up, one wider than the other, taking turns. Each name is lettered in its own way.
  */
 @Composable
 internal fun GenreWall(art: Map<BrowseGenre, AnimeDto>, icon: (BrowseGenre) -> ImageVector, onGenre: (BrowseGenre) -> Unit) {
@@ -75,6 +75,7 @@ private fun GenreTile(
     modifier: Modifier
 ) {
     val title = art[genre]
+    val name = rememberGenreName(genre)
     val interaction = remember { MutableInteractionSource() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // Each genre keeps a colour of its own. Posters are so often red that the wall would be too.
@@ -113,22 +114,33 @@ private fun GenreTile(
                     // The name sits on this corner; it stays readable over any picture.
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to container.copy(alpha = 0.88f))))
                 }
-                Icon(icon(genre), contentDescription = null, modifier = Modifier.padding(16.dp).size(if (big) 30.dp else 24.dp))
-                Text(
-                    text = stringResource(genre.labelRes),
-                    style = if (big) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 16.dp, vertical = 12.dp)
-                )
+                if (name != null) {
+                    GenreLettering(
+                        name,
+                        Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                            .fillMaxWidth()
+                            .height(if (big) 66.dp else 48.dp)
+                    )
+                } else {
+                    Icon(icon(genre), contentDescription = null, modifier = Modifier.padding(16.dp).size(if (big) 30.dp else 24.dp))
+                    Text(
+                        text = stringResource(genre.labelRes),
+                        style = if (big) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 16.dp, vertical = 12.dp)
+                    )
+                }
             }
         }
     }
 }
 
 /** Only the hue is used; the theme decides how light or dark it is. Neighbours on the wall are far apart. */
-private val BrowseGenre.seed: Color
+internal val BrowseGenre.seed: Color
     get() = when (this) {
         BrowseGenre.ANIME -> Color(0xFF9C4DE0)
         BrowseGenre.ACTION -> Color(0xFFE8590C)

@@ -1476,6 +1476,53 @@
     <string name="time_none_body">Try a little more time.</string>
     <string name="duration_hours_only">%1$d h</string>
 
+    <!-- The shelves on a genre page -->
+    <string name="shelf_isekai">Lost in another world</string>
+    <string name="shelf_shounen">Big fights, big hearts</string>
+    <string name="shelf_slice">Cosy everyday stories</string>
+    <string name="shelf_heroes">Superheroes</string>
+    <string name="shelf_martial">Martial arts</string>
+    <string name="shelf_spies">Spies</string>
+    <string name="shelf_romcom">Rom-coms</string>
+    <string name="shelf_sitcom">Sitcoms</string>
+    <string name="shelf_dark_comedy">Dark comedies</string>
+    <string name="shelf_true">Based on a true story</string>
+    <string name="shelf_growing">Growing up</string>
+    <string name="shelf_court">In the courtroom</string>
+    <string name="shelf_time">Time travel</string>
+    <string name="shelf_space">Out in space</string>
+    <string name="shelf_dystopia">When the future goes wrong</string>
+    <string name="shelf_magic">Magic and other worlds</string>
+    <string name="shelf_enemies">Friends or enemies, then lovers</string>
+    <string name="shelf_period">Love in another time</string>
+    <string name="shelf_slasher">Slashers</string>
+    <string name="shelf_haunted">Haunted houses</string>
+    <string name="shelf_not_gory">Scary but not gory</string>
+    <string name="shelf_whodunit">Whodunits</string>
+    <string name="shelf_detectives">Detectives</string>
+    <string name="shelf_missing">Missing people</string>
+    <string name="shelf_heist">Heists</string>
+    <string name="shelf_true_crime">True stories</string>
+    <string name="shelf_gangster">Gangsters</string>
+    <string name="shelf_mind">Mind games</string>
+    <string name="shelf_survival">Staying alive</string>
+    <string name="shelf_conspiracy">Conspiracies</string>
+    <string name="shelf_grown_ups">For grown-ups</string>
+    <string name="shelf_stop_motion">Stop motion</string>
+    <string name="shelf_talking">Talking animals</string>
+    <string name="shelf_christmas">Christmas</string>
+    <string name="shelf_dogs">Good dogs</string>
+    <string name="shelf_fairy">Fairy tales</string>
+    <string name="shelf_nature">Nature</string>
+    <string name="shelf_music">Music</string>
+    <string name="genre_everything">Everything</string>
+    <string name="genre_open_cover">Open %1$s</string>
+
+    <!-- When a search finds nothing -->
+    <string name="search_did_you_mean">Did you mean %1$s?</string>
+    <string name="search_maybe">Maybe one of these</string>
+    <string name="search_guess_body">Here\'s the closest we found.</string>
+
     <!-- Welcome -->
     <string name="welcome_title">Hi there</string>
     <string name="welcome_start">Let\'s go</string>

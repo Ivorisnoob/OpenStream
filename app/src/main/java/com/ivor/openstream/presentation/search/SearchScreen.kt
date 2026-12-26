@@ -43,6 +43,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Animation
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -62,7 +63,6 @@ import androidx.compose.material.icons.filled.TheaterComedy
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -112,9 +112,8 @@ import coil3.compose.AsyncImage
 import com.ivor.openstream.R
 import com.ivor.openstream.data.remote.model.AnimeDto
 import com.ivor.openstream.domain.model.BrowseGenre
-import com.ivor.openstream.presentation.components.ChoiceChips
+import com.ivor.openstream.domain.model.shelves
 import com.ivor.openstream.presentation.components.ConnectedChoiceGroup
-import com.ivor.openstream.presentation.components.ExpressiveBackButton
 import com.ivor.openstream.presentation.components.LibraryEmptyState
 import com.ivor.openstream.presentation.components.OnReselect
 import com.ivor.openstream.presentation.components.PosterCard
@@ -149,6 +148,14 @@ fun SearchScreen(
     val open: (AnimeDto) -> Unit = { onAnimeClick(it.id, if (it.isMovie) "movie" else "tv") }
     val results = state.visibleResults
     val genreArt = if (startGenre == null) viewModel.genreArt.collectAsState().value else emptyMap()
+    val shelves = if (startGenre != null) viewModel.shelves.collectAsState().value else emptyMap()
+    val guess = if (startGenre == null) viewModel.guess.collectAsState().value else null
+    val entrance = rememberEntrance(startGenre)
+    // Opened from a search, so it is remembered with what was typed.
+    val openFound: (AnimeDto) -> Unit = {
+        if (state.query.isNotBlank()) viewModel.rememberOpened(it)
+        open(it)
+    }
     var showFilters by rememberSaveable { mutableStateOf(false) }
 
     if (showFilters) {
@@ -187,21 +194,20 @@ fun SearchScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomContentPadding),
+        contentPadding = PaddingValues(start = PageEdge, end = PageEdge, bottom = bottomContentPadding),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item(key = "header", span = FullWidth) {
             if (startGenre != null) {
-                Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-                    ExpressiveBackButton(onClick = onBackClick, modifier = Modifier.size(48.dp))
-                    Text(
-                        text = stringResource(startGenre.labelRes),
-                        style = MaterialTheme.typography.displayMedium,
-                        fontWeight = FontWeight.Black,
-                        modifier = Modifier.padding(start = 4.dp, top = 20.dp).semantics { heading() }
-                    )
-                }
+                GenreCover(
+                    genre = startGenre,
+                    title = state.cover,
+                    entrance = entrance,
+                    scrolled = { if (gridState.firstVisibleItemIndex == 0) gridState.firstVisibleItemScrollOffset.toFloat() else 0f },
+                    onBack = onBackClick,
+                    onOpen = open
+                )
                 return@item
             }
             Column(modifier = Modifier.statusBarsPadding().padding(top = 24.dp)) {
@@ -247,6 +253,16 @@ fun SearchScreen(
             }
         }
 
+        if (startGenre != null) {
+            startGenre.shelves.forEach { shelf ->
+                val titles = shelves[shelf]
+                if (titles == null || titles.isNotEmpty()) {
+                    item(key = "shelf:${shelf.labelRes}", span = FullWidth) { GenreShelfRow(shelf, titles, open) }
+                }
+            }
+            item(key = "everything", span = FullWidth) { SectionLabel(stringResource(R.string.genre_everything)) }
+        }
+
         if (!state.isBrowsing) {
             item(key = "controls", span = FullWidth) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -259,25 +275,34 @@ fun SearchScreen(
                             shape = ExpressiveShapes.small
                         )
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ChoiceChips(
-                            options = if (state.genre?.isAnime == true) {
-                                listOf(SearchFilter.ALL, SearchFilter.MOVIES, SearchFilter.SERIES)
-                            } else {
-                                SearchFilter.entries
-                            },
+                    val kinds: @Composable (Modifier) -> Unit = { space ->
+                        ConnectedChoiceGroup(
+                            options = if (state.genre?.isAnime == true) SearchFilter.entries - SearchFilter.ANIME else SearchFilter.entries,
                             selected = state.filter,
                             label = { stringResource(it.labelRes) },
                             onSelect = viewModel::onFilterSelected,
-                            modifier = Modifier.weight(1f)
+                            modifier = space
                         )
-                        SortMenu(state.sort, onSelect = viewModel::onSortSelected)
                     }
-                    ActiveFiltersRow(
-                        filters = state.filters,
-                        onOpen = { showFilters = true },
-                        onChange = viewModel::onFiltersChange
-                    )
+                    val tools: @Composable (Modifier) -> Unit = { space ->
+                        ResultTools(
+                            sort = state.sort,
+                            filters = state.filters,
+                            onSort = viewModel::onSortSelected,
+                            onOpenFilters = { showFilters = true },
+                            onFilters = viewModel::onFiltersChange,
+                            modifier = space
+                        )
+                    }
+                    if (isCompactWidth) {
+                        kinds(Modifier)
+                        tools(Modifier)
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            kinds(Modifier.weight(1f).widthIn(max = 440.dp))
+                            tools(Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }
@@ -294,6 +319,11 @@ fun SearchScreen(
                     focusManager.clearFocus()
                 },
                 onRemoveRecent = viewModel::removeRecent,
+                onOpened = { title ->
+                    viewModel.rememberOpened(title)
+                    onAnimeClick(title.id, title.mediaType)
+                },
+                onRemoveOpened = viewModel::removeOpened,
                 onClearRecent = viewModel::clearRecent,
                 onOpen = open,
                 onGenre = { genre ->
@@ -313,7 +343,7 @@ fun SearchScreen(
                 )
             }
 
-            results.isEmpty() && state.filters.activeCount > 0 && !state.isLoadingMore -> item(key = "no-filtered-results", span = FullWidth) {
+            results.isEmpty() && state.results.isNotEmpty() && state.filters.activeCount > 0 && !state.isLoadingMore -> item(key = "no-filtered-results", span = FullWidth) {
                 LibraryEmptyState(
                     icon = Icons.Default.FilterAltOff,
                     title = stringResource(R.string.search_filters_hide_title),
@@ -322,26 +352,42 @@ fun SearchScreen(
                 )
             }
 
-            results.isEmpty() && state.query.trim().length >= 2 -> item(key = "no-results", span = FullWidth) {
-                LibraryEmptyState(
-                    icon = Icons.Default.TravelExplore,
-                    title = stringResource(R.string.search_none_title, state.query.trim()),
-                    body = if (state.filter != SearchFilter.ALL) {
-                        stringResource(R.string.search_none_filter_body)
-                    } else {
-                        stringResource(R.string.search_none_body)
+            // Still typing, or still looking for what it may have been.
+            state.results.isEmpty() && state.query.trim().length >= 2 && (state.answered != state.query.trim() || guess == null) -> skeletonCards()
+
+            state.results.isEmpty() && guess != null && guess.titles.isNotEmpty() -> {
+                item(key = "guess", span = FullWidth) {
+                    GuessHeader(guess) { title ->
+                        viewModel.acceptGuess(title)
+                        focusManager.clearFocus()
                     }
-                )
+                }
+                items(guess.titles, key = { "guess:${it.mediaType}:${it.id}" }) { item -> ResultCard(item, onClick = { openFound(item) }) }
+            }
+
+            results.isEmpty() && state.query.trim().length >= 2 -> {
+                item(key = "no-results", span = FullWidth) {
+                    LibraryEmptyState(
+                        icon = Icons.Default.TravelExplore,
+                        title = stringResource(R.string.search_none_title, state.query.trim()),
+                        body = if (state.filter != SearchFilter.ALL) {
+                            stringResource(R.string.search_none_filter_body)
+                        } else {
+                            stringResource(R.string.search_none_body)
+                        }
+                    )
+                }
+                if (state.trending.isNotEmpty()) item(key = "trending", span = FullWidth) { TrendingRow(state.trending, open) }
             }
 
             else -> {
                 val showTopResult = state.genre == null && results.firstOrNull()?.backdropPath != null
                 if (showTopResult) {
-                    item(key = "top-result", span = FullWidth) { TopResultCard(results.first(), onClick = { open(results.first()) }) }
+                    item(key = "top-result", span = FullWidth) { TopResultCard(results.first(), onClick = { openFound(results.first()) }) }
                 }
                 val grid = if (showTopResult) results.drop(1) else results
                 itemsIndexed(grid, key = { _, item -> "result:${item.mediaType}:${item.id}" }) { _, item ->
-                    ResultCard(item, onClick = { open(item) }, modifier = Modifier.animateItem())
+                    ResultCard(item, onClick = { openFound(item) }, modifier = Modifier.animateItem())
                 }
                 if (state.isLoadingMore) {
                     item(key = "loading-more", span = FullWidth) {
@@ -359,19 +405,25 @@ private fun LazyGridScope.browseContent(
     genreArt: Map<BrowseGenre, AnimeDto>,
     onRecent: (String) -> Unit,
     onRemoveRecent: (String) -> Unit,
+    onOpened: (OpenedTitle) -> Unit,
+    onRemoveOpened: (OpenedTitle) -> Unit,
     onClearRecent: () -> Unit,
     onOpen: (AnimeDto) -> Unit,
     onGenre: (BrowseGenre) -> Unit
 ) {
-    if (state.recent.isNotEmpty()) {
+    if (state.recent.isNotEmpty() || state.opened.isNotEmpty()) {
         item(key = "recent", span = FullWidth) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SectionLabel(stringResource(R.string.search_recent), Modifier.weight(1f))
                     TextButton(onClick = onClearRecent) { Text(stringResource(R.string.action_clear)) }
                 }
+                if (state.opened.isNotEmpty()) {
+                    OpenedRow(state.opened, onOpened, onRemoveOpened)
+                    if (state.recentWords.isNotEmpty()) Spacer(Modifier.height(14.dp))
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.recent.forEach { query ->
+                    state.recentWords.forEach { query ->
                         InputChip(
                             selected = false,
                             onClick = { onRecent(query) },
@@ -403,25 +455,104 @@ private fun LazyGridScope.browseContent(
     }
 
     if (state.trending.isNotEmpty()) {
-        item(key = "trending", span = FullWidth) {
-            Column {
-                SectionLabel(stringResource(R.string.search_everyone_watching))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(state.trending, key = { "${it.isMovie}:${it.id}" }) { item ->
-                        PosterCard(
-                            mediaType = if (item.isMovie) "movie" else "tv",
-                            id = item.id,
-                            title = item.name,
-                            posterPath = item.posterPath,
-                            backdropPath = item.backdropPath,
-                            row = "search-trending",
-                            onOpen = { onOpen(item) },
-                            modifier = Modifier.width(132.dp)
+        item(key = "trending", span = FullWidth) { TrendingRow(state.trending, onOpen) }
+    }
+}
+
+@Composable
+private fun TrendingRow(titles: List<AnimeDto>, onOpen: (AnimeDto) -> Unit) {
+    Column {
+        SectionLabel(stringResource(R.string.search_everyone_watching))
+        LazyRow(
+            modifier = Modifier.edgeToEdge(),
+            contentPadding = PaddingValues(horizontal = PageEdge),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(titles, key = { "${it.isMovie}:${it.id}" }) { item ->
+                PosterCard(
+                    mediaType = if (item.isMovie) "movie" else "tv",
+                    id = item.id,
+                    title = item.name,
+                    posterPath = item.posterPath,
+                    backdropPath = item.backdropPath,
+                    row = "search-trending",
+                    onOpen = { onOpen(item) },
+                    modifier = Modifier.width(132.dp)
+                )
+            }
+        }
+    }
+}
+
+/** The titles that recent searches led to. */
+@Composable
+private fun OpenedRow(titles: List<OpenedTitle>, onOpen: (OpenedTitle) -> Unit, onRemove: (OpenedTitle) -> Unit) {
+    LazyRow(
+        modifier = Modifier.edgeToEdge(),
+        contentPadding = PaddingValues(horizontal = PageEdge),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        items(titles, key = { "${it.mediaType}:${it.id}" }) { title ->
+            PosterCard(
+                mediaType = title.mediaType,
+                id = title.id,
+                title = title.name,
+                posterPath = title.posterPath,
+                backdropPath = title.backdropPath,
+                row = "search-opened",
+                onOpen = { onOpen(title) },
+                modifier = Modifier.animateItem().width(108.dp)
+            ) {
+                IconButton(onClick = { onRemove(title) }, modifier = Modifier.align(Alignment.TopEnd).size(48.dp)) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f),
+                        contentColor = MaterialTheme.colorScheme.onScrim
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = stringResource(R.string.cd_remove_query, title.name),
+                            modifier = Modifier.padding(6.dp).size(16.dp)
                         )
                     }
                 }
             }
         }
+    }
+}
+
+/** Nothing was found, but something close to it was. */
+@Composable
+private fun GuessHeader(guess: SearchGuess, onAccept: (String) -> Unit) {
+    Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp)) {
+        Text(
+            stringResource(R.string.search_none_title, guess.query),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.semantics { heading() }
+        )
+        Text(
+            stringResource(R.string.search_guess_body),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        if (guess.sure != null) {
+            Button(
+                onClick = { onAccept(guess.sure.name) },
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.padding(top = 16.dp).heightIn(min = 56.dp)
+            ) {
+                Text(
+                    stringResource(R.string.search_did_you_mean, guess.sure.name),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        SectionLabel(stringResource(R.string.search_maybe), Modifier.padding(top = 8.dp))
     }
 }
 
@@ -433,7 +564,7 @@ private fun LazyGridScope.skeletonCards() = items(12, key = { "skeleton:$it" }) 
 }
 
 @Composable
-private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.headlineSmall,
@@ -444,63 +575,83 @@ private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** "Filters" chip plus one removable chip per active filter. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** How the results are sorted and narrowed down, with one more button for each filter in use. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ActiveFiltersRow(
+private fun ResultTools(
+    sort: SortOption,
     filters: ResultFilters,
-    onOpen: () -> Unit,
-    onChange: (ResultFilters) -> Unit
+    onSort: (SortOption) -> Unit,
+    onOpenFilters: () -> Unit,
+    onFilters: (ResultFilters) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        item(key = "open") {
-            FilterChip(
-                selected = filters.activeCount > 0,
-                onClick = onOpen,
-                label = {
-                    Text(
-                        if (filters.activeCount > 0) stringResource(R.string.search_filters_count, filters.activeCount)
-                        else stringResource(R.string.search_filters)
-                    )
-                },
-                leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                shape = ExpressiveShapes.small
-            )
-        }
+    // They wrap instead of scrolling, so none is ever cut in half.
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SortMenu(sort, onSort)
+        ToolButton(
+            label = if (filters.activeCount > 0) stringResource(R.string.search_filters_count, filters.activeCount) else stringResource(R.string.search_filters),
+            icon = Icons.Default.Tune,
+            active = filters.activeCount > 0,
+            onClick = onOpenFilters
+        )
         if (filters.year != YearRange.ANY) {
-            item(key = "year") {
-                RemovableChip(
-                    filters.year.labelRes?.let { stringResource(it) } ?: filters.year.label,
-                    stringResource(R.string.filter_type_year)
-                ) { onChange(filters.copy(year = YearRange.ANY)) }
+            RemoveFilter(filters.year.labelRes?.let { stringResource(it) } ?: filters.year.label, stringResource(R.string.filter_type_year)) {
+                onFilters(filters.copy(year = YearRange.ANY))
             }
         }
         if (filters.minRating != MinRating.ANY) {
-            item(key = "rating") {
-                RemovableChip(
-                    stringResource(R.string.search_rated_filter, filters.minRating.label),
-                    stringResource(R.string.filter_type_rating)
-                ) { onChange(filters.copy(minRating = MinRating.ANY)) }
+            RemoveFilter(stringResource(R.string.search_rated_filter, filters.minRating.label), stringResource(R.string.filter_type_rating)) {
+                onFilters(filters.copy(minRating = MinRating.ANY))
             }
         }
         filters.language?.let { code ->
-            item(key = "language") {
-                RemovableChip(languageName(code), stringResource(R.string.filter_type_language)) { onChange(filters.copy(language = null)) }
-            }
+            RemoveFilter(languageName(code), stringResource(R.string.filter_type_language)) { onFilters(filters.copy(language = null)) }
         }
     }
 }
 
 @Composable
-private fun RemovableChip(label: String, what: String, onRemove: () -> Unit) {
-    InputChip(
-        selected = true,
-        onClick = onRemove,
-        label = { Text(label) },
-        trailingIcon = { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cd_remove_filter, what), modifier = Modifier.size(18.dp)) },
-        shape = ExpressiveShapes.small
-    )
+private fun ToolButton(
+    label: String,
+    onClick: () -> Unit,
+    icon: ImageVector? = null,
+    active: Boolean = false,
+    trailing: ImageVector? = null,
+    trailingLabel: String? = null
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        interactionSource = interaction,
+        shape = CircleShape,
+        color = if (active) scheme.secondaryContainer else scheme.surfaceContainerHigh,
+        contentColor = if (active) scheme.onSecondaryContainer else scheme.onSurface,
+        modifier = Modifier.squish(interaction)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .heightIn(min = 44.dp)
+                .padding(start = if (icon != null) 14.dp else 18.dp, end = if (trailing != null) 12.dp else 18.dp)
+        ) {
+            if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            if (trailing != null) Icon(trailing, contentDescription = trailingLabel, modifier = Modifier.size(20.dp))
+        }
+    }
 }
+
+@Composable
+private fun RemoveFilter(label: String, what: String, onRemove: () -> Unit) = ToolButton(
+    label = label,
+    onClick = onRemove,
+    active = true,
+    trailing = Icons.Default.Close,
+    trailingLabel = stringResource(R.string.cd_remove_filter, what)
+)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -609,12 +760,11 @@ private fun languageName(code: String): String {
 private fun SortMenu(selected: SortOption, onSelect: (SortOption) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        AssistChip(
-            onClick = { open = true },
-            label = { Text(stringResource(selected.labelRes)) },
-            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null, modifier = Modifier.size(18.dp)) },
-            shape = ExpressiveShapes.small,
-            modifier = Modifier.padding(start = 8.dp)
+        ToolButton(
+            label = stringResource(selected.labelRes),
+            icon = Icons.AutoMirrored.Filled.Sort,
+            trailing = Icons.Default.ArrowDropDown,
+            onClick = { open = true }
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             SortOption.entries.forEach { option ->

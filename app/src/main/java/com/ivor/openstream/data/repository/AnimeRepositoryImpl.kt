@@ -14,6 +14,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import com.ivor.openstream.domain.model.AnimeCatalog
 import com.ivor.openstream.domain.model.BrowseGenre
+import com.ivor.openstream.domain.model.GenreShelf
 import com.ivor.openstream.domain.model.StreamingService
 import com.ivor.openstream.di.NetworkModule
 import kotlinx.coroutines.awaitAll
@@ -203,6 +204,30 @@ class AnimeRepositoryImpl @Inject constructor(
                 }
             }
             val combined = (movies?.await().orEmpty() + series?.await().orEmpty())
+                .filter { it.posterPath != null }
+                .sortedByDescending { it.popularity ?: 0.0 }
+            kids.filter(combined, moviesPreFiltered = true)
+        }
+    }
+
+    override suspend fun discoverShelf(shelf: GenreShelf): Result<List<AnimeDto>> = runCatching {
+        fun filters(genres: String, votes: Int) = buildMap {
+            put("sort_by", "popularity.desc")
+            put("include_adult", "false")
+            put("vote_count.gte", "$votes")
+            if (genres.isNotEmpty()) put("with_genres", genres)
+            shelf.keywords?.let { put("with_keywords", it) }
+            putAll(shelf.filters)
+        }
+        coroutineScope {
+            // A kids profile's own limits come last, so they win over the shelf's.
+            val films = shelf.movieGenres?.let { genres ->
+                async { api.discoverMovieWith(filters(genres, shelf.votes) + kids.movieDiscoverParams()).results.map { it.copy(mediaType = "movie") } }
+            }
+            val series = shelf.tvGenres?.let { genres ->
+                async { api.discoverTvWith(filters(genres, shelf.votes / 3) + kids.tvDiscoverParams()).results.map { it.copy(mediaType = "tv") } }
+            }
+            val combined = (films?.await().orEmpty() + series?.await().orEmpty())
                 .filter { it.posterPath != null }
                 .sortedByDescending { it.popularity ?: 0.0 }
             kids.filter(combined, moviesPreFiltered = true)

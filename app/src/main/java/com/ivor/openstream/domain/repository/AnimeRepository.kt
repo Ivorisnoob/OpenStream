@@ -5,6 +5,7 @@ import com.ivor.openstream.data.remote.model.AnimeDto
 import com.ivor.openstream.data.remote.model.SeasonDetailsDto
 import com.ivor.openstream.domain.model.AnimeCatalog
 import com.ivor.openstream.domain.model.BrowseGenre
+import com.ivor.openstream.domain.model.GenreShelf
 import com.ivor.openstream.domain.model.StreamingService
 
 interface AnimeRepository {
@@ -30,6 +31,9 @@ interface AnimeRepository {
 
     /** Popular movies and series in a genre, interleaved by popularity. */
     suspend fun discoverByGenre(genre: BrowseGenre, page: Int): Result<List<AnimeDto>>
+
+    /** The most popular titles on one shelf of a genre. */
+    suspend fun discoverShelf(shelf: GenreShelf): Result<List<AnimeDto>>
 
     /** Popular films, or series by the length of an episode, that last this many minutes. */
     suspend fun discoverByLength(mediaType: String, minutes: IntRange): Result<List<AnimeDto>>

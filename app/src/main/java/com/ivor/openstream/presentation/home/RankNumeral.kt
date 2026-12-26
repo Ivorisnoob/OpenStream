@@ -1,6 +1,5 @@
 package com.ivor.openstream.presentation.home
 
-import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
@@ -13,20 +12,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.ColorUtils
 import com.ivor.openstream.R
 import com.ivor.openstream.presentation.components.ExpressiveMotion
+import com.ivor.openstream.presentation.components.Lettering
+import com.ivor.openstream.presentation.components.lit
 import com.ivor.openstream.presentation.components.rememberArtworkSeed
 
 /** The outline of a number, with its top left corner at nought. */
@@ -41,14 +40,10 @@ internal fun rememberNumeral(number: Int, height: Dp): Numeral {
     val context = LocalContext.current
     val density = LocalDensity.current
     return remember(number, height, density) {
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = runCatching { ResourcesCompat.getFont(context, R.font.numerals) }.getOrNull() ?: Typeface.DEFAULT_BOLD
-            textSize = 100f
-        }
-        fun outline(text: String) = android.graphics.Path().also { paint.getTextPath(text, 0, text.length, 0f, 0f, it) }.asComposePath()
+        val lettering = Lettering(runCatching { ResourcesCompat.getFont(context, R.font.numerals) }.getOrNull() ?: Typeface.DEFAULT_BOLD)
         with(density) {
-            paint.textSize *= height.toPx() / outline("0").getBounds().height
-            val path = outline("$number")
+            val scale = height.toPx() / lettering.outline("0").getBounds().height
+            val path = lettering.outline("$number").apply { transform(Matrix().apply { scale(scale, scale) }) }
             val bounds = path.getBounds()
             path.translate(-bounds.topLeft)
             Numeral(path, bounds.width.toDp(), bounds.height.toDp())
@@ -70,13 +65,4 @@ internal fun RankNumeral(numeral: Numeral, artwork: String?, modifier: Modifier 
         drawPath(numeral.outline, Color.Black, style = Stroke(width = 11.dp.toPx(), join = StrokeJoin.Round), blendMode = BlendMode.Clear)
         drawPath(numeral.outline, Brush.verticalGradient(listOf(top, foot)))
     }
-}
-
-/** The same colour at another [lightness], lively enough to be told from its neighbours. */
-private fun Color.lit(lightness: Float): Color {
-    val hsl = FloatArray(3)
-    ColorUtils.colorToHSL(toArgb(), hsl)
-    hsl[1] = hsl[1].coerceIn(0.45f, 0.8f)
-    hsl[2] = lightness
-    return Color(ColorUtils.HSLToColor(hsl))
 }

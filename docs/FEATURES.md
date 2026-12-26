@@ -229,6 +229,14 @@ Moved from CLAUDE.md. One heading per feature.
   films and series from `discoverByLength`. Each shelf shows as soon as its one search is answered;
   the lengths (`getShortDetails`) follow, and a title that turns out too long leaves the shelf, since
   TMDB's search by length is loose.
+- **Search and genre pages (phone and tablet).** Genre names are written in fonts of their own
+  (`GenreLettering`, cut to the letters needed; a new translation may need more). A genre's page
+  (`GenrePage.kt`) opens with the title from its tile, plays the name's entrance once
+  (`GenreEntrance`, skipped when animations are off), then its shelves (`BrowseGenre.shelves`, TMDB
+  keyword ids, hidden under 4 titles), then everything, which is all the sort and filters apply to.
+  A title opened from a search is remembered as a poster in place of the words, per profile
+  (`search_opened_titles_<profile>`). A search that finds nothing tries parts of what was typed and
+  compares the names (`SpellingGuess`); it only asks "Did you mean" from 0.78 up.
 
 ## Lists
 
