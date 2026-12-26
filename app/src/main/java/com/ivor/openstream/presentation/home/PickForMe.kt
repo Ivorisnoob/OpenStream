@@ -1,6 +1,5 @@
 package com.ivor.openstream.presentation.home
 
-import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -101,6 +100,7 @@ import com.ivor.openstream.presentation.components.ShareTint
 import com.ivor.openstream.presentation.components.glossy
 import com.ivor.openstream.presentation.components.isCompactWidth
 import com.ivor.openstream.presentation.components.rememberTilt
+import com.ivor.openstream.presentation.components.rememberBackPeek
 import com.ivor.openstream.presentation.components.squish
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -186,7 +186,7 @@ internal fun PickForMe(
     onOpen: (AnimeDto) -> Unit,
     onClose: () -> Unit
 ) {
-    BackHandler(onBack = onClose)
+    val peek = rememberBackPeek(onBack = onClose)
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
     val still = ExpressiveMotion.reducedMotion()
@@ -273,6 +273,7 @@ internal fun PickForMe(
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
+                .then(peek)
                 .drawBehind(paint)
                 // The page underneath must not feel these touches.
                 .pointerInput(Unit) { detectTapGestures { } }

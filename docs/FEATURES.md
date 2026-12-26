@@ -138,6 +138,8 @@ Moved from CLAUDE.md. One heading per feature.
   characters, then a name and picture for the active profile (left out for a kids profile under the
   parental PIN), then light or dark and what to expect of sources. It uses the profile editor's own
   `LivePicture`, `PhotoButtons` and `FaceMaker`. Skipping changes nothing. The TV never shows it.
+- **Back on pages laid over another.** `rememberBackPeek` lifts the page off the one behind while a back
+  gesture is held: the profile picker, Pick for me and Time to spare.
 
 ## Player UI
 

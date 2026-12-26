@@ -55,7 +55,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,6 +93,7 @@ import androidx.compose.ui.unit.dp
 import com.ivor.openstream.R
 import com.ivor.openstream.domain.model.Profile
 import com.ivor.openstream.domain.model.ProfilePicture
+import com.ivor.openstream.presentation.components.rememberBackPeek
 import com.ivor.openstream.presentation.components.ExpressiveMotion
 import com.ivor.openstream.presentation.components.SeedTheme
 import kotlin.coroutines.cancellation.CancellationException
@@ -135,7 +135,6 @@ fun WhoIsWatchingScreen(
     val haptics = LocalHapticFeedback.current
     val still = ExpressiveMotion.reducedMotion()
     val latestSelect by rememberUpdatedState(onSelect)
-    val latestBack by rememberUpdatedState(onBack)
 
     // Kids lock: leaving a kids profile for one without its own PIN, or managing profiles, first
     // asks for the parental PIN set in Settings. A profile's own PIN already keeps a child out.
@@ -148,7 +147,6 @@ fun WhoIsWatchingScreen(
     val growSpec = if (still) snap<Float>() else tween(460, easing = FastOutSlowInEasing)
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val faces = remember { mutableStateMapOf<Long, Rect>() }
-    var leaving by remember { mutableFloatStateOf(0f) }
 
     fun open(next: Gate) {
         if (gate != null) return
@@ -175,29 +173,14 @@ fun WhoIsWatchingScreen(
         if (kidsLocked) open(Gate.KidsLock(active, action)) else otherwise()
     }
 
-    PredictiveBackHandler(enabled = gate == null && onBack != null) { progress ->
-        try {
-            progress.collect { if (!still) leaving = it.progress }
-            latestBack?.invoke()
-        } catch (cancelled: CancellationException) {
-            leaving = 0f
-            throw cancelled
-        }
-    }
+    val peek = rememberBackPeek(enabled = gate == null && onBack != null) { onBack?.invoke() }
 
     val background = MaterialTheme.colorScheme.background
     val glow = avatarColors((active ?: profiles.firstOrNull())?.avatar).first
     Box(
         modifier
             .fillMaxSize()
-            // A held back gesture lifts the page off the one behind it.
-            .graphicsLayer {
-                val shrink = 1f - 0.1f * leaving
-                scaleX = shrink
-                scaleY = shrink
-                shape = RoundedCornerShape((40 * leaving).dp)
-                clip = leaving > 0f
-            }
+            .then(peek)
             .background(background)
             .background(Brush.verticalGradient(0f to glow.copy(alpha = 0.55f), 0.6f to glow.copy(alpha = 0f)))
             // Nothing behind the picker takes a touch that misses a face.
