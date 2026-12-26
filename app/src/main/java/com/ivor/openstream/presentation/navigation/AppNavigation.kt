@@ -5,9 +5,12 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -63,6 +66,7 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -72,6 +76,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -121,7 +126,12 @@ import com.ivor.openstream.presentation.marketplace.MarketplaceScreen
 import com.ivor.openstream.presentation.person.PersonScreen
 import com.ivor.openstream.presentation.player.PlayerScreen
 import com.ivor.openstream.presentation.player.session.MiniPlayer
+import com.ivor.openstream.presentation.player.session.CarryVideoAway
+import com.ivor.openstream.presentation.player.session.LocalVideoFlight
 import com.ivor.openstream.presentation.player.session.MiniPlayerViewModel
+import com.ivor.openstream.presentation.player.session.RisingDock
+import com.ivor.openstream.presentation.player.session.VideoFlightOverlay
+import com.ivor.openstream.presentation.player.session.rememberVideoFlight
 import com.ivor.openstream.presentation.profiles.ManageProfilesScreen
 import com.ivor.openstream.presentation.profiles.ProfilesViewModel
 import com.ivor.openstream.presentation.profiles.WhoIsWatchingScreen
@@ -328,12 +338,33 @@ fun AppNavigation(
     // Set when the mini player opens the player, so it rises out of the card instead of fading in.
     var playerFromMini by remember { mutableStateOf(false) }
     LaunchedEffect(isOnPlayer) { if (!isOnPlayer) playerFromMini = false }
-    // The player stays in this list until its exit animation ends. The mini player waits for that:
-    // its video view would take the surface from the player while it is still sliding away.
+    // The player stays in this list until its exit animation ends. The mini player waits for that, or
+    // for the video to land on it: its video view takes the surface from the player.
     val visibleEntries by navController.visibleEntries.collectAsState()
     val playerOnScreen = visibleEntries.any { it.destination.route == Screen.Player.route }
+    val flight = rememberVideoFlight()
+    val castStatus by miniPlayerViewModel.session.castStatus.collectAsState()
+    val nativeHdr by miniPlayerViewModel.session.nativeHdr.collectAsState()
+    SideEffect {
+        flight.onPlayer = isOnPlayer
+        // HDR video is drawn in a window of its own, which can't be shrunk or rounded.
+        flight.carries = animatedNav && nowPlaying != null && (!nativeHdr || castStatus.isCasting)
+    }
+    LaunchedEffect(flight.active) { if (flight.active) flight.liftsDock = true }
+    LaunchedEffect(isOnPlayer, playerOnScreen) {
+        if (isOnPlayer || !playerOnScreen) {
+            flight.landed = false
+        } else {
+            snapshotFlow { flight.active && flight.progress >= 1f }.first { it }
+            flight.landed = true
+        }
+    }
 
-    CompositionLocalProvider(LocalWindowWidthClass provides windowSizeClass, LocalPageTint provides pageTint) {
+    CompositionLocalProvider(
+        LocalWindowWidthClass provides windowSizeClass,
+        LocalPageTint provides pageTint,
+        LocalVideoFlight provides flight
+    ) {
     Row(modifier = Modifier.fillMaxSize()) {
         AnimatedVisibility(
             visible = showRail,
@@ -677,6 +708,19 @@ fun AppNavigation(
                     val downloadId = backStackEntry.arguments?.getString("downloadId")
                     val localMediaIdArg = backStackEntry.arguments?.getLong("localMediaId")?.takeIf { it != -1L }
 
+                    CarryVideoAway(flight) {
+                        val current = navController.currentBackStackEntry
+                        val below = navController.previousBackStackEntry
+                        when {
+                            // A back gesture is held: nothing has closed yet.
+                            current?.id == backStackEntry.id -> below?.destination?.route != Screen.Player.route
+                            // Another episode takes this one's place, and the video stays a page.
+                            current?.destination?.route == Screen.Player.route -> false
+                            // A page opened on top. Only the video leaves, if there is one.
+                            below?.id == backStackEntry.id -> flight.carries
+                            else -> true
+                        }
+                    }
                     PlayerScreen(
                         mediaType = mediaType,
                         tmdbId = animeId,
@@ -721,18 +765,27 @@ fun AppNavigation(
                 )
             }
 
-            val showTabs = currentTab != null && isCompact && !pageCovered
+            // While the video is on its way down, the dock is already the one of the page below.
+            val dockTab = if (isOnPlayer && flight.active) {
+                DockTab.of(navController.previousBackStackEntry?.destination?.route)
+            } else {
+                currentTab
+            }
+            val showTabs = dockTab != null && isCompact && !pageCovered
             val dockInsets = WindowInsets.safeDrawing.union(WindowInsets.navigationBarsIgnoringVisibility)
             val safeBottom = dockInsets.asPaddingValues().calculateBottomPadding()
             val dockedHeight = with(LocalDensity.current) {
                 if (dockedBarHeightPx > 0) dockedBarHeightPx.toDp() else safeBottom + DockedBarFallbackHeight
             }
-            // The player has the video until it has finished sliding away; only then may the dock take it.
-            val showPlayer = !isOnPlayer && !playerOnScreen && (nowPlaying != null || pendingPlayback != null)
+            // The dock makes room for the video as soon as it sets off, but may only take it once it is
+            // there. A player that leaves without a flight keeps the video until it is gone.
+            val videoReady = !playerOnScreen || flight.landed
+            val showPlayer = (flight.active || (!isOnPlayer && videoReady)) && (nowPlaying != null || pendingPlayback != null)
             val dockTabs = showTabs && !dockedNavBar
             val dockBottom by animateDpAsState(
                 targetValue = if (showTabs && dockedNavBar) dockedHeight + 8.dp else safeBottom + 12.dp,
-                animationSpec = ExpressiveMotion.spatialSpec(),
+                // The video is aimed at the dock's resting place, which must not move meanwhile.
+                animationSpec = if (flight.active) snap() else ExpressiveMotion.spatialSpec(),
                 label = "Dock clearance"
             )
             val dockFade = ExpressiveMotion.finiteEffectsSpec()
@@ -742,25 +795,28 @@ fun AppNavigation(
             var playingArtwork by remember { mutableStateOf<String?>(null) }
             LaunchedEffect(playingItem) { playingItem?.let { playingArtwork = it.posterPath ?: it.backdropPath } }
             androidx.compose.animation.AnimatedVisibility(
-                visible = !isOnPlayer && (dockTabs || showPlayer),
-                enter = slideInVertically(dockSlide) { it } + fadeIn(dockFade),
-                exit = slideOutVertically(dockSlide) { it } + fadeOut(dockFade),
+                visible = (!isOnPlayer || flight.active) && (dockTabs || showPlayer),
+                // With a flight, RisingDock moves it.
+                enter = if (flight.active) EnterTransition.None else slideInVertically(dockSlide) { it } + fadeIn(dockFade),
+                exit = if (flight.liftsDock) ExitTransition.None else slideOutVertically(dockSlide) { it } + fadeOut(dockFade),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(dockInsets.only(WindowInsetsSides.Horizontal))
                     .offset { IntOffset(0, -dockBottom.coerceAtLeast(0.dp).roundToPx()) }
                     .padding(horizontal = 16.dp)
             ) {
+                RisingDock(flight) {
                 AppDock(
                     state = dockState,
                     showTabs = dockTabs,
-                    selected = currentTab,
+                    selected = dockTab,
                     onTab = ::onTab,
                     playingArtwork = playingArtwork,
                     showPlayer = showPlayer
                 ) {
                     MiniPlayer(
                         viewModel = miniPlayerViewModel,
+                        videoReady = videoReady,
                         onLift = { dockState.lift = it },
                         onExpand = { item ->
                             playerFromMini = true
@@ -778,6 +834,7 @@ fun AppNavigation(
                         }
                     )
                 }
+                }
             }
 
             // Standard bar docked to the bottom edge, chosen in Settings instead of the floating dock.
@@ -791,7 +848,7 @@ fun AppNavigation(
                     modifier = Modifier.onSizeChanged { dockedBarHeightPx = it.height }
                 ) {
                     DockTab.entries.forEach { tab ->
-                        val selected = tab == (currentTab ?: lastTab)
+                        val selected = tab == (dockTab ?: lastTab)
                         ShortNavigationBarItem(
                             selected = selected,
                             onClick = { onTab(tab) },
@@ -801,6 +858,8 @@ fun AppNavigation(
                     }
                 }
             }
+
+            VideoFlightOverlay(flight)
         }
     }
     }

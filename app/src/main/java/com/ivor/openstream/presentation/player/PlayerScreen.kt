@@ -103,6 +103,9 @@ import com.ivor.openstream.presentation.player.components.SourcesPageActions
 import com.ivor.openstream.presentation.player.components.SourcesPanel
 import com.ivor.openstream.presentation.player.components.UpNextOverlay
 import com.ivor.openstream.presentation.player.components.UpNextTakeover
+import com.ivor.openstream.presentation.player.session.LocalVideoFlight
+import com.ivor.openstream.presentation.player.session.carriedVideo
+import com.ivor.openstream.presentation.player.session.leavingPlayer
 import com.ivor.openstream.presentation.tv.TV_BACKDROP_BASE
 import com.ivor.openstream.presentation.tv.TvButton
 import com.ivor.openstream.presentation.tv.TvOutlinedButton
@@ -518,10 +521,12 @@ fun PlayerScreen(
         }
     )
 
+    val flight = LocalVideoFlight.current
     val screen: @Composable () -> Unit = {
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .leavingPlayer(flight)
             .background(MaterialTheme.colorScheme.background)
     ) {
         // One Box for every layout, so switching between them (rotation, fullscreen) only changes
@@ -566,6 +571,7 @@ fun PlayerScreen(
 
             Box(
                 modifier = videoModifier
+                    .carriedVideo(flight)
                     .background(MaterialTheme.colorScheme.scrim)
             ) {
             AnimatedContent(

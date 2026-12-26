@@ -108,6 +108,12 @@ Moved from CLAUDE.md. One heading per feature.
   when the device has animations off. Lists wait as skeletons (`SkeletonBox`, `ListSkeleton`).
   Under a video the dock's tabs fill its width; alone they stay close together and fold on scroll.
   On tablets a page lends its background to the side rail with `ShareTint`.
+- **From the player to the dock.** `VideoFlight` carries the live picture from the player page to its slot in
+  `MiniPlayer`. The page's exit drives it, so Back, a swipe down and a held back gesture are one motion, and letting
+  go of the gesture runs it backwards. The page fades, `RisingDock` lifts the dock, and `VideoFlightOverlay` draws
+  the picture above both. The flight lands at 65% of the exit; only then does the mini player take the stream, and
+  the old picture covers it until it has a frame. HDR (a SurfaceView, which can't be shrunk or rounded) and a player
+  with nothing loaded drop off the bottom instead. The TV has no `LocalVideoFlight`, so none of it applies there.
 - **Artwork that moves with the phone.** `Tilt` reads the gravity sensor, only while something on
   screen uses it. `Modifier.floating` slides hero artwork behind its title; `Modifier.glossy` leans a
   card and moves a shine across it. Both do nothing without a sensor or with animations off.

@@ -13,7 +13,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.navigation.NavBackStackEntry
 
 /**
@@ -26,10 +25,9 @@ import androidx.navigation.NavBackStackEntry
  * "Remove animations" (see ExpressiveMotion.reducedMotion): every transition becomes None.
  *
  * The player behaves like a sheet over the app: opened from the mini player it rises from the
- * bottom edge over a screen that stays put (emphasized decelerate, long1 450ms), and leaving it
- * always drops it back down (emphasized accelerate, medium1 250ms) so it lands
- * where the mini player reappears. Nothing underneath fades, which keeps the frame cost to one
- * translating layer while the player's video view takes over the surface.
+ * bottom edge over a screen that stays put (emphasized decelerate, long1 450ms). Leaving it is
+ * drawn by the page itself: its video flies into the dock (VideoFlight), so here the page is only
+ * kept until that is over.
  */
 internal object NavTransitions {
     private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
@@ -37,9 +35,7 @@ internal object NavTransitions {
     private const val FADE_IN_MS = 200 // md.sys.motion.duration.short4
     private const val FADE_OUT_MS = 100 // md.sys.motion.duration.short2
     private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-    private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
     private const val SHEET_IN_MS = 450 // md.sys.motion.duration.long1
-    private const val SHEET_OUT_MS = 250 // md.sys.motion.duration.medium1
 
     private val tabRoutes = setOf(Screen.Home.route, Screen.Search.route, Screen.Library.route)
 
@@ -101,7 +97,7 @@ internal object NavTransitions {
 
     fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(animated: Boolean): EnterTransition {
         if (!animated) return EnterTransition.None
-        // Already in place under the player as it drops away.
+        // Already in place under the player as it clears.
         if (closingPlayer()) return EnterTransition.None
         return when {
             titlePage() -> fadeIn(tween(SLIDE_MS))
@@ -112,9 +108,7 @@ internal object NavTransitions {
 
     fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(animated: Boolean): ExitTransition {
         if (!animated) return ExitTransition.None
-        if (closingPlayer()) {
-            return slideOutVertically(tween(SHEET_OUT_MS, easing = EmphasizedAccelerate)) { it }
-        }
+        if (closingPlayer()) return ExitTransition.KeepUntilTransitionsFinished
         return when {
             titlePage() -> fadeOut(tween(SLIDE_MS))
             betweenTabs() -> fadeThroughOut
