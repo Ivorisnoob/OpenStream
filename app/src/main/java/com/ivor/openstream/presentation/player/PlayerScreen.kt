@@ -151,6 +151,7 @@ fun PlayerScreen(
     val captionSettings by viewModel.captionSettings.collectAsState()
     val videoShaders by viewModel.videoShaders.collectAsState()
     val videoShaderHidden by viewModel.videoShaderHidden.collectAsState()
+    val connection by viewModel.connection.collectAsState()
     val nativeHdr by viewModel.nativeHdr.collectAsState()
     val playerGeneration by viewModel.playerGeneration.collectAsState()
     val serversState by viewModel.serversState.collectAsState()
@@ -297,6 +298,11 @@ fun PlayerScreen(
                 resolveStreams = downloadId == null
             )
         }
+    }
+
+    // Offered on a connection too slow for the source that is playing.
+    val lighterServer = remember(serversState, activeServer, downloadId, localMediaId) {
+        if (downloadId == null && localMediaId == null) viewModel.lighterServer() else null
     }
 
     // Read in composition: the snackbar is shown from a coroutine where stringResource is unavailable.
@@ -692,6 +698,9 @@ fun PlayerScreen(
                                 }
                             },
                             onPlaybackReady = viewModel::onPlaybackReady,
+                            connection = connection,
+                            lighterSourceQuality = lighterServer?.quality?.label,
+                            onUseLighterSource = { lighterServer?.let { viewModel.selectServer(it.id) } },
                             // TV: no cast sheet (a ModalBottomSheet a remote cannot operate);
                             // casting starts on the phone, and ''play here'' is the TV answer.
                             onCastClick = { showCastSheet = true }.takeIf { castStatus.supported && !tvControls },

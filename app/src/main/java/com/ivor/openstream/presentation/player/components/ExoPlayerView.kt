@@ -16,6 +16,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -56,6 +57,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.filled.NetworkCheck
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -111,6 +114,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -151,6 +155,7 @@ import com.ivor.openstream.domain.model.forDuration
 import com.ivor.openstream.presentation.components.ExpressiveMotion
 import com.ivor.openstream.presentation.player.ServersState
 import com.ivor.openstream.presentation.player.session.SleepTimer
+import com.ivor.openstream.presentation.player.session.StreamConnection
 import com.ivor.openstream.ui.theme.ExpressiveShapes
 import io.github.ivorisnoob.smoothmotion.media3.SmoothMotion
 import com.ivor.openstream.presentation.player.session.LocalVideoFlight
@@ -209,6 +214,11 @@ fun ExoPlayerView(
     onCaptionSettingsChange: (CaptionStyleSettings) -> Unit = {},
     onPlaybackError: (PlaybackException?) -> Unit = {},
     onPlaybackReady: () -> Unit = {},
+    /** Whether the stream lost its connection, and whether the phone has one at all. */
+    connection: StreamConnection = StreamConnection.FINE,
+    /** Quality of a lighter source to offer on a slow connection; null when there is none. */
+    lighterSourceQuality: String? = null,
+    onUseLighterSource: () -> Unit = {},
     isRotationLocked: Boolean = false,
     onRotationLockToggle: () -> Unit = {},
     sleepTimer: SleepTimer? = null,
@@ -347,12 +357,31 @@ fun ExoPlayerView(
     var chromeInteraction by remember { mutableStateOf(false) }
     var touchHeaderHeight by remember { mutableStateOf(0.dp) }
     var touchFooterHeight by remember { mutableStateOf(0.dp) }
-    val showLoading by produceState(false, isBuffering) {
+    val loadingForAWhile by produceState(false, isBuffering) {
         value = false
         if (isBuffering) {
             delay(300)
             value = true
         }
+    }
+    // Between attempts to reconnect the player is stopped, which is still loading to the viewer.
+    val showLoading = loadingForAWhile || connection == StreamConnection.RECONNECTING
+
+    // A stream that loads and loads without failing: offer something lighter, and leave the offer
+    // up a little after playback resumes, since the next stall is probably close.
+    var offerLighter by remember(videoUrl) { mutableStateOf(false) }
+    val stalled = isBuffering && connection == StreamConnection.FINE
+    LaunchedEffect(videoUrl, stalled, selectedQuality) {
+        if (stalled) {
+            delay(SLOW_CONNECTION_MS)
+            if (exoPlayer.playWhenReady) offerLighter = true
+        } else if (offerLighter) {
+            delay(LIGHTER_OFFER_LINGER_MS)
+            offerLighter = false
+        }
+    }
+    val lighterQuality = remember(qualityOptions, selectedQuality, activeVideoHeight) {
+        lighterQuality(qualityOptions, selectedQuality, activeVideoHeight)
     }
     val gestureScope = rememberCoroutineScope()
     val swipeReturn = remember { Animatable(0f) }
@@ -1797,19 +1826,15 @@ fun ExoPlayerView(
         if (displaySubtitleText.isNotEmpty()) {
             // The PiP window is only a couple hundred dp tall: full-size captions with the
             // controls' clearance would sit mid-frame, so hug the bottom edge and shrink them.
-            // Elsewhere the chosen raise is a share of the player's height, so the same setting
-            // lands in the same place inline, fullscreen and on a TV, whether or not the
-            // controls are showing.
+            // Elsewhere captions rest near their edge, moved by the chosen share of the player's
+            // height, and step aside for the controls while those are up. The TV keeps one spot,
+            // clear of its control bar.
             BoxWithConstraints(modifier = Modifier.matchParentSize()) {
                 val atTop = captionSettings.placement == CaptionPlacement.TOP
-                val captionGap = if (isInPictureInPicture) {
-                    4.dp
-                } else {
-                    captionEdgePadding(
-                        // The bottom default clears the seek bar; the top one the title bar.
-                        base = if (!dpadControls && (if (atTop) touchHeaderHeight else touchFooterHeight) > 0.dp) {
-                            (if (atTop) touchHeaderHeight else touchFooterHeight) + 4.dp
-                        } else if (atTop) {
+                val captionGap = when {
+                    isInPictureInPicture -> 4.dp
+                    dpadControls -> captionEdgePadding(
+                        base = if (atTop) {
                             if (isFullscreen) 56.dp else 16.dp
                         } else {
                             if (isFullscreen) 64.dp else 40.dp
@@ -1817,16 +1842,29 @@ fun ExoPlayerView(
                         height = maxHeight,
                         offset = captionSettings.verticalOffset
                     )
+                    else -> {
+                        val resting = captionEdgePadding(
+                            base = maxHeight * CAPTION_REST_SHARE,
+                            height = maxHeight,
+                            offset = captionSettings.verticalOffset
+                        )
+                        if (areControlsVisible && !isLocked) {
+                            maxOf(resting, (if (atTop) touchHeaderHeight else touchFooterHeight) + 4.dp)
+                        } else {
+                            resting
+                        }
+                    }
                 }
+                val shownGap by animateDpAsState(
+                    targetValue = captionGap,
+                    animationSpec = if (reduceMotion || dpadControls) snap() else ExpressiveMotion.effectsSpec(),
+                    label = "Caption gap"
+                )
                 Box(
                     modifier = Modifier
                         .align(if (atTop) Alignment.TopCenter else Alignment.BottomCenter)
-                        .padding(
-                            top = if (atTop) captionGap else 0.dp,
-                            bottom = if (atTop) 0.dp else captionGap,
-                            start = if (isInPictureInPicture) 4.dp else 12.dp,
-                            end = if (isInPictureInPicture) 4.dp else 12.dp
-                        )
+                        .offset { IntOffset(0, if (atTop) shownGap.roundToPx() else -shownGap.roundToPx()) }
+                        .padding(horizontal = if (isInPictureInPicture) 4.dp else 12.dp)
                         .fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
@@ -2117,6 +2155,48 @@ fun ExoPlayerView(
                 onKeep = {
                     captionReplay?.option?.language?.let(onSubtitleLanguageChosen)
                     keepCaptions()
+                }
+            )
+        }
+
+        val noteTop = if (areControlsVisible) touchHeaderHeight + 8.dp else 20.dp
+        AnimatedVisibility(
+            visible = connection == StreamConnection.OFFLINE && !isInPictureInPicture,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp).padding(top = noteTop)
+        ) {
+            PlayerNote(Icons.Default.WifiOff, stringResource(R.string.player_waiting_for_internet))
+        }
+
+        // Phones and tablets: the remote has the quality button one press away.
+        val lighterLabel = lighterQuality?.label ?: lighterSourceQuality
+        AnimatedVisibility(
+            visible = offerLighter && lighterLabel != null && connection == StreamConnection.FINE &&
+                !dpadControls && !isLocked && !isInPictureInPicture && captionReplay == null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp).padding(top = noteTop)
+        ) {
+            PlayerNote(
+                icon = Icons.Default.NetworkCheck,
+                text = stringResource(R.string.player_slow_connection),
+                action = stringResource(R.string.player_switch_to_quality, lighterLabel.orEmpty()),
+                onAction = {
+                    offerLighter = false
+                    val lighter = lighterQuality
+                    if (lighter != null) {
+                        selectedQuality = lighter
+                        // A ceiling, not a fixed choice: the player may still go lower by itself.
+                        exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
+                            .buildUpon()
+                            .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+                            .setMinVideoSize(0, 0)
+                            .setMaxVideoSize(lighter.width, lighter.height)
+                            .build()
+                    } else {
+                        onUseLighterSource()
+                    }
                 }
             )
         }
@@ -2460,6 +2540,9 @@ private const val SCREEN_LOCK_PILL_MS = 2_000L
 private const val UNLOCK_BUTTON_VISIBLE_MS = 2_500L
 /** How long the resumed-from chip stays up before it takes itself away. */
 private const val RESUME_CHIP_VISIBLE_MS = 5_000L
+/** Loading for this long without an error counts as a connection that can't keep up. */
+private const val SLOW_CONNECTION_MS = 10_000L
+private const val LIGHTER_OFFER_LINGER_MS = 6_000L
 
 /**
  * How much of the picture filling the screen may crop away before the fill is refused.

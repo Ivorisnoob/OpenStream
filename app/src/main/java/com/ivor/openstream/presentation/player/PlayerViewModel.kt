@@ -2,6 +2,7 @@ package com.ivor.openstream.presentation.player
 
 import com.ivor.openstream.data.streaming.StreamProbe
 import com.ivor.openstream.presentation.player.session.PlaybackHandoff
+import com.ivor.openstream.presentation.player.session.StreamConnection
 import com.ivor.openstream.data.streaming.ProbeVerdict
 import com.ivor.openstream.data.streaming.DeadStreamLinks
 import kotlinx.coroutines.coroutineScope
@@ -33,6 +34,7 @@ import com.ivor.openstream.data.remote.model.AnimeDetailsDto
 import com.ivor.openstream.data.remote.model.EpisodeDto
 import com.ivor.openstream.data.remote.model.SubtitleDto
 import com.ivor.openstream.data.remote.model.toAnimeDto
+import com.ivor.openstream.data.streaming.ServerChoice
 import com.ivor.openstream.domain.model.DownloadTarget
 import com.ivor.openstream.domain.model.MediaIdentity
 import com.ivor.openstream.domain.model.VideoServer
@@ -170,6 +172,9 @@ class PlayerViewModel @Inject constructor(
     val nativeHdr = playbackSession.nativeHdr
 
     val playerGeneration: StateFlow<Int> = playbackSession.playerGeneration
+
+    /** Whether the stream is being reconnected, or the phone has no network to reconnect with. */
+    val connection: StateFlow<StreamConnection> = playbackSession.connection
     val smoothMotion: SmoothMotion? get() = playbackSession.smoothMotion
 
     fun setSmoothMotionEnabled(enabled: Boolean) = appSettingsStore.setSmoothMotionEnabled(enabled)
@@ -443,6 +448,8 @@ class PlayerViewModel @Inject constructor(
     private var resolutionJob: Job? = null
     private val failedServerIds = linkedSetOf<String>()
     private var automaticFailovers = 0
+    /** What was playing before servers began to fail: its stand-ins should speak the same. */
+    private var audioToKeep: VideoServer? = null
     /** The server [checkFirstPick] last checked, so one pick is probed once. */
     private var probedFirstPickId: String? = null
     private var backupSourcesSearched = false
@@ -608,6 +615,7 @@ class PlayerViewModel @Inject constructor(
         automaticFailovers = 0
         backupSourcesSearched = false
         switchedFrom = null
+        audioToKeep = null
 
         // This screen owns the search again; a stream the handoff already started is continued
         // below like any other in the mini player.
@@ -849,11 +857,20 @@ class PlayerViewModel @Inject constructor(
         userChosenServerId = serverId
         switchedFrom = _activeServer.value?.takeIf { it.id != serverId }
         failedServerIds.remove(serverId)
+        audioToKeep = null
         automaticFailovers = 0
         _activeServer.value = server
         setActiveId(serverId)
         // Remembered as working only once it plays (onPlaybackReady).
         currentIdentity?.let { streamingRepository.rememberServer(it, server) }
+    }
+
+    /** A server that asks less of a slow connection than the one playing, in the same language. */
+    fun lighterServer(): VideoServer? = _activeServer.value?.let { current ->
+        ServerChoice.lighter(
+            current,
+            availableServers().filterNot { it.id in failedServerIds || deadLinks.isDead(it.url) }
+        )
     }
 
     fun onPlaybackReady() {
@@ -889,12 +906,23 @@ class PlayerViewModel @Inject constructor(
         if (error != null && error.isUnsupportedVideoFormat()) {
             _playerEvents.tryEmit(context.getString(R.string.player_error_codec))
         }
-        val next = availableServers().firstOrNull { it.id !in failedServerIds }
+        val wanted = audioToKeep ?: failed.also { audioToKeep = it }
+        val next = ServerChoice.standIn(
+            wanted,
+            availableServers().filterNot { it.id in failedServerIds },
+            isDead = { deadLinks.isDead(it.url) }
+        )
         if (next != null && automaticFailovers < MAX_AUTOMATIC_FAILOVERS) {
             automaticFailovers++
             _activeServer.value = next
             setActiveId(next.id)
-            _playerEvents.tryEmit(context.getString(R.string.details_failed_trying_next, failed.name, next.name))
+            _playerEvents.tryEmit(
+                if (ServerChoice.audioFit(wanted, next) == ServerChoice.OTHER_AUDIO) {
+                    context.getString(R.string.player_failed_other_language, next.name)
+                } else {
+                    context.getString(R.string.details_failed_trying_next, failed.name, next.name)
+                }
+            )
         } else if (!backupSourcesSearched && currentIdentity != null) {
             // Every direct link failed to play: widen the search to the backup sources once.
             backupSourcesSearched = true
@@ -943,7 +971,12 @@ class PlayerViewModel @Inject constructor(
                 } ?: progress.servers
                 // Links that answered dead lately go last: still there if nothing else plays.
                 val healthyServers = candidates.filterNot { it.id in failedServerIds }
-                    .sortedBy { it.id != adoptedServer?.id && deadLinks.isDead(it.url) }
+                    .sortedWith(
+                        compareBy(
+                            { it.id != adoptedServer?.id && deadLinks.isDead(it.url) },
+                            { server -> audioToKeep?.let { ServerChoice.audioFit(it, server) } ?: 0 }
+                        )
+                    )
                 val active = healthyServers.firstOrNull { it.id == targetServerId }
                     ?: _activeServer.value?.takeIf { current -> healthyServers.any { it.id == current.id } }
                     ?: healthyServers.firstOrNull()

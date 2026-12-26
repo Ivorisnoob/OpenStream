@@ -4,6 +4,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.widthIn
 import com.ivor.openstream.presentation.player.components.CaptionText
+import com.ivor.openstream.presentation.player.components.CAPTION_REST_SHARE
 import com.ivor.openstream.presentation.player.components.captionEdgePadding
 import com.ivor.openstream.data.settings.CaptionPlacement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -118,8 +119,7 @@ internal fun CaptionPreviewRow(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = if (atTop) Alignment.TopCenter else Alignment.BottomCenter
             ) {
-                // Starts where the phone player does, above the seek bar, so lowering shows here too.
-                val gap = captionEdgePadding(base = maxHeight * 0.25f, height = maxHeight, offset = style.verticalOffset)
+                val gap = captionEdgePadding(base = maxHeight * CAPTION_REST_SHARE, height = maxHeight, offset = style.verticalOffset)
                 CaptionText(
                     text = sample,
                     style = style,

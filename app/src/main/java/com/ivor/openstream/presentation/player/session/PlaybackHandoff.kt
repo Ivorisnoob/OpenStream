@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.ivor.openstream.data.streaming.DeadStreamLinks
+import com.ivor.openstream.data.streaming.ServerChoice
 import com.ivor.openstream.data.streaming.ProbeVerdict
 import com.ivor.openstream.data.streaming.StreamProbe
 import com.ivor.openstream.domain.model.MediaIdentity
@@ -118,7 +119,7 @@ class PlaybackHandoff @Inject constructor(
             var current = loading
             while (attempts < MAX_ATTEMPTS) {
                 if (current == null) {
-                    current = nextCandidate(candidates, searchDone, tried) ?: break
+                    current = nextCandidate(candidates, searchDone, tried, wanted = loading) ?: break
                     tried += current.id
                     // A dead link is skipped before it costs a player open.
                     if (probe.verdict(current) == ProbeVerdict.DEAD) {
@@ -181,11 +182,15 @@ class PlaybackHandoff @Inject constructor(
     private suspend fun nextCandidate(
         candidates: MutableStateFlow<List<VideoServer>>,
         searchDone: MutableStateFlow<Boolean>,
-        tried: Set<String>
+        tried: Set<String>,
+        /** What was loading first; its stand-ins should speak the same. */
+        wanted: VideoServer?
     ): VideoServer? {
         fun pick() = candidates.value.filterNot { it.id in tried }
-            .sortedBy { deadLinks.isDead(it.url) }
-            .firstOrNull()
+            .let { left ->
+                if (wanted != null) ServerChoice.standIn(wanted, left) { deadLinks.isDead(it.url) }
+                else left.minByOrNull { deadLinks.isDead(it.url) }
+            }
         while (true) {
             pick()?.let { return it }
             if (searchDone.value) return pick()
