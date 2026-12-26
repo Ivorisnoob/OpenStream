@@ -148,7 +148,8 @@ class MainActivity : ComponentActivity() {
             OpenStreamTheme(
                 darkTheme = darkTheme,
                 dynamicColor = if (tvMode) false else settings.dynamicColor,
-                amoled = amoled
+                amoled = amoled,
+                television = tvMode
             ) {
                 // Most screens draw their own background without a Scaffold, so this root
                 // Surface is what gives un-styled Text the theme's onBackground color.

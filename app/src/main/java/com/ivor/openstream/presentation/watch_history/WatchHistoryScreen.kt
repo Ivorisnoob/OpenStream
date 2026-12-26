@@ -1,39 +1,29 @@
 package com.ivor.openstream.presentation.watch_history
 
-import com.ivor.openstream.ui.theme.onScrim
-import com.ivor.openstream.presentation.components.isCompactWidth
-import com.ivor.openstream.R
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.material3.Surface
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import com.ivor.openstream.presentation.components.bottomContentPadding
-import com.ivor.openstream.presentation.components.CenteredListBox
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -44,15 +34,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -64,8 +52,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -73,15 +66,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil3.compose.AsyncImage
+import com.ivor.openstream.R
 import com.ivor.openstream.domain.model.WatchProgress
+import com.ivor.openstream.presentation.components.CenteredListBox
 import com.ivor.openstream.presentation.components.ChoiceChips
 import com.ivor.openstream.presentation.components.LibraryEmptyState
 import com.ivor.openstream.presentation.components.LibraryHeader
+import com.ivor.openstream.presentation.components.ListSkeleton
 import com.ivor.openstream.presentation.components.LocalSearchField
+import com.ivor.openstream.presentation.components.bottomContentPadding
+import com.ivor.openstream.presentation.components.isCompactWidth
+import com.ivor.openstream.presentation.stats.watchedFor
 import com.ivor.openstream.ui.theme.ExpressiveShapes
-import kotlinx.coroutines.launch
+import com.ivor.openstream.ui.theme.onScrim
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.launch
 
 private val FullRow: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
 
@@ -132,7 +132,7 @@ fun WatchHistoryScreen(
                     LibraryHeader(
                         title = stringResource(R.string.nav_history),
                         subtitle = if (state.watchedThisWeekMs > 0) {
-                            stringResource(R.string.hi_watched_week, formatDuration(state.watchedThisWeekMs))
+                            stringResource(R.string.history_this_week, formatDuration(state.watchedThisWeekMs))
                         } else if (state.totalCount > 0) {
                             stringResource(R.string.hi_watched_count, state.totalCount)
                         } else {
@@ -142,7 +142,7 @@ fun WatchHistoryScreen(
                         trailing = {
                             if (state.totalCount > 0) {
                                 IconButton(onClick = onOpenStats) {
-                                    Icon(Icons.Default.Insights, contentDescription = stringResource(R.string.stats_title))
+                                    Icon(Icons.Default.BarChart, contentDescription = stringResource(R.string.stats_title))
                                 }
                                 IconButton(onClick = { confirmClear = true }) {
                                     Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(R.string.cd_clear_history))
@@ -172,21 +172,19 @@ fun WatchHistoryScreen(
                 }
 
                 when {
-                    state.isLoading -> item(key = "loading", span = FullRow) {
-                        Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
-                    }
+                    state.isLoading -> item(key = "loading", span = FullRow) { ListSkeleton(Modifier.padding(top = 12.dp)) }
                     state.totalCount == 0 -> item(key = "empty", span = FullRow) {
                         LibraryEmptyState(
                             icon = Icons.Default.History,
-                            title = stringResource(R.string.hi_nothing_watched),
-                            body = stringResource(R.string.hi_nothing_hint)
+                            title = stringResource(R.string.history_none_title),
+                            body = stringResource(R.string.history_none_body)
                         )
                     }
                     !state.hasResults -> item(key = "no-matches", span = FullRow) {
                         LibraryEmptyState(
                             icon = Icons.Default.SearchOff,
-                            title = stringResource(R.string.er_no_results),
-                            body = stringResource(R.string.hi_no_match),
+                            title = stringResource(R.string.nothing_here_title),
+                            body = stringResource(R.string.history_no_match_body),
                             action = {
                                 TextButton(onClick = {
                                     viewModel.onQueryChange("")
@@ -201,13 +199,12 @@ fun WatchHistoryScreen(
                     stickyHeader(key = "group:${group.label}") {
                         Text(
                             text = group.label,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(MaterialTheme.colorScheme.background)
-                                .padding(start = 24.dp, top = 20.dp, bottom = 8.dp)
+                                .padding(start = 20.dp, top = 20.dp, bottom = 8.dp)
                                 .semantics { heading() }
                         )
                     }
@@ -240,15 +237,15 @@ fun WatchHistoryScreen(
             hostState = snackbar,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 112.dp)
+                .padding(bottom = bottomContentPadding)
         )
     }
 
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text(stringResource(R.string.hi_clear_all)) },
-            text = { Text(stringResource(R.string.li_this_reset)) },
+            title = { Text(stringResource(R.string.history_clear_title)) },
+            text = { Text(stringResource(R.string.history_clear_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmClear = false
@@ -276,7 +273,7 @@ private fun HistoryRow(
     val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(entry.updatedAt))
     val status = when {
         entry.completed -> stringResource(R.string.details_watched)
-        entry.durationMs > 0 -> stringResource(R.string.misc_minutes_short, ((entry.durationMs - entry.positionMs) / 60_000L).coerceAtLeast(1))
+        entry.durationMs > 0 -> stringResource(R.string.details_minutes_left, ((entry.durationMs - entry.positionMs) / 60_000L).coerceAtLeast(1))
         else -> null
     }
 
@@ -289,17 +286,13 @@ private fun HistoryRow(
             },
             onLongClickLabel = stringResource(R.string.misc_more_options),
             shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-            colors = ListItemDefaults.segmentedColors(),
+            colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             modifier = Modifier.padding(vertical = 1.dp),
             leadingContent = { Thumbnail(entry) },
             supportingContent = {
                 Text(
                     text = listOfNotNull(
-                        if (entry.isMovie) stringResource(R.string.details_movie) else stringResource(
-                            R.string.li_episode_code,
-                            entry.season,
-                            entry.episode
-                        ) + (entry.episodeTitle?.let { " · $it" } ?: ""),
+                        if (entry.isMovie) stringResource(R.string.details_movie) else stringResource(R.string.episode_in_words, entry.season, entry.episode),
                         status,
                         time
                     ).joinToString("  ·  "),
@@ -311,8 +304,8 @@ private fun HistoryRow(
             Text(entry.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(text = { Text(if (entry.completed) stringResource(R.string.action_watch_again) else stringResource(R.string.cd_resume)) }, onClick = { menuOpen = false; onResume() })
-            DropdownMenuItem(text = { Text(stringResource(R.string.action_go_to_details)) }, onClick = { menuOpen = false; onOpenDetails() })
+            DropdownMenuItem(text = { Text(if (entry.completed) stringResource(R.string.action_watch_again) else stringResource(R.string.hero_keep_watching)) }, onClick = { menuOpen = false; onResume() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.hero_about)) }, onClick = { menuOpen = false; onOpenDetails() })
             DropdownMenuItem(text = { Text(stringResource(R.string.action_remove_from_history)) }, onClick = { menuOpen = false; onRemove() })
         }
     }
@@ -336,10 +329,10 @@ private fun HistoryCard(
     Box(modifier = modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
         Column(
             modifier = Modifier
-                .clip(ExpressiveShapes.large)
+                .clip(RoundedCornerShape(28.dp))
                 .combinedClickable(
                     onClick = onResume,
-                    onClickLabel = if (entry.completed) stringResource(R.string.action_watch_again) else stringResource(R.string.cd_resume),
+                    onClickLabel = if (entry.completed) stringResource(R.string.action_watch_again) else stringResource(R.string.hero_keep_watching),
                     onLongClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         menuOpen = true
@@ -352,7 +345,7 @@ private fun HistoryCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .clip(ExpressiveShapes.large)
+                    .clip(RoundedCornerShape(28.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             ) {
                 AsyncImage(
@@ -383,7 +376,7 @@ private fun HistoryCard(
                             Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(14.dp))
                             Text(stringResource(R.string.details_watched), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         } else if (entry.durationMs > 0) {
-                            Text(stringResource(R.string.misc_minutes_short, minutesLeft), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.details_minutes_left, minutesLeft), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         } else {
                             Text(time, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         }
@@ -409,11 +402,7 @@ private fun HistoryCard(
             )
             Text(
                 text = listOfNotNull(
-                    if (entry.isMovie) stringResource(R.string.details_movie) else stringResource(
-                        R.string.li_episode_code,
-                        entry.season,
-                        entry.episode
-                    ) + (entry.episodeTitle?.let { " · $it" } ?: ""),
+                    if (entry.isMovie) stringResource(R.string.details_movie) else stringResource(R.string.episode_in_words, entry.season, entry.episode),
                     time
                 ).joinToString("  ·  "),
                 style = MaterialTheme.typography.bodySmall,
@@ -424,8 +413,8 @@ private fun HistoryCard(
             )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(text = { Text(if (entry.completed) stringResource(R.string.action_watch_again) else stringResource(R.string.cd_resume)) }, onClick = { menuOpen = false; onResume() })
-            DropdownMenuItem(text = { Text(stringResource(R.string.action_go_to_details)) }, onClick = { menuOpen = false; onOpenDetails() })
+            DropdownMenuItem(text = { Text(if (entry.completed) stringResource(R.string.action_watch_again) else stringResource(R.string.hero_keep_watching)) }, onClick = { menuOpen = false; onResume() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.hero_about)) }, onClick = { menuOpen = false; onOpenDetails() })
             DropdownMenuItem(text = { Text(stringResource(R.string.action_remove_from_history)) }, onClick = { menuOpen = false; onRemove() })
         }
     }
@@ -437,7 +426,7 @@ private fun Thumbnail(entry: WatchProgress) {
         modifier = Modifier
             .width(112.dp)
             .aspectRatio(16f / 9f)
-            .clip(ExpressiveShapes.small)
+            .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
     ) {
         AsyncImage(
@@ -462,13 +451,11 @@ private fun Thumbnail(entry: WatchProgress) {
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
+                    .padding(start = 10.dp, end = 10.dp, bottom = 6.dp)
             )
         }
     }
 }
 
 @Composable
-private fun formatDuration(ms: Long): String {
-    val minutes = ms / 60_000L
-    return if (minutes >= 60) stringResource(R.string.misc_duration_hm, minutes / 60, minutes % 60) else stringResource(R.string.misc_duration_m, minutes)
-}
+private fun formatDuration(ms: Long): String = watchedFor(ms)

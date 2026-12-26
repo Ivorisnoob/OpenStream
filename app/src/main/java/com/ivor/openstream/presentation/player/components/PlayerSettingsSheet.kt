@@ -2,20 +2,8 @@
 
 package com.ivor.openstream.presentation.player.components
 
-import androidx.annotation.StringRes
-import com.ivor.openstream.R
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import com.ivor.openstream.data.settings.CaptionEdge
-import com.ivor.openstream.data.settings.CaptionFont
-import com.ivor.openstream.data.settings.CaptionPlacement
-import com.ivor.openstream.data.settings.CaptionTextColor
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -24,6 +12,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,18 +21,21 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Check
@@ -60,12 +52,9 @@ import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SlowMotionVideo
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import com.ivor.openstream.data.playback.VolumeBooster
-import com.ivor.openstream.data.settings.VideoShaderCustomization
-import com.ivor.openstream.data.settings.VideoShaderPreset
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -76,13 +65,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Slider
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -92,29 +81,40 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.focusable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ivor.openstream.R
+import com.ivor.openstream.data.playback.VolumeBooster
+import com.ivor.openstream.data.remote.model.EpisodeDto
+import com.ivor.openstream.data.settings.CaptionEdge
+import com.ivor.openstream.data.settings.CaptionFont
+import com.ivor.openstream.data.settings.CaptionPlacement
 import com.ivor.openstream.data.settings.CaptionStyleSettings
+import com.ivor.openstream.data.settings.CaptionTextColor
+import com.ivor.openstream.data.settings.VideoShaderCustomization
+import com.ivor.openstream.data.settings.VideoShaderPreset
+import com.ivor.openstream.domain.model.VideoServer
+import com.ivor.openstream.domain.model.WatchProgress
 import com.ivor.openstream.presentation.player.ServersState
 import com.ivor.openstream.presentation.player.session.SleepTimer
-import com.ivor.openstream.data.remote.model.EpisodeDto
-import com.ivor.openstream.domain.model.WatchProgress
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.filled.AutoAwesome
+import com.ivor.openstream.presentation.player.sourceSummary
+import com.ivor.openstream.ui.theme.ExpressiveShapes
 import io.github.ivorisnoob.smoothmotion.media3.SmoothMotion
 import io.github.ivorisnoob.smoothmotion.media3.describe
-import com.ivor.openstream.presentation.player.sourceSummary
-import com.ivor.openstream.domain.model.VideoServer
-import com.ivor.openstream.ui.theme.ExpressiveShapes
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -450,7 +450,7 @@ private fun LazyListScope.mainPage(
             val sm = model.smoothMotion
             add(
                 MainRow(
-                    icon = Icons.Default.AutoAwesome,
+                    icon = Icons.Default.SlowMotionVideo,
                     key = "smooth-motion",
                     group = MainGroup.PICTURE,
                     title = { stringResource(R.string.st_smooth_motion) },

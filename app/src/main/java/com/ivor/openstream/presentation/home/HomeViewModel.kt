@@ -1,5 +1,9 @@
 package com.ivor.openstream.presentation.home
 
+import com.ivor.openstream.data.repository.TitleArt
+import com.ivor.openstream.data.repository.TitleArtRepository
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -31,6 +35,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOn
@@ -42,6 +47,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 enum class RailStyle {
@@ -93,6 +99,7 @@ class HomeViewModel @Inject constructor(
     private val watchLaterRepository: WatchLaterRepository,
     private val artworkPrefetcher: ArtworkPrefetcher,
     private val appSettingsStore: AppSettingsStore,
+    private val titleArt: TitleArtRepository,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -104,6 +111,60 @@ class HomeViewModel @Inject constructor(
 
     val continueWatching: StateFlow<List<WatchProgress>> = watchProgressRepository.continueWatching()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** What decides how far a show is to its end, by title; asked again after the feed reloads. */
+    private val showFacts = ConcurrentHashMap<String, ShowFacts>()
+    private val askedFacts = ConcurrentHashMap.newKeySet<String>()
+
+    /** How much is left of what is being watched, by [key]. Lengths come first, episode counts when TMDB answers. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val leftToWatch: StateFlow<Map<String, LeftToWatch>> =
+        combine(continueWatching, watchProgressRepository.allProgress()) { items, all -> items to all.groupBy { it.key } }
+            .transformLatest { (items, saved) ->
+                fun work() = items.associate { it.key to leftToWatch(it, saved[it.key].orEmpty(), showFacts[it.key]) }
+                emit(work())
+                val missing = items.filter { !it.isMovie && it.key !in askedFacts }
+                if (missing.isEmpty()) return@transformLatest
+                missing.chunked(4).forEach { few ->
+                    coroutineScope {
+                        few.map { item ->
+                            async {
+                                val details = repository.getShortDetails(item.tmdbId, item.mediaType).getOrNull()
+                                // A cancelled look-up also comes back empty; it must be asked again.
+                                ensureActive()
+                                if (details != null) {
+                                    details.showFacts()?.let { showFacts[item.key] = it }
+                                    askedFacts += item.key
+                                }
+                            }
+                        }.awaitAll()
+                    }
+                }
+                emit(work())
+            }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /**
+     * Logos and clean posters for the hero, by "type:id", nearest titles first. Only fetched while a
+     * screen asks for them; the TV layout doesn't.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val heroArt: StateFlow<Map<String, TitleArt>> = uiState
+        .map { state -> (state as? HomeUiState.Success)?.hero.orEmpty().map { Triple(it.homeMediaType, it.id, it.originalLanguage) } }
+        .distinctUntilChanged()
+        .transformLatest { titles ->
+            var found = emptyMap<String, TitleArt>()
+            titles.chunked(3).forEach { few ->
+                found = found + coroutineScope {
+                    few.map { (type, id, language) ->
+                        async { "$type:$id" to (titleArt.find(type, id, language) ?: TitleArt()) }
+                    }.awaitAll()
+                }
+                emit(found)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Home's rows in the order chosen in Settings, without the hidden ones (keys from [HomeRows]). */
     val rowOrder: StateFlow<List<String>> = appSettingsStore.settings
@@ -265,6 +326,8 @@ class HomeViewModel @Inject constructor(
 
     fun loadData(showLoading: Boolean = true, forceRefresh: Boolean = false) {
         serviceRowsJob?.cancel()
+        // A new episode may be out, or a show may have ended.
+        askedFacts.clear()
         viewModelScope.launch {
             if (showLoading) _uiState.value = HomeUiState.Loading
             val catalogs = coroutineScope {
@@ -356,6 +419,9 @@ class HomeViewModel @Inject constructor(
         artworkPrefetcher.prefetch(hero + rails)
     }
 }
+
+/** The same shape as [titleKey], for something being watched. */
+internal val WatchProgress.key: String get() = "$mediaType:$tmdbId"
 
 private val AnimeDto.homeMediaType: String get() = if (isMovie) "movie" else "tv"
 

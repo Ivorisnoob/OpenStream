@@ -1,8 +1,8 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.ivor.openstream.presentation.player.components
 
-import com.ivor.openstream.ui.theme.onScrim
 import androidx.compose.animation.AnimatedContent
-import com.ivor.openstream.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,7 +53,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSliderState
@@ -72,6 +72,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -82,6 +83,7 @@ import androidx.media3.common.Player
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
 import coil3.compose.AsyncImage
+import com.ivor.openstream.R
 import com.ivor.openstream.presentation.components.ExpressiveBackButton
 import com.ivor.openstream.presentation.player.session.CastAudioOption
 import com.ivor.openstream.presentation.player.session.CastError
@@ -90,6 +92,7 @@ import com.ivor.openstream.presentation.player.session.CastStreamOptions
 import com.ivor.openstream.presentation.player.session.CastSubtitleOption
 import com.ivor.openstream.presentation.player.session.CastSubtitles
 import com.ivor.openstream.ui.theme.ExpressiveShapes
+import com.ivor.openstream.ui.theme.onScrim
 import kotlinx.coroutines.delay
 
 /**
@@ -314,9 +317,9 @@ fun CastPlaybackView(
                             modifier = Modifier.padding(horizontal = 24.dp)
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                            Button(onClick = onRetry, shape = ExpressiveShapes.medium) { Text(stringResource(R.string.action_retry)) }
+                            Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_retry)) }
                             if (onChooseSource != null && error.fromStream) {
-                                OutlinedButton(onClick = onChooseSource, shape = ExpressiveShapes.medium) {
+                                OutlinedButton(onClick = onChooseSource, shapes = ButtonDefaults.shapes()) {
                                     Text(stringResource(R.string.player_other_source), color = MaterialTheme.colorScheme.onScrim)
                                 }
                             }
@@ -518,7 +521,7 @@ fun CastDeviceSheet(
                         onStopCasting()
                         onDismiss()
                     },
-                    shape = ExpressiveShapes.medium,
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .padding(horizontal = 24.dp, vertical = 16.dp)
                         .fillMaxWidth()

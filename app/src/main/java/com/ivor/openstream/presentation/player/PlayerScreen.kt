@@ -1,11 +1,5 @@
 package com.ivor.openstream.presentation.player
 
-import com.ivor.openstream.ui.theme.onScrim
-import com.ivor.openstream.presentation.lists.AddToListSheet
-import com.ivor.openstream.presentation.player.components.PlayerInfoSections
-import androidx.compose.ui.unit.min
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.BoxWithConstraints
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.view.WindowManager
@@ -13,28 +7,24 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import android.app.DownloadManager
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,65 +32,43 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DataUsage
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
-import com.ivor.openstream.presentation.tv.TvButton
-import com.ivor.openstream.presentation.tv.TvOutlinedButton
-import com.ivor.openstream.presentation.tv.TV_BACKDROP_BASE
-import com.ivor.openstream.presentation.tv.TvPlayerLoading
-import com.ivor.openstream.presentation.tv.TvPlayerLoadingStatus
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -108,35 +76,40 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import com.ivor.openstream.presentation.components.LocalIgnoreSafeAreas
-import com.ivor.openstream.presentation.components.applyAppWindowChrome
-import com.ivor.openstream.presentation.components.applyImmersiveWindowChrome
+import androidx.compose.ui.unit.min
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
 import coil3.compose.AsyncImage
 import com.ivor.openstream.R
 import com.ivor.openstream.data.remote.model.SubtitleDto
-import com.ivor.openstream.presentation.player.components.ExoPlayerView
-import com.ivor.openstream.presentation.player.components.MANUAL_SKIP_MS
-import com.ivor.openstream.domain.model.forDuration
 import com.ivor.openstream.data.settings.PipAction
+import com.ivor.openstream.domain.model.forDuration
+import com.ivor.openstream.presentation.components.ArtworkTheme
+import com.ivor.openstream.presentation.components.ExpressiveBackButton
+import com.ivor.openstream.presentation.components.ExpressiveMotion
+import com.ivor.openstream.presentation.components.LocalIgnoreSafeAreas
+import com.ivor.openstream.presentation.components.LocalWindowWidthClass
+import com.ivor.openstream.presentation.components.TitlePreviews
+import com.ivor.openstream.presentation.components.applyAppWindowChrome
+import com.ivor.openstream.presentation.components.applyImmersiveWindowChrome
+import com.ivor.openstream.presentation.lists.AddToListSheet
 import com.ivor.openstream.presentation.player.components.CastDeviceSheet
 import com.ivor.openstream.presentation.player.components.CastPlaybackView
+import com.ivor.openstream.presentation.player.components.ExoPlayerView
+import com.ivor.openstream.presentation.player.components.MANUAL_SKIP_MS
+import com.ivor.openstream.presentation.player.components.PlayerInfoPanel
+import com.ivor.openstream.presentation.player.components.PlayerInfoSections
 import com.ivor.openstream.presentation.player.components.SourcesPageActions
 import com.ivor.openstream.presentation.player.components.SourcesPanel
 import com.ivor.openstream.presentation.player.components.UpNextOverlay
-import com.ivor.openstream.presentation.player.components.PlayerInfoPanel
-import com.ivor.openstream.presentation.components.ExpressiveBackButton
-import com.ivor.openstream.presentation.components.ExpressiveMotion
-import com.ivor.openstream.presentation.components.LocalWindowWidthClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import com.ivor.openstream.ui.theme.ExpressiveShapes
-import androidx.compose.runtime.key
+import com.ivor.openstream.presentation.player.components.UpNextTakeover
+import com.ivor.openstream.presentation.tv.TV_BACKDROP_BASE
+import com.ivor.openstream.presentation.tv.TvButton
+import com.ivor.openstream.presentation.tv.TvOutlinedButton
+import com.ivor.openstream.presentation.tv.TvPlayerLoading
+import com.ivor.openstream.presentation.tv.TvPlayerLoadingStatus
+import com.ivor.openstream.ui.theme.onScrim
+import kotlinx.coroutines.flow.collect
 
 /**
  * How far into a title a resume has to be before the chip offers to start over. A few seconds in is
@@ -349,7 +322,8 @@ fun PlayerScreen(
     }
     val playerSubtitle = if (localMediaId != null || mediaType == "movie") "" else {
         val epName = currentEpisode?.name ?: stringResource(R.string.misc_episode_number, episode)
-        "S$season:E$episode • $epName"
+        if (tvControls) "S$season:E$episode • $epName"
+        else "${stringResource(R.string.episode_in_words, season, episode)} · $epName"
     }
 
     val ignoreSafeAreas = LocalIgnoreSafeAreas.current
@@ -544,6 +518,7 @@ fun PlayerScreen(
         }
     )
 
+    val screen: @Composable () -> Unit = {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -827,7 +802,7 @@ fun PlayerScreen(
                                 ) {
                                     if (serversState !is ServersState.Empty) {
                                         LoadingIndicator(
-                                            modifier = Modifier.size(if (isFullscreen) 56.dp else 40.dp),
+                                            modifier = Modifier.size(if (isFullscreen) 72.dp else 52.dp),
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                     }
@@ -859,39 +834,39 @@ fun PlayerScreen(
                                         )
                                     }
                                     Text(
-                                        text = when (val state = serversState) {
-                                            is ServersState.Resolving ->
-                                                stringResource(
-                                                    R.string.src_progress,
-                                                    state.servers.size,
-                                                    state.completedProviders,
-                                                    state.totalProviders
-                                                )
-                                            is ServersState.Empty -> stringResource(R.string.player_no_servers)
-                                            is ServersState.Ready -> stringResource(R.string.player_choose_server)
-                                            ServersState.Idle -> if (isResolvingLocalUri) {
-                                                stringResource(R.string.player_opening_offline)
-                                            } else {
-                                                stringResource(R.string.player_preparing_sources)
+                                        text = stringResource(
+                                            when (serversState) {
+                                                is ServersState.Empty -> R.string.watch_not_found
+                                                is ServersState.Ready -> if (activeServer == null) R.string.watch_pick else R.string.watch_starting
+                                                is ServersState.Resolving -> R.string.watch_looking
+                                                ServersState.Idle -> R.string.watch_starting
                                             }
-                                        },
-                                        color = MaterialTheme.colorScheme.onScrim.copy(alpha = 0.6f),
-                                        style = MaterialTheme.typography.labelMedium,
+                                        ),
+                                        color = MaterialTheme.colorScheme.onScrim.copy(alpha = 0.8f),
+                                        style = if (isFullscreen) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
                                         textAlign = TextAlign.Center
                                     )
+                                    (serversState as? ServersState.Resolving)?.takeIf { it.totalProviders > 0 }?.let { looking ->
+                                        val done by animateFloatAsState(looking.completedProviders.toFloat() / looking.totalProviders, ExpressiveMotion.effectsSpec(), label = "Looking")
+                                        LinearWavyProgressIndicator(
+                                            progress = { done },
+                                            trackColor = MaterialTheme.colorScheme.onScrim.copy(alpha = 0.24f),
+                                            modifier = Modifier.padding(top = 4.dp).width(if (isFullscreen) 220.dp else 160.dp)
+                                        )
+                                    }
                                     if (serversState is ServersState.Empty) {
                                         Button(
                                             onClick = viewModel::retryResolution,
-                                            shape = ExpressiveShapes.medium
+                                            shapes = ButtonDefaults.shapes()
                                         ) {
-                                            Text(stringResource(R.string.action_retry_sources))
+                                            Text(stringResource(R.string.action_try_again))
                                         }
-                                    } else if (serversState is ServersState.Ready) {
+                                    } else if (serversState is ServersState.Ready && activeServer == null) {
                                         Button(
                                             onClick = { showServerPicker = true },
-                                            shape = ExpressiveShapes.medium
+                                            shapes = ButtonDefaults.shapes()
                                         ) {
-                                            Text(stringResource(R.string.player_choose_source))
+                                            Text(stringResource(R.string.watch_choose))
                                         }
                                     }
                                 }
@@ -915,20 +890,31 @@ fun PlayerScreen(
             val target = nextEpisode
             if (showUpNext && target != null && !isInPictureInPicture) {
                 // Composed after the player's own handler, so Back dismisses this first.
-                BackHandler(enabled = tvControls) { showUpNext = false }
-                UpNextOverlay(
-                    target = target,
-                    onPlayNow = {
-                        showUpNext = false
-                        onEpisodeClick(target.season, target.episode)
-                    },
-                    onCancel = { showUpNext = false },
-                    autoAdvance = !tvControls,
-                    dpadControls = tvControls,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(if (isFullscreen) 32.dp else 12.dp)
-                )
+                BackHandler { showUpNext = false }
+                val playNext = {
+                    showUpNext = false
+                    onEpisodeClick(target.season, target.episode)
+                }
+                if (tvControls) {
+                    UpNextOverlay(
+                        target = target,
+                        onPlayNow = playNext,
+                        onCancel = { showUpNext = false },
+                        autoAdvance = false,
+                        dpadControls = true,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(if (isFullscreen) 32.dp else 12.dp)
+                    )
+                } else {
+                    UpNextTakeover(
+                        target = target,
+                        sameSeason = target.season == season,
+                        fallbackArt = mediaDetails?.backdropPath,
+                        onPlayNow = playNext,
+                        onCancel = { showUpNext = false }
+                    )
+                }
             }
 
             // Once a stream plays, Sources is a page inside the player's settings panel.
@@ -1042,5 +1028,9 @@ fun PlayerScreen(
                 .padding(horizontal = 16.dp, vertical = 16.dp)
         )
     }
+    }
+    // The page takes the title's colours. The tree is the same whatever the colours are, so
+    // finding them never recreates the video. A TV keeps the app's own.
+    if (tvControls) screen()
+    else ArtworkTheme(mediaDetails?.posterPath ?: TitlePreviews.find(mediaType, tmdbId)?.posterPath, content = screen)
 }
-

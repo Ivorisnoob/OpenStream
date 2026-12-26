@@ -1,82 +1,122 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.ivor.openstream.presentation.player.components
 
 import android.app.Activity
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.activity.compose.BackHandler
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.animation.core.animateDpAsState
-import com.ivor.openstream.presentation.player.session.SleepTimer
-import com.ivor.openstream.domain.model.SkipSegment
-import com.ivor.openstream.data.remote.model.EpisodeDto
-import com.ivor.openstream.domain.model.WatchProgress
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import android.provider.Settings
 import android.util.Log
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
-import com.ivor.openstream.data.remote.model.SubtitleDto
-import com.ivor.openstream.data.repository.OpenSubtitlesRepository
-import com.ivor.openstream.data.settings.CaptionStyleSettings
-import com.ivor.openstream.presentation.player.ServersState
+import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
-import com.ivor.openstream.R
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import com.ivor.openstream.data.settings.CaptionPlacement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.draw.clip
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material3.LocalContentColor
-import com.ivor.openstream.presentation.components.ExpressiveMotion
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
@@ -89,94 +129,43 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.cache.Cache
-import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.Surface
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.zIndex
-import androidx.compose.foundation.focusable
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.ivor.openstream.R
+import com.ivor.openstream.data.remote.model.EpisodeDto
+import com.ivor.openstream.data.remote.model.SubtitleDto
+import com.ivor.openstream.data.repository.OpenSubtitlesRepository
+import com.ivor.openstream.data.repository.SubSourceRepository
+import com.ivor.openstream.data.settings.CaptionPlacement
+import com.ivor.openstream.data.settings.CaptionStyleSettings
+import com.ivor.openstream.data.settings.VideoGestureCustomization
+import com.ivor.openstream.data.settings.VideoShaderCustomization
+import com.ivor.openstream.data.subtitles.SavedSubtitleRepository
+import com.ivor.openstream.data.subtitles.SubtitleCue
+import com.ivor.openstream.data.subtitles.isSubtitleAd
+import com.ivor.openstream.data.subtitles.parseSubtitles
+import com.ivor.openstream.domain.model.SkipSegment
+import com.ivor.openstream.domain.model.WatchProgress
+import com.ivor.openstream.domain.model.forDuration
+import com.ivor.openstream.presentation.components.ExpressiveMotion
+import com.ivor.openstream.presentation.player.ServersState
+import com.ivor.openstream.presentation.player.session.SleepTimer
+import com.ivor.openstream.ui.theme.ExpressiveShapes
 import io.github.ivorisnoob.smoothmotion.media3.SmoothMotion
 import io.github.ivorisnoob.smoothmotion.ui.bindSmoothMotion
 import io.github.ivorisnoob.smoothmotion.ui.unbindSmoothMotion
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import com.ivor.openstream.data.settings.VideoGestureCustomization
-import com.ivor.openstream.data.settings.VideoShaderCustomization
-import com.ivor.openstream.ui.theme.ExpressiveShapes
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.withContext
 import java.net.URL
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.rememberCoroutineScope
-import com.ivor.openstream.data.streaming.BROWSER_USER_AGENT
-import com.ivor.openstream.domain.model.forDuration
-import com.ivor.openstream.data.subtitles.SavedSubtitleRepository
-import com.ivor.openstream.data.subtitles.SubtitleCue
-import com.ivor.openstream.data.repository.SubSourceRepository
-import com.ivor.openstream.data.subtitles.isSubtitleAd
-import com.ivor.openstream.data.subtitles.parseSubtitles
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 @OptIn(UnstableApi::class)
 @kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -308,6 +297,11 @@ fun ExoPlayerView(
     // Bumped by every remote key press on the TV chrome, to restart its hide countdown.
     var controlsInteraction by remember { mutableIntStateOf(0) }
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var showEpisodeStrip by remember { mutableStateOf(false) }
+    // Either one takes over the screen, so the video under it stops listening for gestures.
+    val panelOpen = showSettingsDialog || showEpisodeStrip
+    // The strip belongs to fullscreen; left open behind a small player it would keep gestures off.
+    LaunchedEffect(isFullscreen) { if (!isFullscreen) showEpisodeStrip = false }
     var settingsInitialPage by remember { mutableStateOf(PlayerSettingsPage.MAIN) }
 
     // Settings State
@@ -318,6 +312,8 @@ fun ExoPlayerView(
     var subtitleOptions by remember { mutableStateOf<List<SubtitleOption>>(emptyList()) }
     var audioOptions by remember { mutableStateOf<List<AudioOption>>(emptyList()) }
     var selectedSubtitle by remember { mutableStateOf<SubtitleOption?>(null) }
+    // "What did they say?" while it runs; clearing it early leaves its captions on.
+    var captionReplay by remember { mutableStateOf<CaptionReplay?>(null) }
 
     // Subtitle rendering state -- rendered in Compose, not PlayerView
     var currentSubtitleText by remember { mutableStateOf("") }
@@ -333,6 +329,8 @@ fun ExoPlayerView(
     var seekFeedbackDirection by remember { mutableIntStateOf(0) }
     var seekFeedbackSequence by remember { mutableIntStateOf(0) }
     var seekStackSeconds by remember { mutableIntStateOf(0) }
+    // Where the finger was for the last skip; null when a button or key did it.
+    var seekTouch by remember { mutableStateOf<Offset?>(null) }
     var videoScale by rememberSaveable { mutableStateOf(VideoScale.FIT) }
     var isLocked by remember { mutableStateOf(false) }
     var showUnlockButton by remember { mutableStateOf(false) }
@@ -700,6 +698,7 @@ fun ExoPlayerView(
         // The shape is this video's business too, and nothing has said what it is yet.
         videoAspect = null
         subtitleChoiceMade = false
+        captionReplay = null
         selectedSubtitle = null
         manualCues = emptyList()
         currentSubtitleText = ""
@@ -874,25 +873,33 @@ fun ExoPlayerView(
             selectedQuality = qualityOptions.firstOrNull()
         }
 
-        // Auto-select extracted subtitle if none selected, unless the user has a remembered choice.
-        if (selectedSubtitle == null && preferredSubtitleLanguage == null) {
-            val extracted = subtitles.find { it.label == "English (Extracted)" }
-            if (extracted != null) {
-                Log.i("PlayerSubtitles", "Auto-selecting extracted subtitle: ${extracted.label}")
-                selectedSubtitle = extracted
-                
-                // Programmatically apply selection if player is ready
-                val override = TrackSelectionOverride(
-                    tracks.groups[extracted.groupIndex].mediaTrackGroup,
-                    listOf(extracted.trackIndex)
-                )
-                exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
-                    .buildUpon()
-                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                    .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-                    .addOverride(override)
-                    .build()
+        // Nothing was ever chosen, so the audio decides: words already spoken in English need no
+        // captions, and any other audio keeps the ones the player picks. Whatever is showing is also
+        // what the caption button and the list say is on.
+        if (!subtitleChoiceMade && captionReplay == null && preferredSubtitleLanguage == null && tracks.groups.isNotEmpty()) {
+            val hide = sameLanguage(audios.firstOrNull { it.isSelected }?.language, "en")
+            val extracted = subtitles.find { it.trackIndex != -1 && it.label == "English (Extracted)" }
+            val current = exoPlayer.trackSelectionParameters
+            val wanted = current.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, hide)
+                .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                .apply {
+                    if (!hide && extracted != null) {
+                        addOverride(
+                            TrackSelectionOverride(
+                                tracks.groups[extracted.groupIndex].mediaTrackGroup,
+                                listOf(extracted.trackIndex)
+                            )
+                        )
+                    }
+                }
+                .build()
+            // A change comes back here through onTracksChanged with the new selection.
+            if (wanted != current) exoPlayer.trackSelectionParameters = wanted
+            selectedSubtitle = if (hide) null else extracted ?: subtitles.firstOrNull {
+                it.trackIndex != -1 && tracks.groups[it.groupIndex].isTrackSelected(it.trackIndex)
             }
+            if (hide) currentSubtitleText = ""
         }
     }
 
@@ -932,6 +939,48 @@ fun ExoPlayerView(
         }
     }
 
+    /** The last few seconds again, with captions until the video is back at this moment. */
+    fun replayWithCaptions(option: SubtitleOption) {
+        val now = exoPlayer.currentPosition
+        val running = captionReplay
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        // Asked again while it runs, it goes further back and still ends where it was first asked.
+        captionReplay = running ?: CaptionReplay(option, now + CaptionReplay.TAIL_MS)
+        if (running == null) applySubtitle(option)
+        val from = (now - CaptionReplay.BACK_MS).coerceAtLeast(0L)
+        exoPlayer.seekTo(from)
+        currentTime = from
+        exoPlayer.play()
+        areControlsVisible = false
+    }
+
+    /** Ends the replay and leaves its captions on. */
+    fun keepCaptions() {
+        captionReplay = null
+        subtitleChoiceMade = true
+        // The video may still be waiting for the file.
+        if (subtitleLoadingState == SubtitleLoadingState.LOADING) exoPlayer.play()
+    }
+
+    LaunchedEffect(captionReplay != null) {
+        val option = captionReplay?.option ?: return@LaunchedEffect
+        if (option.trackIndex == -1) {
+            // The file has to arrive first, or the words would be over before their captions.
+            exoPlayer.pause()
+            withTimeoutOrNull(CaptionReplay.WAIT_MS) {
+                snapshotFlow { subtitleLoadingState }.first { it == SubtitleLoadingState.SUCCESS || it == SubtitleLoadingState.ERROR }
+            }
+            exoPlayer.play()
+        }
+        while (true) {
+            val running = captionReplay ?: return@LaunchedEffect
+            if (running.isOver(exoPlayer.currentPosition)) break
+            delay(200)
+        }
+        captionReplay = null
+        applySubtitle(null)
+    }
+
     // Sideloaded files can arrive after the tracks were read; list them as soon as they do.
     LaunchedEffect(remoteSubtitles) { parseTracksFromPlayer(exoPlayer.currentTracks) }
 
@@ -950,6 +999,8 @@ fun ExoPlayerView(
             .minByOrNull { if (it.trackIndex != -1) 0 else 1 }
             ?: return@LaunchedEffect
         subtitleChoiceMade = true
+        // The remembered language turned up during a replay: it stays.
+        captionReplay = null
         applySubtitle(match)
     }
 
@@ -1231,7 +1282,7 @@ fun ExoPlayerView(
     val offerManualSkip = skipSegments.isEmpty() && !manualSkipUsed && areControlsVisible &&
         totalTime > MANUAL_SKIP_MS * 4 && currentTime in 5_000L..MANUAL_SKIP_WINDOW_MS
     val skipVisible = showSkipButton && (activeSegment != null || offerManualSkip) && !isLocked &&
-        !isInPictureInPicture && !showSettingsDialog && !upNextVisible
+        !isInPictureInPicture && !panelOpen && !upNextVisible
     val skipFocusRequester = remember { FocusRequester() }
     var skipFocused by remember { mutableStateOf(false) }
     // Controls showing on a TV hands the focus to the control bar so D-pad navigates it. Hidden
@@ -1271,8 +1322,8 @@ fun ExoPlayerView(
                 surfaceHeight = it.height
             }
             .then(dpadModifier)
-            .pointerInput(exoPlayer, showSettingsDialog) {
-                if (showSettingsDialog) return@pointerInput
+            .pointerInput(exoPlayer, panelOpen) {
+                if (panelOpen) return@pointerInput
                 detectTapGestures(
                     onPress = {
                         tryAwaitRelease()
@@ -1290,7 +1341,10 @@ fun ExoPlayerView(
                         when {
                             isLocked -> revealUnlockButton()
                             // With controls hidden, a tap on the same side while seek feedback shows keeps seeking.
-                            !areControlsVisible && direction != 0 && seekFeedbackDirection == direction -> seekStep(direction)
+                            !areControlsVisible && direction != 0 && seekFeedbackDirection == direction -> {
+                                seekTouch = offset
+                                seekStep(direction)
+                            }
                             else -> areControlsVisible = !areControlsVisible
                         }
                     },
@@ -1303,7 +1357,10 @@ fun ExoPlayerView(
                                 if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
                                 playPauseFeedback++
                             }
-                            else -> seekStep(direction)
+                            else -> {
+                                seekTouch = offset
+                                seekStep(direction)
+                            }
                         }
                     },
                     onLongPress = {
@@ -1317,8 +1374,8 @@ fun ExoPlayerView(
                     }
                 )
             }
-            .pointerInput(exoPlayer, showSettingsDialog) {
-                if (showSettingsDialog) return@pointerInput
+            .pointerInput(exoPlayer, panelOpen) {
+                if (panelOpen) return@pointerInput
                 // Claimed only once the swipe is clearly vertical; see detectAxisDragGestures.
                 detectAxisDragGestures(
                     axis = DragAxis.VERTICAL,
@@ -1361,8 +1418,7 @@ fun ExoPlayerView(
                                 !latestIsFullscreen && verticalTravel > threshold -> latestMinimize()
                                 latestIsFullscreen && verticalTravel > threshold -> latestFullscreenToggle()
                                 latestIsFullscreen && verticalTravel < -threshold && hasEpisodes -> {
-                                    settingsInitialPage = PlayerSettingsPage.EPISODES
-                                    showSettingsDialog = true
+                                    showEpisodeStrip = true
                                     areControlsVisible = false
                                 }
                             }
@@ -1408,8 +1464,8 @@ fun ExoPlayerView(
                     }
                 )
             }
-            .pointerInput(exoPlayer, showSettingsDialog) {
-                if (showSettingsDialog) return@pointerInput
+            .pointerInput(exoPlayer, panelOpen) {
+                if (panelOpen) return@pointerInput
                 detectAxisDragGestures(
                     axis = DragAxis.HORIZONTAL,
                     onDragStart = {
@@ -1499,8 +1555,8 @@ fun ExoPlayerView(
             }
             // Declared last so it sees events first: once a second finger lands it consumes the
             // gesture, which cancels the tap and brightness/volume detectors above.
-            .pointerInput(exoPlayer, showSettingsDialog) {
-                if (showSettingsDialog) return@pointerInput
+            .pointerInput(exoPlayer, panelOpen) {
+                if (panelOpen) return@pointerInput
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     if (isLocked || dpadControls) return@awaitEachGesture
@@ -1766,6 +1822,12 @@ fun ExoPlayerView(
             }
         }
 
+        // Offered while captions are off and there are some for what is being said.
+        val replayOption = remember(subtitleOptions, audioOptions, selectedSubtitle, captionReplay, preferredSubtitleLanguage) {
+            captionReplay?.option ?: if (selectedSubtitle?.isDisabled == false) null
+            else captionForReplay(subtitleOptions, preferredSubtitleLanguage, audioOptions.firstOrNull { it.isSelected }?.language)
+        }
+
         if (dpadControls) TvPlayerControls(
             isVisible = areControlsVisible && !isInPictureInPicture && !upNextVisible,
             isPlaying = isPlaying,
@@ -1828,6 +1890,7 @@ fun ExoPlayerView(
             qualityLabel = qualityDisplayLabel(selectedQuality, activeVideoHeight),
             hasSubtitles = subtitleOptions.isNotEmpty(),
             subtitlesEnabled = selectedSubtitle?.isDisabled == false,
+            onReplayWithCaptions = replayOption?.let { option -> { replayWithCaptions(option) } },
             // Only while a look is on the picture, or taken off it by this toggle.
             onShaderLookToggle = if (videoShaders.isEffectActive) {
                 {
@@ -1856,13 +1919,21 @@ fun ExoPlayerView(
                 areControlsVisible = true
             },
             onForward = {
+                seekTouch = null
                 seekStep(1)
                 areControlsVisible = true
             },
             onRewind = {
+                seekTouch = null
                 seekStep(-1)
                 areControlsVisible = true
             },
+            onEpisodesClick = if (isFullscreen && episodes.size > 1) {
+                {
+                    showEpisodeStrip = true
+                    areControlsVisible = false
+                }
+            } else null,
             onNextClick = onNextClick,
             onSettingsClick = {
                 settingsInitialPage = PlayerSettingsPage.MAIN
@@ -1930,7 +2001,7 @@ fun ExoPlayerView(
         )
 
         AnimatedVisibility(
-            visible = seekFeedbackDirection != 0,
+            visible = dpadControls && seekFeedbackDirection != 0,
             enter = scaleIn() + fadeIn(),
             exit = scaleOut() + fadeOut(),
             modifier = Modifier
@@ -1964,6 +2035,23 @@ fun ExoPlayerView(
             }
         }
 
+        // The side stays put while the ripple fades out, after the direction has gone back to none.
+        var lastSkipForward by remember { mutableStateOf(true) }
+        LaunchedEffect(seekFeedbackDirection) { if (seekFeedbackDirection != 0) lastSkipForward = seekFeedbackDirection > 0 }
+        AnimatedVisibility(
+            visible = !dpadControls && seekFeedbackDirection != 0,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.matchParentSize()
+        ) {
+            SeekRipple(
+                forward = if (seekFeedbackDirection != 0) seekFeedbackDirection > 0 else lastSkipForward,
+                sequence = seekFeedbackSequence,
+                from = seekTouch,
+                seconds = seekStackSeconds
+            )
+        }
+
         AnimatedVisibility(
             visible = isSpeedBoosted,
             enter = fadeIn(),
@@ -1987,6 +2075,23 @@ fun ExoPlayerView(
                     )
                 }
             }
+        }
+
+        AnimatedVisibility(
+            visible = captionReplay != null && !isLocked && !isInPictureInPicture && !isSpeedBoosted,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = if (areControlsVisible) touchHeaderHeight + 8.dp else 20.dp)
+        ) {
+            CaptionReplayPill(
+                state = subtitleLoadingState,
+                onKeep = {
+                    captionReplay?.option?.language?.let(onSubtitleLanguageChosen)
+                    keepCaptions()
+                }
+            )
         }
 
         AnimatedVisibility(
@@ -2140,7 +2245,7 @@ fun ExoPlayerView(
             } else {
                 Button(
                     onClick = onSkip,
-                    shape = ExpressiveShapes.medium,
+                    shapes = ButtonDefaults.shapes(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -2186,6 +2291,18 @@ fun ExoPlayerView(
                 }
             }
         }
+
+        if (!dpadControls) EpisodeStrip(
+            visible = showEpisodeStrip && !isInPictureInPicture,
+            episodes = episodes,
+            currentEpisode = currentEpisodeNumber,
+            progress = episodeProgress,
+            onSelect = { picked ->
+                showEpisodeStrip = false
+                onEpisodeSelected(picked)
+            },
+            onDismiss = { showEpisodeStrip = false }
+        )
 
         PlayerSettingsHost(
             visible = showSettingsDialog,
@@ -2250,6 +2367,8 @@ fun ExoPlayerView(
                 )
                 },
                 onSubtitleSelected = { option ->
+                    // A choice made during a replay outlasts it.
+                    if (captionReplay != null) keepCaptions()
                     subtitleChoiceMade = true
                     applySubtitle(option)
                     // Remembered for the next title: its language, or that subtitles are off.

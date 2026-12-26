@@ -26,6 +26,8 @@ fun OpenStreamTheme(
     dynamicColor: Boolean = true,
     /** True-black surfaces; dark themes only. */
     amoled: Boolean = false,
+    /** The TV layout keeps the system typeface it was drawn for. */
+    television: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -43,6 +45,7 @@ fun OpenStreamTheme(
     }
 
     val view = LocalView.current
+    val overArtwork = StatusBarArtwork.claims > 0
     if (!view.isInEditMode) {
         SideEffect {
             // Bars stay transparent for edge-to-edge; only the icon appearance follows the
@@ -51,7 +54,7 @@ fun OpenStreamTheme(
             // fought enableEdgeToEdge(), and never set the navigation bar appearance.
             val window = (view.context as? Activity)?.window ?: return@SideEffect
             WindowCompat.getInsetsController(window, view).let { controller ->
-                controller.isAppearanceLightStatusBars = !darkTheme
+                controller.isAppearanceLightStatusBars = !darkTheme && !overArtwork
                 controller.isAppearanceLightNavigationBars = !darkTheme
             }
         }
@@ -60,7 +63,7 @@ fun OpenStreamTheme(
     CompositionLocalProvider(LocalAmoledBlack provides (darkTheme && amoled)) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
-            typography = Typography,
+            typography = if (television) PlainTypography else Typography,
             shapes = ExpressiveShapes,
             motionScheme = MotionScheme.expressive(),
             content = content

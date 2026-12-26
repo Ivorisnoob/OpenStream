@@ -4,9 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.FilterVintage
 import androidx.compose.material.icons.filled.Icecream
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pets
@@ -46,7 +46,8 @@ enum class ProfileAvatar(val key: String, val icon: ImageVector, val shape: () -
     MUSIC("music", Icons.Default.MusicNote, { MaterialShapes.Flower }, AvatarTone.SECONDARY),
     LEAF("leaf", Icons.Default.Eco, { MaterialShapes.Gem }, AvatarTone.PRIMARY),
     ROBOT("robot", Icons.Default.SmartToy, { MaterialShapes.Cookie6Sided }, AvatarTone.SECONDARY),
-    SPARKLE("sparkle", Icons.Default.AutoAwesome, { MaterialShapes.SoftBurst }, AvatarTone.TERTIARY),
+    // The key is what existing profiles have saved.
+    BLOSSOM("sparkle", Icons.Default.FilterVintage, { MaterialShapes.SoftBurst }, AvatarTone.TERTIARY),
     ICECREAM("icecream", Icons.Default.Icecream, { MaterialShapes.Puffy }, AvatarTone.PRIMARY);
 
     companion object {

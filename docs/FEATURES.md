@@ -96,13 +96,45 @@ Moved from CLAUDE.md. One heading per feature.
   and that audio rendition (DEFAULT=YES) before the receiver sees it. `CastPlaybackView`'s settings
   menu changes source, quality and audio by reloading at the TV's position. Downloads cast as stored.
 
+## Look and navigation
+
+- **Phone and tablet look.** Three tabs (`DockTab`): Home, Search and Your stuff (`LibraryScreen`,
+  the way into Saved, Downloads, History, lists, Upcoming and Stats). `AppDock` joins the tab bar and
+  the mini player. A title's page and the player take their colours from its poster: `ArtworkColors`
+  finds the seed, `ArtworkTheme` fades to it without changing the tree under it, so a video inside is
+  never recreated. `PosterCard` remembers a `TitlePreview` when it is opened, so the page has artwork
+  before anything loads and `Modifier.sharedArtwork` can move the poster across. Logos and clean
+  artwork come from `TitleArtRepository`. Motion goes through `ExpressiveMotion`, which is instant
+  when the device has animations off. Lists wait as skeletons (`SkeletonBox`, `ListSkeleton`).
+  Under a video the dock's tabs fill its width; alone they stay close together and fold on scroll.
+  On tablets a page lends its background to the side rail with `ShareTint`.
+- **Artwork that moves with the phone.** `Tilt` reads the gravity sensor, only while something on
+  screen uses it. `Modifier.floating` slides hero artwork behind its title; `Modifier.glossy` leans a
+  card and moves a shine across it. Both do nothing without a sensor or with animations off.
+- **Long seasons.** Past `LONG_SEASON` episodes a title's page shows only the next few, so the cast and
+  the rest stay in reach. `AllEpisodesSheet` has them all: it opens on the next one, finds by number or
+  name, and scrolls with a handle. The newest episode is a card that plays. TV still scrolls to it.
+- **TV keeps its own look.** It uses none of the above. Its wording shares keys with the phone, so a
+  key used in `presentation/tv` or a `Tv*` file is not reworded for the phone; the phone gets a new key.
+
 ## Player UI
 
 - **Player UI.** Controls in `PlayerControls`; settings and sources share `PlayerPanelHost`
   (bottom sheet inline, in-player side panel in fullscreen so immersive mode survives).
+  `PlayerMoments` holds the touch-only parts: `SeekRipple` for a double tap (it only draws, so the next
+  tap still lands), `EpisodeStrip` in fullscreen (its button or a swipe up) and `UpNextTakeover`, which
+  counts down 8 seconds into the next episode. The TV uses `UpNextOverlay` and never counts down.
 
 ## Subtitles
 
+- **Captions nobody chose.** Until the viewer picks a subtitle language or turns subtitles off, the
+  playing audio decides (`parseTracksFromPlayer` in `ExoPlayerView`): English audio shows none, any
+  other audio shows the track the player picks. The caption button shows what is really on.
+- **"What did they say?"** Phones and tablets, while captions are off (`CaptionReplay`): goes back 10
+  seconds with captions on until the video is back where it was asked, then turns them off without
+  saving a choice; "Keep on" saves it. `captionForReplay` takes the remembered language, else the one
+  being spoken, else English, and the button hides when there is none. A caption file is waited for
+  with the video paused, 6 seconds at most.
 - **Subtitles.** `CombinedSubtitleRepository`: `OpenSubtitlesRepository` (keyless legacy REST API)
   and `SubSourceRepository` (keyless, mirrors subsource.net's own API: IMDb search -> list ->
   download token -> zip), plus any the stream carries. `SubtitleFetcher` downloads and unwraps
@@ -149,7 +181,7 @@ Moved from CLAUDE.md. One heading per feature.
   (`WindowChrome`: bars hidden, cutout inset zeroed by a listener in `MainActivity`, re-hidden on
   window focus; the player restores it on leaving fullscreen), true-black dark theme
   (`amoledBlack`), the phone tab bar style
-  (floating toolbar or docked `ShortNavigationBar`), DNS,
+  (the floating dock or a fixed `ShortNavigationBar`), DNS,
   Wi-Fi-only and charging-only downloads, the subtitle languages saved with downloads, cache size and
   artwork preload, haptics (off: `MainActivity` provides a no-op `LocalHapticFeedback`), paused watch
   history (`PlaybackSession` records nothing), the start tab, Home's row order and hidden rows
@@ -187,18 +219,39 @@ Moved from CLAUDE.md. One heading per feature.
   append below. Each is a movie + series `discover` with `with_watch_providers` (all of a service's
   regional provider ids), subscription titles only, in the device's country (`watch_region`, from
   the system locale rather than the app language; US when it has none). A service with nothing in
-  that region gets no row.
+  that region gets no row. On phones and tablets a full-width hero (`HomeHero`) colours the page as it
+  is swiped, and `PickForMe` deals titles Home already loaded, using only posters that have arrived.
+- **Near the end of a show.** `LeftToWatch` counts what is out and unseen from TMDB's season sizes and
+  last aired episode, and Continue Watching says so at 3 episodes or 3 hours to go. A show that is
+  still running says "caught up" instead of "finish". Specials, and shows that number episodes on
+  across seasons, are left out.
+- **Short on time.** `TimeToSpare` lists what is already begun by the time left in it, then unseen
+  films and series from `discoverByLength`. Each shelf shows as soon as its one search is answered;
+  the lengths (`getShortDetails`) follow, and a title that turns out too long leaves the shelf, since
+  TMDB's search by length is loose.
+- **How the phone and tablet app talks.** Where nothing is at stake (empty pages, loading, nothing
+  found, picking something to watch) it sounds like a friend texting: lowercase, short, a small joke,
+  still saying what to do next. Button names keep their capitals. Buttons, settings, errors in the
+  player and anything that deletes stay plain. TV does not use these strings.
+- **Search and genre pages (phone and tablet).** Genre names are written in fonts of their own
+  (`GenreLettering`, cut to the letters needed; a new translation may need more). A genre's page
+  (`GenrePage.kt`) opens with the title from its tile, plays the name's entrance once
+  (`GenreEntrance`, skipped when animations are off), then its shelves (`BrowseGenre.shelves`, TMDB
+  keyword ids, hidden under 4 titles), then everything, which is all the sort and filters apply to.
+  A title opened from a search is remembered as a poster in place of the words, per profile
+  (`search_opened_titles_<profile>`). A search that finds nothing tries parts of what was typed and
+  compares the names (`SpellingGuess`); it only asks "Did you mean" from 0.78 up.
 
 ## Lists
 
 - **Lists.** Watch Later plus user lists (`CustomListRepository`, `custom_lists` tables); Details has
-  "Add to list" and "Mark all watched", the Saved tab shows the lists.
+  "Save" and "Mark all as seen"; Your stuff shows the lists.
 
 ## Calendar
 
 - **Calendar.** `UpcomingRepository` builds a schedule from Watch Later and shows with progress:
   each title's next and last episode, their season lists, and saved films. TMDB dates carry no air
-  time, so everything stops at the day. `CalendarScreen` (opened from Saved) and `TvCalendarScreen`
+  time, so everything stops at the day. `CalendarScreen` (opened from Your stuff) and `TvCalendarScreen`
   (a drawer entry) share `CalendarViewModel`; relative dates come from the system (`CalendarFormat`).
 
 ## Backup / diagnostics
@@ -307,8 +360,9 @@ Moved from CLAUDE.md. One heading per feature.
 
 ## Stats
 
-- **Stats.** Opened from History (phones and tablets, not TV). `WatchStats` works from saved progress,
-  one row per episode, so rewatching does not add up and clearing history resets it. Finished rows
+- **Stats.** Opened from Your stuff or History (phones and tablets, not TV). `RecapCards` shows them as
+  cards to swipe; sharing one sends the picture as drawn, through the FileProvider (`cache/shared`).
+  `WatchStats` works from saved progress, one row per episode, so rewatching does not add up and clearing history resets it. Finished rows
   count at full length because saving stops at 90%; titles marked watched count too. Genres and
   finished shows look up at most 150 titles through the shared TMDB cache, 4 at a time. A show is
   finished when every aired regular episode is watched and no next episode is announced.

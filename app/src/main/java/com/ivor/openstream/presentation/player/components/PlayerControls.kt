@@ -1,41 +1,45 @@
 package com.ivor.openstream.presentation.player.components
-import com.ivor.openstream.ui.theme.onScrim
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.scale
 
 import androidx.compose.animation.AnimatedContent
-import com.ivor.openstream.R
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.ClosedCaptionDisabled
 import androidx.compose.material.icons.filled.Dns
@@ -46,22 +50,23 @@ import androidx.compose.material.icons.filled.Forward30
 import androidx.compose.material.icons.filled.Forward5
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Hearing
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Replay30
 import androidx.compose.material.icons.filled.Replay5
 import androidx.compose.material.icons.filled.ScreenLockRotation
 import androidx.compose.material.icons.filled.ScreenRotation
-import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.rounded.AutoFixHigh
-import androidx.compose.material.icons.rounded.AutoFixOff
+import androidx.compose.material.icons.filled.ViewCarousel
+import androidx.compose.material.icons.rounded.InvertColors
+import androidx.compose.material.icons.rounded.InvertColorsOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -71,62 +76,64 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.ivor.openstream.R
 import com.ivor.openstream.presentation.components.ExpressiveBackButton
 import com.ivor.openstream.presentation.components.ExpressiveMotion
+import com.ivor.openstream.presentation.components.squish
 import com.ivor.openstream.ui.theme.ExpressiveShapes
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.delay
+import com.ivor.openstream.ui.theme.onScrim
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /** Sizing for the two layouts: the compact inline player and the immersive fullscreen one. */
 private data class ControlMetrics(
@@ -150,10 +157,10 @@ private val InlineMetrics = ControlMetrics(
 private val FullscreenMetrics = ControlMetrics(
     edgePadding = 16.dp,
     centerGap = 28.dp,
-    seekButton = 56.dp,
+    seekButton = 64.dp,
     seekIcon = 32.dp,
-    playButton = 72.dp,
-    playIcon = 42.dp
+    playButton = 88.dp,
+    playIcon = 48.dp
 )
 
 /**
@@ -174,6 +181,8 @@ fun PlayerControls(
     qualityLabel: String = stringResource(R.string.sheet_auto),
     hasSubtitles: Boolean = false,
     subtitlesEnabled: Boolean = false,
+    /** "What did they say?": the last few seconds again with captions; null hides the button. */
+    onReplayWithCaptions: (() -> Unit)? = null,
     /** Takes the shader look off the picture and back, to compare; null hides the button. */
     onShaderLookToggle: (() -> Unit)? = null,
     /** Whether the shader look is on the picture, which is the toggle's selected state. */
@@ -189,6 +198,8 @@ fun PlayerControls(
     onSeek: (Long) -> Unit,
     onForward: () -> Unit,
     onRewind: () -> Unit,
+    /** Opens the strip of episodes; null hides the button. */
+    onEpisodesClick: (() -> Unit)? = null,
     onNextClick: (() -> Unit)? = null,
     onSettingsClick: () -> Unit,
     onSourcesClick: () -> Unit = {},
@@ -268,13 +279,18 @@ fun PlayerControls(
             val rotationLabel = stringResource(
                 if (isRotationLocked) R.string.player_unlock_rotation else R.string.player_lock_rotation
             )
-            val shaderIcon = if (shaderLookShown) Icons.Rounded.AutoFixHigh else Icons.Rounded.AutoFixOff
+            val shaderIcon = if (shaderLookShown) Icons.Rounded.InvertColors else Icons.Rounded.InvertColorsOff
             val shaderLabel = stringResource(R.string.player_shader_look)
             val qualityAction = stringResource(R.string.player_quality_action, qualityLabel)
             val showCastInHeader = maxWidth >= 440.dp
+            // Its own words where they fit, else an icon, else in the menu.
+            val replayInToolbar = footerHasToolbar && maxWidth >= 480.dp
+            val replayInWords = maxWidth >= 840.dp
+            val replayLabel = stringResource(R.string.replay_title)
             val hasOverflow = isFullscreen || onPictureInPictureClick != null ||
                 (!showCastInHeader && onCastClick != null) ||
                 !footerHasToolbar ||
+                (!replayInToolbar && onReplayWithCaptions != null) ||
                 (!showTextActions && onShaderLookToggle != null)
 
             Column(Modifier.fillMaxSize()) {
@@ -299,11 +315,15 @@ fun PlayerControls(
                         HudIconButton(Icons.Default.MoreVert, stringResource(R.string.misc_more_options)) { overflowOpen = true }
                         DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
                             val close = { overflowOpen = false }
+                            if (!replayInToolbar) onReplayWithCaptions?.let { PlayerMenuItem(Icons.Default.Hearing, replayLabel, close, it) }
                             if (!footerHasToolbar) {
                                 sourceLabel?.let { label ->
                                     PlayerMenuItem(Icons.Default.Dns, stringResource(R.string.player_change_source, label), close, onSourcesClick)
                                 }
                                 PlayerMenuItem(Icons.Default.HighQuality, qualityAction, close, onQualityClick)
+                            }
+                            if (!footerHasToolbar) onEpisodesClick?.let {
+                                PlayerMenuItem(Icons.Default.ViewCarousel, stringResource(R.string.details_episodes), close, it)
                             }
                             if (!showCastInHeader) onCastClick?.let {
                                 PlayerMenuItem(Icons.Default.Cast, stringResource(R.string.player_cast_to_tv), close, it)
@@ -368,6 +388,10 @@ fun PlayerControls(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (hasSubtitles) HudIconButton(captionIcon, stringResource(R.string.player_subtitles), onSubtitlesClick)
+                            if (replayInToolbar) onReplayWithCaptions?.let {
+                                if (replayInWords) HudChip(label = replayLabel, icon = Icons.Default.Hearing, maxWidth = 220.dp, onClick = it)
+                                else HudIconButton(Icons.Default.Hearing, replayLabel, it)
+                            }
                             sourceLabel?.let { label ->
                                 if (showTextActions) HudChip(label = label, icon = Icons.Default.Dns, onClick = onSourcesClick)
                                 else HudIconButton(Icons.Default.Dns, stringResource(R.string.player_change_source, label), onSourcesClick)
@@ -383,6 +407,10 @@ fun PlayerControls(
                                 durationMs = totalTime,
                                 speed = playbackSpeed
                             )
+                            onEpisodesClick?.let {
+                                if (showTextActions) HudChip(label = stringResource(R.string.details_episodes), icon = Icons.Default.ViewCarousel, onClick = it)
+                                else HudIconButton(Icons.Default.ViewCarousel, stringResource(R.string.details_episodes), it)
+                            }
                             onNextClick?.let { HudIconButton(Icons.Default.SkipNext, stringResource(R.string.action_next_episode), it) }
                             if (isFullscreen) {
                                 val label = stringResource(R.string.cd_video_size, stringResource(videoScale.labelRes))
@@ -466,19 +494,28 @@ private fun TransportControls(
 
         val playInteractionSource = remember { MutableInteractionSource() }
         val isPlayFocused by playInteractionSource.collectIsFocusedAsState()
+        // Round while paused, squarer while playing, and it gives under the finger in between.
+        val isPlayPressed by playInteractionSource.collectIsPressedAsState()
+        val corner by animateFloatAsState(
+            targetValue = if (isPlayPressed) 22f else if (isPlaying) 34f else 50f,
+            animationSpec = ExpressiveMotion.spatialSpec(),
+            label = "Play shape"
+        )
+        val playShape = RoundedCornerShape(corner.roundToInt().coerceIn(0, 50))
         FilledIconButton(
             onClick = onPauseToggle,
             interactionSource = playInteractionSource,
             modifier = Modifier
+                .squish(playInteractionSource)
                 .size(metrics.playButton)
                 .then(
                     if (isPlayFocused) {
                         Modifier
                             .scale(1.12f)
-                            .border(3.dp, MaterialTheme.colorScheme.onPrimary, if (isPlaying) ExpressiveShapes.large else ExpressiveShapes.extraLarge)
+                            .border(3.dp, MaterialTheme.colorScheme.onPrimary, playShape)
                     } else Modifier
                 ),
-            shape = if (isPlaying) ExpressiveShapes.large else ExpressiveShapes.extraLarge,
+            shape = playShape,
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
@@ -729,7 +766,8 @@ private fun TimelineTime(time: String) {
 private fun HudChip(
     label: String,
     onClick: () -> Unit,
-    icon: ImageVector? = null
+    icon: ImageVector? = null,
+    maxWidth: Dp = 144.dp
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -743,7 +781,7 @@ private fun HudChip(
         shadowElevation = if (isFocused) 8.dp else 0.dp,
         modifier = Modifier
             .padding(end = 6.dp)
-            .widthIn(max = 144.dp)
+            .widthIn(max = maxWidth)
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .then(if (isFocused) Modifier.scale(1.08f) else Modifier)
     ) {

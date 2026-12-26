@@ -1,14 +1,9 @@
 package com.ivor.openstream.presentation.lists
 
-import com.ivor.openstream.presentation.components.bottomContentPadding
-import com.ivor.openstream.R
-import com.ivor.openstream.presentation.components.byWidth
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +14,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.MoreVert
@@ -28,14 +24,11 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,19 +40,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil3.compose.AsyncImage
+import com.ivor.openstream.R
 import com.ivor.openstream.data.local.entity.CustomListItemEntity
 import com.ivor.openstream.presentation.components.LibraryEmptyState
 import com.ivor.openstream.presentation.components.LibraryHeader
-import com.ivor.openstream.ui.theme.ExpressiveShapes
+import com.ivor.openstream.presentation.components.PosterCard
+import com.ivor.openstream.presentation.components.SkeletonBox
+import com.ivor.openstream.presentation.components.bottomContentPadding
+import com.ivor.openstream.presentation.components.byWidth
 import kotlinx.coroutines.launch
 
 /** One custom list: its titles, and renaming or deleting it. */
@@ -124,9 +116,7 @@ fun CustomListScreen(
                 )
             }
             when {
-                state.isLoading -> item(key = "loading", span = fullWidth) {
-                    Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
-                }
+                state.isLoading -> items(9, key = { "skeleton:$it" }) { SkeletonBox(Modifier.fillMaxWidth().aspectRatio(0.68f), shape = RoundedCornerShape(22.dp)) }
                 state.items.isEmpty() -> item(key = "empty", span = fullWidth) {
                     LibraryEmptyState(
                         icon = Icons.AutoMirrored.Filled.PlaylistAdd,
@@ -149,7 +139,7 @@ fun CustomListScreen(
             hostState = snackbar,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 112.dp)
+                .padding(bottom = bottomContentPadding)
         )
     }
 
@@ -190,49 +180,17 @@ private fun ListTitleCard(
     modifier: Modifier = Modifier
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    val haptics = LocalHapticFeedback.current
     Box(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .clip(ExpressiveShapes.medium)
-                .combinedClickable(
-                    onClick = onOpen,
-                    onLongClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        menuOpen = true
-                    },
-                    onClickLabel = stringResource(R.string.misc_open_title, item.title),
-                    onLongClickLabel = stringResource(R.string.misc_more_options)
-                )
-                .padding(bottom = 10.dp)
-        ) {
-            AsyncImage(
-                model = item.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" },
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(0.68f)
-                    .clip(ExpressiveShapes.medium)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            )
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 8.dp, start = 6.dp, end = 6.dp)
-            )
-            if (item.mediaType == "movie") {
-                Text(
-                    stringResource(R.string.details_movie),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 6.dp)
-                )
-            }
-        }
+        PosterCard(
+            mediaType = item.mediaType,
+            id = item.tmdbId,
+            title = item.title,
+            posterPath = item.posterPath,
+            row = "list",
+            onOpen = onOpen,
+            onLongPress = { menuOpen = true },
+            modifier = Modifier.fillMaxWidth()
+        )
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.action_open)) }, onClick = { menuOpen = false; onOpen() })
             DropdownMenuItem(text = { Text(stringResource(R.string.action_remove_from_list)) }, onClick = { menuOpen = false; onRemove() })

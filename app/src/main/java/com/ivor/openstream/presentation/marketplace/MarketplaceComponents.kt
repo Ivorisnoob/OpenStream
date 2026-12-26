@@ -1,17 +1,15 @@
-package com.ivor.openstream.presentation.marketplace
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.border
-import androidx.compose.ui.draw.scale
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
+package com.ivor.openstream.presentation.marketplace
+
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.animation.AnimatedVisibility
-import com.ivor.openstream.R
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,41 +22,46 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.IconButton
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.ivor.openstream.R
 import com.ivor.openstream.domain.model.ExtensionRepo
 import com.ivor.openstream.domain.model.ExtensionStatus
 import com.ivor.openstream.domain.model.MarketplaceExtension
@@ -238,7 +241,7 @@ fun ExtensionRow(
                         Text(
                             text = when {
                                 !manifest.isSupported -> stringResource(R.string.st_needs_newer_app)
-                                extension.isEnabled -> stringResource(R.string.er_active_player)
+                                extension.isEnabled -> stringResource(R.string.sources_in_use)
                                 else -> stringResource(R.string.mk_paused)
                             },
                             modifier = Modifier.weight(1f),
@@ -294,7 +297,7 @@ private fun ExtensionAction(
             FilledTonalButton(
                 onClick = onUpdate,
                 interactionSource = updateInteractionSource,
-                shape = ExpressiveShapes.small,
+                shapes = ButtonDefaults.shapes(),
                 border = if (isUpdateFocused) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
                 modifier = if (isUpdateFocused) Modifier.scale(1.08f) else Modifier
             ) {
@@ -311,7 +314,7 @@ private fun ExtensionAction(
         )
 
         !extension.manifest.isSupported -> Text(
-            text = stringResource(R.string.mk_unsupported),
+            text = stringResource(R.string.sources_not_supported),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.error
         )
@@ -322,7 +325,7 @@ private fun ExtensionAction(
             Button(
                 onClick = onInstall,
                 interactionSource = installInteractionSource,
-                shape = ExpressiveShapes.small,
+                shapes = ButtonDefaults.shapes(),
                 border = if (isInstallFocused) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
                 modifier = if (isInstallFocused) Modifier.scale(1.08f) else Modifier
             ) {
@@ -401,7 +404,7 @@ fun ChartTile(
             } else {
                 Button(
                     onClick = onInstall,
-                    shape = ExpressiveShapes.small,
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.action_install))
@@ -579,7 +582,7 @@ fun ExtensionDetailsSheet(
                     extension.hasUpdate -> Button(
                         onClick = onUpdate,
                         modifier = Modifier.weight(1f),
-                        shape = ExpressiveShapes.small
+                        shapes = ButtonDefaults.shapes()
                     ) {
                         Icon(Icons.Default.Update, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -589,7 +592,7 @@ fun ExtensionDetailsSheet(
                     !extension.isInstalled -> Button(
                         onClick = onInstall,
                         modifier = Modifier.weight(1f),
-                        shape = ExpressiveShapes.small,
+                        shapes = ButtonDefaults.shapes(),
                         enabled = manifest.isSupported
                     ) {
                         Icon(Icons.Default.Download, contentDescription = null)
@@ -600,7 +603,7 @@ fun ExtensionDetailsSheet(
                     else -> OutlinedButton(
                         onClick = onUninstall,
                         modifier = Modifier.weight(1f),
-                        shape = ExpressiveShapes.small
+                        shapes = ButtonDefaults.shapes()
                     ) {
                         Icon(Icons.Outlined.DeleteOutline, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -610,7 +613,7 @@ fun ExtensionDetailsSheet(
                 if (manifest.homepage != null) {
                     OutlinedButton(
                         onClick = { uriHandler.openUri(manifest.homepage) },
-                        shape = ExpressiveShapes.small
+                        shapes = ButtonDefaults.shapes()
                     ) {
                         Text(stringResource(R.string.up_website))
                     }

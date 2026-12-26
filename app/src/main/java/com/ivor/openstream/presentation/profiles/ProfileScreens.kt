@@ -1,19 +1,17 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.ivor.openstream.presentation.profiles
 
-import com.ivor.openstream.presentation.components.CenteredListBox
-import com.ivor.openstream.R
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import com.ivor.openstream.presentation.components.ExpressiveMotion
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,9 +32,11 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Add
@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -62,7 +63,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -78,6 +78,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -90,9 +91,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ivor.openstream.R
 import com.ivor.openstream.data.settings.ProfilePin
 import com.ivor.openstream.domain.model.Profile
+import com.ivor.openstream.presentation.components.CenteredListBox
+import com.ivor.openstream.presentation.components.ExpressiveMotion
 import com.ivor.openstream.presentation.components.LibraryHeader
+import com.ivor.openstream.presentation.components.squish
 import com.ivor.openstream.ui.theme.ExpressiveShapes
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -145,7 +150,7 @@ fun WhoIsWatchingScreen(
             Spacer(Modifier.height(48.dp))
             Text(
                 text = stringResource(R.string.pf_who_watching),
-                style = MaterialTheme.typography.displaySmall,
+                style = MaterialTheme.typography.displayMedium,
                 fontWeight = FontWeight.Black,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { heading() }
@@ -176,7 +181,7 @@ fun WhoIsWatchingScreen(
                     )
                 }
             }
-            OutlinedButton(onClick = { guarded(onManage) }, shape = ExpressiveShapes.medium, modifier = Modifier.padding(bottom = 24.dp)) {
+            OutlinedButton(onClick = { guarded(onManage) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(bottom = 24.dp)) {
                 Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.st_manage_profiles))
@@ -279,17 +284,19 @@ private fun ProfileTile(profile: Profile, selected: Boolean, onClick: () -> Unit
         ExpressiveMotion.effectsSpec(),
         label = "profileTileScale"
     )
+    val interaction = remember { MutableInteractionSource() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
+            .squish(interaction, amount = 0.92f)
             .clip(ExpressiveShapes.large)
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.pf_watch_as, profile.name), onClick = onClick)
+            .clickable(interaction, LocalIndication.current, role = Role.Button, onClickLabel = stringResource(R.string.pf_watch_as, profile.name), onClick = onClick)
             .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 14.dp)
     ) {
         ProfileAvatarBadge(profile.avatar, size = 120.dp * scale)
         Text(
             text = profile.name,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -452,7 +459,7 @@ fun ManageProfilesScreen(
                 item(key = "add") {
                     Button(
                         onClick = { adding = true },
-                        shape = ExpressiveShapes.medium,
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)

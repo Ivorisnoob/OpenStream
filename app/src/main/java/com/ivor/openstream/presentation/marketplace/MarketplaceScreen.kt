@@ -1,18 +1,20 @@
-package com.ivor.openstream.presentation.marketplace
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
-import com.ivor.openstream.presentation.components.CenteredListBox
+package com.ivor.openstream.presentation.marketplace
+
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,7 +31,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -43,6 +44,7 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -51,22 +53,18 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import com.ivor.openstream.presentation.components.ConnectedChoiceGroup
-import com.ivor.openstream.data.settings.SourceSearchMode
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -75,15 +73,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.annotation.StringRes
-import androidx.compose.ui.res.stringResource
 import com.ivor.openstream.R
+import com.ivor.openstream.data.settings.SourceSearchMode
 import com.ivor.openstream.domain.model.MarketplaceExtension
 import com.ivor.openstream.domain.model.MarketplaceSort
+import com.ivor.openstream.presentation.components.CenteredListBox
+import com.ivor.openstream.presentation.components.ConnectedChoiceGroup
 import com.ivor.openstream.presentation.components.ExpressiveBackButton
 import com.ivor.openstream.presentation.components.ExpressiveMotion
 import com.ivor.openstream.ui.theme.ExpressiveShapes
@@ -91,7 +93,7 @@ import com.ivor.openstream.ui.theme.ExpressiveShapes
 private enum class MarketplaceTab(@StringRes val labelRes: Int) {
     BROWSE(R.string.mk_tab_browse),
     INSTALLED(R.string.mk_tab_installed),
-    REPOSITORIES(R.string.mk_tab_repositories)
+    REPOSITORIES(R.string.sources_tab_collections)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -120,7 +122,7 @@ fun MarketplaceScreen(
             LargeTopAppBar(
                 title = {
                     Text(
-                        text = stringResource(R.string.mk_title),
+                        text = stringResource(R.string.sources_title),
                         style = MaterialTheme.typography.headlineLarge
                     )
                 },
@@ -322,7 +324,7 @@ private fun BrowseTab(
                             stringResource(R.string.er_nothing_matches)
                         },
                         body = if (state.catalog.extensions.isEmpty()) {
-                            stringResource(R.string.st_pull_repo_hint)
+                            stringResource(R.string.sources_none_hint)
                         } else {
                             stringResource(R.string.search_try_other_term)
                         }
@@ -397,7 +399,7 @@ private fun InstalledTab(
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
-                            Button(onClick = viewModel::updateAll, shape = ExpressiveShapes.small) {
+                            Button(onClick = viewModel::updateAll, shapes = ButtonDefaults.shapes()) {
                                 Text(stringResource(R.string.action_update_all))
                             }
                         }
@@ -409,12 +411,12 @@ private fun InstalledTab(
                 item {
                     EmptyState(
                         icon = Icons.Default.Extension,
-                        title = stringResource(R.string.mk_no_sources),
+                        title = stringResource(R.string.sources_none),
                         body = stringResource(R.string.st_source_install_note)
                     )
                 }
                 item {
-                    Button(onClick = onBrowse, shape = ExpressiveShapes.small) {
+                    Button(onClick = onBrowse, shapes = ButtonDefaults.shapes()) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.action_browse_marketplace))
@@ -506,7 +508,7 @@ private fun RepositoriesTab(
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Text(
-                            text = stringResource(R.string.st_add_repo_hint),
+                            text = stringResource(R.string.sources_add_hint),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -542,11 +544,11 @@ private fun RepositoriesTab(
                                 repoUrl = ""
                             },
                             enabled = repoUrl.isNotBlank(),
-                            shape = ExpressiveShapes.small
+                            shapes = ButtonDefaults.shapes()
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.st_add_repository))
+                            Text(stringResource(R.string.sources_add))
                         }
                     }
                 }
@@ -663,7 +665,7 @@ private fun RefreshAction(isSyncing: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = !isSyncing) {
         Icon(
             imageVector = Icons.Default.Refresh,
-            contentDescription = stringResource(R.string.action_refresh_repositories),
+            contentDescription = stringResource(R.string.sources_refresh),
             modifier = Modifier
                 .size(24.dp)
                 .rotate(if (isSyncing && !reduced) rotation else 0f)
