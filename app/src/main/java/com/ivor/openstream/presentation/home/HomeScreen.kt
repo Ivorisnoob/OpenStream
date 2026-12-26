@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -75,24 +74,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil3.compose.AsyncImage
 import com.ivor.openstream.R
@@ -116,7 +112,6 @@ import com.ivor.openstream.presentation.components.byWidth
 import com.ivor.openstream.presentation.components.isCompactWidth
 import com.ivor.openstream.presentation.components.rememberArtworkScheme
 import com.ivor.openstream.presentation.components.rememberArtworkSeed
-import com.ivor.openstream.ui.theme.AppSansWide
 import com.ivor.openstream.ui.theme.ArtworkBehindStatusBar
 import com.ivor.openstream.ui.theme.ExpressiveShapes
 import com.ivor.openstream.ui.theme.LocalAmoledBlack
@@ -381,27 +376,21 @@ private val CarouselItemScope.focus: Float
 @Composable
 private fun RankedRail(row: String, items: List<AnimeDto>, onOpen: (AnimeDto) -> Unit, onHide: (AnimeDto) -> Unit) {
     val posterWidth = byWidth(compact = 138.dp, medium = 160.dp, expanded = 176.dp)
-    val numeralSize = with(LocalDensity.current) { (posterWidth * 1.05f).toSp() }
+    val posterHeight = posterWidth / 0.68f
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         itemsIndexed(items.distinctTitles(), key = { _, anime -> anime.listKey() }) { index, anime ->
             var menuOpen by remember { mutableStateOf(false) }
-            val twoDigits = index >= 9
-            Box(modifier = Modifier.size(width = posterWidth + if (twoDigits) 136.dp else 82.dp, height = posterWidth / 0.68f)) {
-                // The number is read with the title below; on its own it means nothing.
-                Text(
-                    text = "${index + 1}",
-                    style = TextStyle(fontFamily = AppSansWide, fontWeight = FontWeight.Black, fontSize = numeralSize, lineHeight = numeralSize, letterSpacing = (-0.06).em),
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .offset(y = posterWidth * 0.12f)
-                        .clearAndSetSemantics { }
-                )
+            val numeral = rememberNumeral(index + 1, posterHeight * 0.46f)
+            // The number leans on the corner of its poster and stands a little lower.
+            Box(
+                Modifier
+                    .size(width = posterWidth + numeral.width * 0.55f, height = posterHeight + 9.dp)
+                    // A layer of its own, for the edge the number cuts out of the poster.
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            ) {
                 PosterCard(
                     mediaType = anime.kind,
                     id = anime.id,
@@ -412,8 +401,10 @@ private fun RankedRail(row: String, items: List<AnimeDto>, onOpen: (AnimeDto) ->
                     showTitle = false,
                     onOpen = { onOpen(anime) },
                     onLongPress = { menuOpen = true },
-                    modifier = Modifier.align(Alignment.BottomEnd).width(posterWidth)
+                    modifier = Modifier.align(Alignment.TopEnd).width(posterWidth)
                 )
+                // Nothing to read here: the title says the number.
+                RankNumeral(numeral, anime.posterPath, Modifier.align(Alignment.BottomStart))
                 NotInterestedMenu(menuOpen, onDismiss = { menuOpen = false }, onHide = { onHide(anime) })
             }
         }
