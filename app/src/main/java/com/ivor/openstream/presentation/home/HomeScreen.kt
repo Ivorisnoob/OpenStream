@@ -103,6 +103,9 @@ import com.ivor.openstream.presentation.components.LibraryEmptyState
 import com.ivor.openstream.presentation.components.OnReselect
 import com.ivor.openstream.presentation.components.PosterCard
 import com.ivor.openstream.presentation.components.ShareTint
+import com.ivor.openstream.presentation.components.artworkOrigin
+import com.ivor.openstream.presentation.components.overSharedArtwork
+import com.ivor.openstream.presentation.components.rememberSharedArtwork
 import com.ivor.openstream.presentation.components.ShelfHeader
 import com.ivor.openstream.presentation.components.SkeletonBox
 import com.ivor.openstream.presentation.components.TitlePreview
@@ -383,6 +386,7 @@ private fun RankedRail(row: String, items: List<AnimeDto>, onOpen: (AnimeDto) ->
     ) {
         itemsIndexed(items.distinctTitles(), key = { _, anime -> anime.listKey() }) { index, anime ->
             var menuOpen by remember { mutableStateOf(false) }
+            val artwork = rememberSharedArtwork(artworkOrigin(row, anime.kind, anime.id))
             val numeral = rememberNumeral(index + 1, posterHeight * 0.46f)
             // The number leans on the corner of its poster and stands a little lower.
             Box(
@@ -401,10 +405,16 @@ private fun RankedRail(row: String, items: List<AnimeDto>, onOpen: (AnimeDto) ->
                     showTitle = false,
                     onOpen = { onOpen(anime) },
                     onLongPress = { menuOpen = true },
-                    modifier = Modifier.align(Alignment.TopEnd).width(posterWidth)
+                    modifier = Modifier.align(Alignment.TopEnd).width(posterWidth),
+                    artwork = artwork
                 )
                 // Nothing to read here: the title says the number.
-                RankNumeral(numeral, anime.posterPath, Modifier.align(Alignment.BottomStart))
+                RankNumeral(
+                    numeral = numeral,
+                    artwork = anime.posterPath,
+                    travelling = { artwork?.travelling == true },
+                    modifier = Modifier.align(Alignment.BottomStart).overSharedArtwork(artwork)
+                )
                 NotInterestedMenu(menuOpen, onDismiss = { menuOpen = false }, onHide = { onHide(anime) })
             }
         }

@@ -70,7 +70,13 @@ class SharedArtwork internal constructor(
     internal val shared: SharedTransitionScope,
     internal val screen: AnimatedVisibilityScope,
     internal val state: SharedTransitionScope.SharedContentState
-)
+) {
+    /** On its way between a card and a page, and so drawn above both. */
+    internal val travelling: Boolean get() = shared.isTransitionActive && state.isMatchFound
+}
+
+/** Names a card's picture: which [row] it is in, and its title. */
+fun artworkOrigin(row: String, mediaType: String, id: Int): String = "$row/$mediaType:$id"
 
 /** [origin] names the card. Null leaves the picture alone, as does "Remove animations". */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -125,7 +131,7 @@ fun Modifier.overSharedArtwork(artwork: SharedArtwork?): Modifier {
         this@overSharedArtwork
             .renderInSharedTransitionScopeOverlay(
                 zIndexInOverlay = 2f,
-                renderInOverlay = { isTransitionActive && artwork.state.isMatchFound }
+                renderInOverlay = { artwork.travelling }
             )
             .graphicsLayer { alpha = if (artwork.state.isMatchFound) shown.value else 1f }
     }

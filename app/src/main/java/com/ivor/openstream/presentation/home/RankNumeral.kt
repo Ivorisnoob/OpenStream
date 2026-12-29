@@ -54,15 +54,24 @@ internal fun rememberNumeral(number: Int, height: Dp): Numeral {
 /**
  * Draws [numeral] like a sticker cut out around its edge, in the colours of the artwork at
  * [artwork]. The edge is cut from whatever lies under it, so the parent needs a layer of its own.
+ * While the poster is [travelling] the number is drawn above the whole page, where a cut would go right
+ * through it; the edge is then painted in the page's colour.
  */
 @Composable
-internal fun RankNumeral(numeral: Numeral, artwork: String?, modifier: Modifier = Modifier) {
+internal fun RankNumeral(numeral: Numeral, artwork: String?, travelling: () -> Boolean, modifier: Modifier = Modifier) {
     val seed = rememberArtworkSeed(artwork) ?: MaterialTheme.colorScheme.primary
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val page = MaterialTheme.colorScheme.background
+    val dark = page.luminance() < 0.5f
     val top by animateColorAsState(seed.lit(if (dark) 0.84f else 0.46f), ExpressiveMotion.effectsSpec(), label = "Numeral top")
     val foot by animateColorAsState(seed.lit(if (dark) 0.52f else 0.28f), ExpressiveMotion.effectsSpec(), label = "Numeral foot")
     Canvas(modifier.size(numeral.width, numeral.height)) {
-        drawPath(numeral.outline, Color.Black, style = Stroke(width = 11.dp.toPx(), join = StrokeJoin.Round), blendMode = BlendMode.Clear)
+        val flying = travelling()
+        drawPath(
+            path = numeral.outline,
+            color = if (flying) page else Color.Black,
+            style = Stroke(width = 11.dp.toPx(), join = StrokeJoin.Round),
+            blendMode = if (flying) BlendMode.SrcOver else BlendMode.Clear
+        )
         drawPath(numeral.outline, Brush.verticalGradient(listOf(top, foot)))
     }
 }

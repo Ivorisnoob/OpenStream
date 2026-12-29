@@ -162,6 +162,8 @@ Moved from CLAUDE.md. One heading per feature.
   shrinks to 90% with round corners. Without these, Navigation 2.10 shrinks each page to 70% by itself.
   A card's printed poster and its page's clean one fade into each other on the way (`SharedArtwork`), and
   the words and buttons on the picture are lifted above it to fade too (`Modifier.overSharedArtwork`).
+  So is whatever lies on a card's poster: `PosterCard`'s overlay, and the top ten's numbers, whose cut-out
+  edge is painted in the page's colour until the poster has landed.
 
 ## Player UI
 

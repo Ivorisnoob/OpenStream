@@ -65,6 +65,7 @@ fun Modifier.squish(interaction: InteractionSource, amount: Float = 0.955f): Mod
 /**
  * A poster that opens a title. It squeezes when pressed, its corners soften, and the picture itself
  * travels to the title page. [row] names where the card sits, since a title can be in many rows.
+ * What lies on the poster goes in [overlay], or, from outside the card, uses the same [artwork].
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -79,13 +80,13 @@ fun PosterCard(
     backdropPath: String? = null,
     showTitle: Boolean = true,
     onLongPress: (() -> Unit)? = null,
-    overlay: @Composable BoxScope.() -> Unit = {}
+    artwork: SharedArtwork? = rememberSharedArtwork(artworkOrigin(row, mediaType, id)),
+    overlay: (@Composable BoxScope.() -> Unit)? = null
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val haptics = LocalHapticFeedback.current
     val corner by animateDpAsState(if (pressed) 32.dp else 22.dp, ExpressiveMotion.spatialSpec(), label = "Poster corner")
-    val origin = "$row/$mediaType:$id"
     val shape = RoundedCornerShape(corner.coerceAtLeast(0.dp))
     Column(
         modifier = modifier
@@ -102,7 +103,7 @@ fun PosterCard(
                     }
                 },
                 onClick = {
-                    TitlePreviews.remember(mediaType, id, TitlePreview(title, posterPath, backdropPath, origin))
+                    TitlePreviews.remember(mediaType, id, TitlePreview(title, posterPath, backdropPath, artworkOrigin(row, mediaType, id)))
                     onOpen()
                 }
             )
@@ -115,7 +116,7 @@ fun PosterCard(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .sharedArtwork(rememberSharedArtwork(origin), shape)
+                    .sharedArtwork(artwork, shape)
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center
@@ -136,7 +137,7 @@ fun PosterCard(
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            overlay()
+            if (overlay != null) Box(Modifier.fillMaxSize().overSharedArtwork(artwork), content = overlay)
         }
         if (showTitle) {
             Text(
