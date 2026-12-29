@@ -39,8 +39,15 @@ enum class ExtensionEngineType(val key: String) {
     ANIMEGG("animegg"),
     /** AniPM's beta server: a direct HLS master per episode (multi-audio). */
     ANIPM("anipm"),
-    /** AniPM's default server: Settlar's embed, resolved in a hidden WebView. */
-    ANIPM_DEFAULT("anipm-default"),
+    /**
+     * AniPM's default server: Settlar's session API, then its embed in a hidden WebView. The key
+     * was `anipm-default` up to 3.0, whose engine finds nothing, so those versions skip it.
+     */
+    ANIPM_DEFAULT("anipm-settlar"),
+    /** Miruro's API; `endpoint` is the API's origin. Titles are matched through AniList. */
+    MIRURO("miruro"),
+    /** AnimeSalt; `endpoint` is the site's origin. One stream carries every language. */
+    ANIMESALT("animesalt"),
     /** A Stremio add-on; `endpoint` is its base URL (the manifest URL without `/manifest.json`). */
     STREMIO("stremio"),
     UNSUPPORTED("unsupported");
@@ -73,7 +80,9 @@ data class ExtensionEngine(
             ExtensionEngineType.FOURANIMO,
             ExtensionEngineType.ANIMEGG,
             ExtensionEngineType.ANIPM,
-            ExtensionEngineType.ANIPM_DEFAULT -> endpoint.startsWith("https://")
+            ExtensionEngineType.ANIPM_DEFAULT,
+            ExtensionEngineType.MIRURO,
+            ExtensionEngineType.ANIMESALT -> endpoint.startsWith("https://")
             ExtensionEngineType.STREMIO ->
                 endpoint.startsWith("https://") || endpoint.startsWith("http://")
             ExtensionEngineType.UNSUPPORTED -> false

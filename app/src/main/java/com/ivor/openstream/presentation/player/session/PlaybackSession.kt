@@ -1120,7 +1120,8 @@ class PlaybackSession @Inject constructor(
         val probe = castProxy.probe(item.mediaUri, headers, selection)
         val tracks = linkedMapOf<String, Long>()
         val configurations = subtitles.mapNotNull { subtitle ->
-            val subtitleUrl = castProxy.subtitleUrl(subtitle.url, headers, receiver, subtitle.language) ?: return@mapNotNull null
+            val subtitleUrl = castProxy.subtitleUrl(subtitle.url, subtitle.headers.ifEmpty { headers }, receiver, subtitle.language)
+                ?: return@mapNotNull null
             tracks[subtitle.id] = tracks.size + 1L
             MediaItem.SubtitleConfiguration.Builder(Uri.parse(subtitleUrl))
                 .setMimeType("text/vtt")

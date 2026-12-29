@@ -9,9 +9,11 @@ import com.ivor.openstream.data.streaming.anime.AnipmDefaultProvider
 import com.ivor.openstream.data.streaming.hosters.HosterExtractors
 import com.ivor.openstream.data.streaming.anime.AnimeGGProvider
 import com.ivor.openstream.data.streaming.anime.FourAnimoProvider
+import com.ivor.openstream.data.streaming.anime.AnimeSaltProvider
 import com.ivor.openstream.data.streaming.anime.AnimeSiteSpec
 import com.ivor.openstream.data.streaming.anime.CloudflareClearance
 import com.ivor.openstream.data.streaming.anime.MegaplayExtractor
+import com.ivor.openstream.data.streaming.anime.MiruroProvider
 import com.ivor.openstream.data.streaming.anime.ReAnimeProvider
 import com.ivor.openstream.data.streaming.providers.VidkingDirectApi
 import com.ivor.openstream.data.streaming.providers.StremioAddonProvider
@@ -190,6 +192,19 @@ class ExtensionProviderRegistry @Inject constructor(
                 client = streamingClient,
                 json = json,
                 webEmbed = webEmbedResolver
+            )
+            ExtensionEngineType.MIRURO -> MiruroProvider(
+                spec = animeSiteSpec(manifest),
+                mapper = animeEpisodeMapper,
+                client = streamingClient,
+                json = json,
+                megaplay = megaplayExtractor
+            )
+            ExtensionEngineType.ANIMESALT -> AnimeSaltProvider(
+                spec = animeSiteSpec(manifest),
+                episodeMapper = animeEpisodeMapper,
+                client = streamingClient,
+                json = json
             )
             ExtensionEngineType.STREMIO -> StremioAddonProvider(
                 id = "stremio-${manifest.id}",

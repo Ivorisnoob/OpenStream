@@ -138,7 +138,9 @@ data class SubtitleOption(
     val url: String? = null,
     val subLabel: String? = null,
     /** ISO 639 code when the track or file declares one; used to remember the user's choice. */
-    val language: String? = null
+    val language: String? = null,
+    /** Sent instead of the stream's headers when the file's host needs its own. */
+    val headers: Map<String, String> = emptyMap()
 )
 
 /** Stored as the preferred subtitle language when the user turned subtitles off. */
