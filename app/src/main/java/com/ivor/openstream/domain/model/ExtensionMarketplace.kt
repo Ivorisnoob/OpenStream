@@ -48,6 +48,8 @@ enum class ExtensionEngineType(val key: String) {
     MIRURO("miruro"),
     /** AnimeSalt; `endpoint` is the site's origin. One stream carries every language. */
     ANIMESALT("animesalt"),
+    /** MoviesDrive; `endpoint` is the site's origin. Uses JSON search and HubCloud/GDFlix extraction. */
+    MOVIESDRIVE("moviesdrive"),
     /** A Stremio add-on; `endpoint` is its base URL (the manifest URL without `/manifest.json`). */
     STREMIO("stremio"),
     UNSUPPORTED("unsupported");
@@ -82,7 +84,8 @@ data class ExtensionEngine(
             ExtensionEngineType.ANIPM,
             ExtensionEngineType.ANIPM_DEFAULT,
             ExtensionEngineType.MIRURO,
-            ExtensionEngineType.ANIMESALT -> endpoint.startsWith("https://")
+            ExtensionEngineType.ANIMESALT,
+            ExtensionEngineType.MOVIESDRIVE -> endpoint.startsWith("https://")
             ExtensionEngineType.STREMIO ->
                 endpoint.startsWith("https://") || endpoint.startsWith("http://")
             ExtensionEngineType.UNSUPPORTED -> false
