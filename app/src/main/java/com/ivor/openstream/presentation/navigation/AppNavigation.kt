@@ -6,6 +6,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.animateDpAsState
@@ -85,6 +91,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -403,7 +411,7 @@ fun AppNavigation(
                 )
         ) {
             SharedTransitionLayout {
-            CompositionLocalProvider(LocalSharedTransition provides this) {
+            CompositionLocalProvider(LocalSharedTransition provides this, LocalNavController provides navController) {
             NavHost(
                 navController = navController,
                 startDestination = startRoute,
@@ -411,7 +419,9 @@ fun AppNavigation(
                 enterTransition = { with(NavTransitions) { enter(animatedNav, playerFromMini) } },
                 exitTransition = { with(NavTransitions) { exit(animatedNav, playerFromMini) } },
                 popEnterTransition = { with(NavTransitions) { popEnter(animatedNav) } },
-                popExitTransition = { with(NavTransitions) { popExit(animatedNav) } }
+                popExitTransition = { with(NavTransitions) { popExit(animatedNav) } },
+                predictivePopEnterTransition = { NavTransitions.predictivePopEnter() },
+                predictivePopExitTransition = { with(NavTransitions) { predictivePopExit(animatedNav) } }
             ) {
                 screen(Screen.Home.route) { backStackEntry ->
                     val scrollToTop = backStackEntry.savedStateHandle.getStateFlow("scrollToTop", 0L).collectAsState().value
@@ -893,7 +903,34 @@ private fun NavGraphBuilder.screen(
     arguments: List<NamedNavArgument> = emptyList(),
     content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit
 ) = composable(route = route, arguments = arguments) { entry ->
-    CompositionLocalProvider(LocalScreenTransition provides this) { content(entry) }
+    CompositionLocalProvider(LocalScreenTransition provides this) {
+        if (NavTransitions.peeks(route)) {
+            Box(roundedWhileHeld(entry)) { content(entry) }
+        } else {
+            content(entry)
+        }
+    }
+}
+
+private val LocalNavController = staticCompositionLocalOf<NavController?> { null }
+
+/** Rounds a page off while a back gesture shrinks it, and at no other time. */
+@Composable
+private fun AnimatedContentScope.roundedWhileHeld(entry: NavBackStackEntry): Modifier {
+    val navController = LocalNavController.current
+    // On its way out while still the current page: nothing has closed yet, so a gesture is held.
+    // Remembered, because letting go closes the page and the corners must not spring back.
+    val held = remember(transition.targetState) {
+        transition.targetState == EnterExitState.PostExit && navController?.currentBackStackEntry?.id == entry.id
+    }
+    val away = transition.animateFloat(
+        transitionSpec = { tween(NavTransitions.PEEK_MS, easing = LinearEasing) },
+        label = "Page corners"
+    ) { state -> if (held && state == EnterExitState.PostExit) 1f else 0f }
+    return Modifier.graphicsLayer {
+        shape = RoundedCornerShape((40 * away.value).dp)
+        clip = away.value > 0f
+    }
 }
 
 /** Height of the docked bar above the navigation bar inset, used until it has been measured. */

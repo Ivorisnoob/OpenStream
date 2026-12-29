@@ -115,7 +115,7 @@ fun PosterCard(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .sharedArtwork(origin, shape)
+                    .sharedArtwork(rememberSharedArtwork(origin), shape)
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center

@@ -70,6 +70,8 @@ import com.ivor.openstream.presentation.components.TitlePreviews
 import com.ivor.openstream.presentation.components.floating
 import com.ivor.openstream.presentation.components.onArtwork
 import com.ivor.openstream.presentation.components.rememberTilt
+import com.ivor.openstream.presentation.components.overSharedArtwork
+import com.ivor.openstream.presentation.components.rememberSharedArtwork
 import com.ivor.openstream.presentation.components.sharedArtwork
 import com.ivor.openstream.presentation.profiles.ProfileSwitchButton
 import java.time.LocalDate
@@ -138,6 +140,7 @@ private fun HeroPage(
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val tilt = rememberTilt()
+    val artwork = rememberSharedArtwork("hero/${item.titleKey}")
     // Posters carry the title already, so a clean one is used under the logo as soon as it is known.
     val picture = if (wide) item.backdropPath ?: item.posterPath else art?.cleanPosterPath ?: item.posterPath
     Box(
@@ -151,7 +154,7 @@ private fun HeroPage(
             )
     ) {
         MeltingArtwork(
-            modifier = Modifier.fillMaxSize().sharedArtwork("hero/${item.titleKey}", RectangleShape),
+            modifier = Modifier.fillMaxSize().sharedArtwork(artwork, RectangleShape),
             meltFrom = if (wide) 0.35f else 0.5f
         ) {
             AsyncImage(
@@ -175,6 +178,7 @@ private fun HeroPage(
                 .align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
                 .padding(start = 20.dp, end = 20.dp, bottom = 34.dp)
                 .widthIn(max = if (wide) 480.dp else 420.dp)
+                .overSharedArtwork(artwork)
                 // Only the page in the middle keeps its words; they leave ahead of the picture.
                 .graphicsLayer { alpha = (1f - abs(drift()) * 2.2f).coerceIn(0f, 1f) }
         ) {

@@ -62,6 +62,9 @@ import com.ivor.openstream.presentation.components.TitleLogo
 import com.ivor.openstream.presentation.components.floating
 import com.ivor.openstream.presentation.components.onArtwork
 import com.ivor.openstream.presentation.components.rememberTilt
+import com.ivor.openstream.presentation.components.overSharedArtwork
+import com.ivor.openstream.presentation.components.SharedArtwork
+import com.ivor.openstream.presentation.components.rememberTravellingShape
 import com.ivor.openstream.presentation.components.sharedArtwork
 import com.ivor.openstream.ui.theme.ExpressiveShapes
 import java.util.Locale
@@ -86,14 +89,16 @@ internal fun DetailsHero(
     art: TitleArt?,
     details: AnimeDetailsDto?,
     isMovie: Boolean,
-    origin: String?,
+    artwork: SharedArtwork?,
+    toCard: Boolean,
     wide: Boolean,
     scrolled: () -> Float
 ) {
     val tilt = rememberTilt()
+    val travelling = if (toCard) rememberTravellingShape(artwork) else RectangleShape
     Box(Modifier.fillMaxWidth().height(detailsHeroHeight)) {
         MeltingArtwork(
-            modifier = Modifier.fillMaxSize().sharedArtwork(origin, RectangleShape),
+            modifier = Modifier.fillMaxSize().sharedArtwork(artwork, travelling),
             meltFrom = if (wide) 0.3f else 0.46f
         ) {
             val drift = Modifier.fillMaxSize().graphicsLayer { translationY = scrolled() * 0.4f }.floating(tilt)
@@ -122,6 +127,7 @@ internal fun DetailsHero(
                 .align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
                 .padding(start = 20.dp, end = 20.dp, bottom = 16.dp)
                 .widthIn(max = 520.dp)
+                .overSharedArtwork(artwork)
         ) {
             TitleLogo(name = name, art = art, centered = !wide)
             if (details != null) {
@@ -259,11 +265,11 @@ internal fun TitleLinks(
 /** Back and share, floating over the artwork; a solid bar with the name once it has scrolled away. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun DetailsTopBar(title: String, shown: () -> Float, onBack: () -> Unit, onShare: (() -> Unit)?) {
+internal fun DetailsTopBar(title: String, shown: () -> Float, onBack: () -> Unit, onShare: (() -> Unit)?, modifier: Modifier = Modifier) {
     val bar = MaterialTheme.colorScheme.surfaceContainer
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .drawBehind { drawRect(bar, alpha = shown()) }
             .statusBarsPadding()

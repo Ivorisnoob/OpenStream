@@ -108,6 +108,8 @@ import com.ivor.openstream.domain.model.BrowseGenre
 import com.ivor.openstream.domain.model.DownloadStatus
 import com.ivor.openstream.domain.model.WatchProgress
 import com.ivor.openstream.presentation.components.ArtworkTheme
+import com.ivor.openstream.presentation.components.overSharedArtwork
+import com.ivor.openstream.presentation.components.rememberSharedArtwork
 import com.ivor.openstream.presentation.components.LibraryEmptyState
 import com.ivor.openstream.presentation.components.PosterCard
 import com.ivor.openstream.presentation.components.ShareTint
@@ -168,6 +170,7 @@ fun DetailsScreen(
     // What the tapped card knew: enough for a first frame while the rest is on its way.
     val preview = remember { TitlePreviews.find(mediaType, viewModel.animeId) }
     val origin by rememberSaveable { mutableStateOf(preview?.origin) }
+    val artwork = rememberSharedArtwork(origin)
     // Hidden over the artwork, solid once the title in it has scrolled away.
     val barShown: () -> Float = {
         val hero = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "hero" }
@@ -313,7 +316,8 @@ fun DetailsScreen(
                                 art = titleArt,
                                 details = details,
                                 isMovie = isMovie,
-                                origin = origin,
+                                artwork = artwork,
+                                toCard = origin?.startsWith("hero/") == false,
                                 wide = wide,
                                 scrolled = { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 0f }
                             )
@@ -403,7 +407,8 @@ fun DetailsScreen(
                 title = name.orEmpty(),
                 shown = if (name == null) { { 0f } } else barShown,
                 onBack = onBackClick,
-                onShare = share.takeIf { details != null }
+                onShare = share.takeIf { details != null },
+                modifier = Modifier.overSharedArtwork(artwork)
             )
 
             SnackbarHost(

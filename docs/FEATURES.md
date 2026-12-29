@@ -157,6 +157,11 @@ Moved from CLAUDE.md. One heading per feature.
   `LivePicture`, `PhotoButtons` and `FaceMaker`. Skipping changes nothing. The TV never shows it.
 - **Back on pages laid over another.** `rememberBackPeek` lifts the page off the one behind while a back
   gesture is held: the profile picker, Pick for me and Time to spare.
+- **Back between screens.** A held gesture scrubs through `NavTransitions.predictivePopExit`: a title's page
+  clears while its poster flies back to its card, the player follows `VideoFlight`, and every other page
+  shrinks to 90% with round corners. Without these, Navigation 2.10 shrinks each page to 70% by itself.
+  A card's printed poster and its page's clean one fade into each other on the way (`SharedArtwork`), and
+  the words and buttons on the picture are lifted above it to fade too (`Modifier.overSharedArtwork`).
 
 ## Player UI
 

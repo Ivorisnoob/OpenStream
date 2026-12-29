@@ -4,12 +4,14 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInVertically
@@ -28,6 +30,9 @@ import androidx.navigation.NavBackStackEntry
  * bottom edge over a screen that stays put (emphasized decelerate, long1 450ms). Leaving it is
  * drawn by the page itself: its video flies into the dock (VideoFlight), so here the page is only
  * kept until that is over.
+ *
+ * A held back gesture scrubs through its own pair, [predictivePopEnter] and [predictivePopExit].
+ * They have to be set: Navigation's default shrinks every page to 70%, without its poster or video.
  */
 internal object NavTransitions {
     private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
@@ -36,6 +41,9 @@ internal object NavTransitions {
     private const val FADE_OUT_MS = 100 // md.sys.motion.duration.short2
     private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
     private const val SHEET_IN_MS = 450 // md.sys.motion.duration.long1
+
+    const val PEEK_MS = 300 // md.sys.motion.duration.medium2
+    private const val PEEK_FADE_AT_MS = 200
 
     private val tabRoutes = setOf(Screen.Home.route, Screen.Search.route, Screen.Library.route)
 
@@ -115,4 +123,22 @@ internal object NavTransitions {
             else -> slideOutHorizontally(pageSpring) { it / 4 } + fadeOut(tween(FADE_IN_MS))
         }
     }
+
+    /** The page below is simply there, and shows as the one above it lifts or clears. */
+    fun predictivePopEnter(): EnterTransition = EnterTransition.None
+
+    /** Even all the way, so the page keeps up with the finger. */
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.predictivePopExit(animated: Boolean): ExitTransition {
+        if (!animated) return ExitTransition.None
+        if (closingPlayer()) return ExitTransition.KeepUntilTransitionsFinished
+        // Clears early, so the poster flies home over the page below and not over a hole in its own.
+        if (initialState.destination.route == Screen.Details.route) {
+            return fadeOut(tween(FADE_IN_MS, easing = LinearEasing))
+        }
+        return scaleOut(tween(PEEK_MS, easing = LinearEasing), targetScale = 0.9f) +
+            fadeOut(tween(PEEK_MS - PEEK_FADE_AT_MS, delayMillis = PEEK_FADE_AT_MS, easing = LinearEasing))
+    }
+
+    /** Pages that lift off as a card, which the poster and the video do for the other two. */
+    fun peeks(route: String?): Boolean = route != Screen.Details.route && route != Screen.Player.route
 }
