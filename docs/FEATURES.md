@@ -55,7 +55,9 @@ Moved from CLAUDE.md. One heading per feature.
   Every server a source returns must be an http(s) link (`StreamUrlPolicy`, applied in
   `ExtensionStreamProvider`): Media3's DefaultDataSource would otherwise open `file:`/`content:`.
   `stremio` (`StremioAddonProvider`): any Stremio add-on by base URL; direct-`url` streams only
-  (no torrents/debrid). A pasted Stremio `manifest.json` becomes a one-add-on repository
+  (no torrents/debrid). A file whose own name (the add-on's, or the host's
+  `Content-Disposition`) is tagged as another episode is dropped (`EpisodeFileName.kt`); a tag from
+  another season passes when its episode is the requested number or the anime's number in its real season. A pasted Stremio `manifest.json` becomes a one-add-on repository
   (`ExtensionIndexParser`), installed right away when it can play.
   `VideoServer` can carry a MIME hint (HLS for URLs without `.m3u8`) and the source's own intro/outro
   times, which the player prefers over AniSkip. `ExtensionStreamProvider` stamps each server with its

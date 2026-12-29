@@ -213,7 +213,8 @@ class ExtensionProviderRegistry @Inject constructor(
                 isFallback = manifest.isFallback,
                 baseUrl = engine.endpoint.removeSuffix("/manifest.json").trimEnd('/'),
                 client = streamingClient,
-                json = json
+                json = json,
+                episodeInOwnSeason = { animeEpisodeMapper.map(it)?.episode }
             )
             ExtensionEngineType.UNSUPPORTED -> return null
         }

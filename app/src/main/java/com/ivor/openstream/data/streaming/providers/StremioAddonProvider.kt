@@ -40,6 +40,9 @@ import java.util.concurrent.atomic.AtomicReferenceArray
  * Only streams with a direct `url` can play here. Torrent (`infoHash`), YouTube and external-link
  * streams are skipped: there is no torrent engine or debrid account behind them. Configured add-ons
  * keep their settings in the base URL, so they work as pasted.
+ *
+ * Some add-ons answer with other episodes when they can't find the one asked for, so a file whose
+ * own name says it is a different episode is dropped (see [fileNameFitsEpisode]).
  */
 class StremioAddonProvider(
     override val id: String,
@@ -48,7 +51,9 @@ class StremioAddonProvider(
     override val isFallback: Boolean,
     private val baseUrl: String,
     private val client: OkHttpClient,
-    private val json: Json
+    private val json: Json,
+    /** The episode's number within its real season, for anime whose seasons TMDB counts as one. */
+    private val episodeInOwnSeason: suspend (MediaIdentity) -> Int?
 ) : StreamProvider {
     override val isEnabled: Boolean = true
 
@@ -64,7 +69,7 @@ class StremioAddonProvider(
 
             // The add-on's preferred id scheme first; the next only when the first finds nothing.
             for (videoId in candidateIds(identity, info)) {
-                val servers = fetchStreams(type, videoId, identity.title)
+                val servers = fetchStreams(type, videoId, identity)
                 if (servers.isNotEmpty()) return@withContext Result.success(servers)
             }
             Result.success(emptyList())
@@ -88,7 +93,7 @@ class StremioAddonProvider(
         }
     }
 
-    private suspend fun fetchStreams(type: String, videoId: String, title: String): List<VideoServer> {
+    private suspend fun fetchStreams(type: String, videoId: String, identity: MediaIdentity): List<VideoServer> {
         val url = baseUrl.toHttpUrlOrNull()?.newBuilder()
             ?.addPathSegment("stream")
             ?.addPathSegment(type)
@@ -99,14 +104,14 @@ class StremioAddonProvider(
         val streams = (json.parseToJsonElement(body) as? JsonObject)?.get("streams") as? JsonArray ?: return emptyList()
 
         // Add-ons often list one release several times, once per file host; keep one entry each.
-        val releases = LinkedHashMap<String, MutableList<VideoServer>>()
+        val releases = LinkedHashMap<String, MutableList<Candidate>>()
         streams.forEach { element ->
-            val candidate = (element as? JsonObject)?.let { toCandidate(it, title) } ?: return@forEach
-            releases.getOrPut(candidate.releaseKey) { mutableListOf() } += candidate.server
+            val candidate = (element as? JsonObject)?.let { toCandidate(it, identity.title) } ?: return@forEach
+            releases.getOrPut(candidate.releaseKey) { mutableListOf() } += candidate
         }
         val seenIds = HashSet<String>()
         val labelCounts = HashMap<String, Int>()
-        return firstPlayableMirrors(releases.values.take(MAX_STREAMS)).map { server ->
+        return firstPlayableMirrors(releases.values.take(MAX_STREAMS), identity).map { server ->
             // Two releases with the same label still need different ids, and names to tell them apart.
             var serverId = server.id
             var suffix = 2
@@ -117,19 +122,22 @@ class StremioAddonProvider(
     }
 
     /**
-     * For each release, the first mirror that answers like a video. Add-ons hand out links that are
+     * For each release, the first mirror that answers like a video of this episode. Add-ons hand out links that are
      * already dead (expired signed URLs, hosts asking for a captcha, redirects to a 404); listing
      * those made the player fail over through them one by one. Releases are checked in parallel
      * within [VERIFY_BUDGET_MS]; whatever hasn't answered by then is left out.
      */
-    private suspend fun firstPlayableMirrors(releases: List<List<VideoServer>>): List<VideoServer> = coroutineScope {
+    private suspend fun firstPlayableMirrors(
+        releases: List<List<Candidate>>,
+        identity: MediaIdentity
+    ): List<VideoServer> = coroutineScope {
         val playable = AtomicReferenceArray<VideoServer?>(releases.size)
         val gate = Semaphore(VERIFY_PARALLELISM)
         withTimeoutOrNull(VERIFY_BUDGET_MS) {
             releases.mapIndexed { index, mirrors ->
                 launch(Dispatchers.IO) {
                     gate.withPermit {
-                        playable.set(index, mirrors.firstOrNull { looksPlayable(it) })
+                        playable.set(index, mirrors.firstOrNull { isPlayableEpisode(it, identity) }?.server)
                     }
                 }
             }.joinAll()
@@ -137,27 +145,49 @@ class StremioAddonProvider(
         List(releases.size) { playable.get(it) }.filterNotNull()
     }
 
-    /** A 16-byte range request: video bytes (or an HLS playlist) rather than an error page. */
-    private fun looksPlayable(server: VideoServer): Boolean = runCatching {
+    private suspend fun isPlayableEpisode(candidate: Candidate, identity: MediaIdentity): Boolean {
+        if (!fits(candidate.fileName, identity)) return false
+        val answer = probe(candidate.server) ?: return false
+        return fits(answer.fileName, identity)
+    }
+
+    private suspend fun fits(fileName: String?, identity: MediaIdentity): Boolean =
+        fileName == null || identity.tmdbType == "movie" ||
+            fileNameFitsEpisode(fileName, identity.season, identity.episode) {
+                try {
+                    episodeInOwnSeason(identity)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+            }
+
+    /** What a link that plays said about itself. */
+    private class ProbeAnswer(val fileName: String?)
+
+    /** A 16-byte range request: null unless it answers with video bytes or an HLS playlist. */
+    private fun probe(server: VideoServer): ProbeAnswer? = runCatching {
         val request = Request.Builder()
             .url(server.url)
             .apply { server.headers.forEach { (name, value) -> header(name, value) } }
             .header("Range", "bytes=0-15")
             .build()
         probeClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return@use false
+            if (!response.isSuccessful) return@use null
             val head = ByteArray(16)
             val read = response.body?.byteStream()?.read(head) ?: -1
-            if (read <= 0) return@use false
+            if (read <= 0) return@use null
             val start = String(head, 0, read, Charsets.ISO_8859_1).trimStart()
-            when {
+            val plays = when {
                 server.isHls -> start.startsWith("#EXTM3U")
                 // HTML/XML error pages and JSON error bodies.
                 start.startsWith("<") || start.startsWith("{") -> false
                 else -> true
             }
+            if (plays) ProbeAnswer(dispositionFileName(response.header("Content-Disposition"))) else null
         }
-    }.getOrDefault(false)
+    }.getOrNull()
 
     private val probeClient: OkHttpClient by lazy {
         client.newBuilder()
@@ -166,7 +196,7 @@ class StremioAddonProvider(
     }
 
     /** A stream as a server, plus the key that groups its mirrors on other hosts. */
-    private class Candidate(val server: VideoServer, val releaseKey: String)
+    private class Candidate(val server: VideoServer, val releaseKey: String, val fileName: String?)
 
     private fun toCandidate(stream: JsonObject, title: String): Candidate? {
         val url = stream.text("url")?.trim()
@@ -210,7 +240,7 @@ class StremioAddonProvider(
             headers = mapOf("User-Agent" to BROWSER_USER_AGENT) + requestHeaders,
             subtitles = subtitles
         )
-        return Candidate(server, releaseKey)
+        return Candidate(server, releaseKey, filename)
     }
 
     /**
