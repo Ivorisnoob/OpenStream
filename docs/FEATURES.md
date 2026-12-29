@@ -41,8 +41,9 @@ Moved from CLAUDE.md. One heading per feature.
   pass through `HosterExtractors` (Filemoon, StreamWish/VidHide, Voe, Mp4Upload, Vidmoly, ok.ru) when
   the embed is or frames a known hoster, else a hidden WebView that records media requests).
   No live catalog entry uses `vidking-direct`, `animepahe` or `fouranimo` since 2026-12-23; films and
-  series come from the HdHub and PlavioHD add-ons (on by default), then the web players, plus the
-  optional Stremio add-ons.
+  series come from the HdHub add-on (on by default), then the web players, plus the optional Stremio
+  add-ons. PlavioHD is off since 2026-12-29: asked for an episode it can't find, which happens when
+  TMDB counts an anime's seasons as one, it answers with other episodes.
   Anime engines (`data/streaming/anime`): `anikoto`, `reanime`, `animepahe`, `fouranimo`, `animegg`,
   `anipm` (AniPM Beta: direct HLS on AniPM's CDN), `anipm-settlar` (AniPM Default: Settlar's session API,
   then its embed in the WebView), `miruro` (a JSON API by AniList id, several servers per episode) and
