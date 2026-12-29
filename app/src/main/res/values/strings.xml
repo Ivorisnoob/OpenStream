@@ -1589,6 +1589,7 @@
     <string name="time_room">Room for %1$d episodes</string>
     <string name="time_films">A whole movie</string>
     <string name="time_series">One episode of something new</string>
+    <string name="time_anime_series">Anime series</string>
     <string name="time_unit_minutes">minutes</string>
     <string name="time_unit_hour">hour</string>
     <string name="time_unit_hours">hours</string>

@@ -234,15 +234,16 @@ class AnimeRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun discoverByLength(mediaType: String, minutes: IntRange): Result<List<AnimeDto>> = runCatching {
+    override suspend fun discoverByLength(mediaType: String, minutes: IntRange, anime: Boolean): Result<List<AnimeDto>> = runCatching {
         val isMovie = mediaType == "movie"
         val filters = mapOf(
             "sort_by" to "popularity.desc",
             "include_adult" to "false",
             "with_runtime.gte" to "${minutes.first}",
             "with_runtime.lte" to "${minutes.last}",
-            "vote_count.gte" to if (isMovie) "100" else "50"
-        )
+            // Fewer people vote on anime films, above all on short ones.
+            "vote_count.gte" to if (isMovie && !anime) "100" else if (isMovie) "30" else "50"
+        ) + if (anime) mapOf("with_genres" to "$ANIMATION_GENRE", "with_original_language" to "ja") else emptyMap()
         val found = if (isMovie) {
             api.discoverMovieWith(filters + kids.movieDiscoverParams()).results
         } else {

@@ -35,8 +35,8 @@ interface AnimeRepository {
     /** The most popular titles on one shelf of a genre. */
     suspend fun discoverShelf(shelf: GenreShelf): Result<List<AnimeDto>>
 
-    /** Popular films, or series by the length of an episode, that last this many minutes. */
-    suspend fun discoverByLength(mediaType: String, minutes: IntRange): Result<List<AnimeDto>>
+    /** Popular films, or series by the length of an episode, that last this many minutes; only Japanese animation when [anime]. */
+    suspend fun discoverByLength(mediaType: String, minutes: IntRange, anime: Boolean = false): Result<List<AnimeDto>>
 
     /** The title without its cast, trailers and suggestions: a small answer, for facts such as its length. */
     suspend fun getShortDetails(id: Int, mediaType: String): Result<AnimeDetailsDto>

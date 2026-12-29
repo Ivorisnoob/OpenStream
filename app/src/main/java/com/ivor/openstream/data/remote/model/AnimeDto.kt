@@ -81,6 +81,10 @@ data class AnimeDetailsDto(
     val makers: List<CrewDto>
         get() = (createdBy.orEmpty() + credits?.crew.orEmpty().filter { it.job == "Director" }).distinctBy { it.id }
 
+    /** Japanese animation. */
+    val isAnime: Boolean
+        get() = originalLanguage.equals("ja", ignoreCase = true) && genres.orEmpty().any { it.id == 16 }
+
     /** Minutes per episode for series, or the film's length. */
     val typicalRuntime: Int?
         get() = runtime ?: episodeRunTime?.firstOrNull()

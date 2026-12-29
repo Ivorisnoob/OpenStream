@@ -318,7 +318,12 @@ Moved from CLAUDE.md. One heading per feature.
 - **Short on time.** `TimeToSpare` lists what is already begun by the time left in it, then unseen
   films and series from `discoverByLength`. Each shelf shows as soon as its one search is answered;
   the lengths (`getShortDetails`) follow, and a title that turns out too long leaves the shelf, since
-  TMDB's search by length is loose.
+  TMDB's search by length is loose. The Anything / Anime choice narrows all of it to Japanese
+  animation, with a shelf each for anime films and series. Anime films need fewer votes, and anime searches keep
+  the shortest length low (20 minutes for an episode, 85 for a film), because a longer time would
+  otherwise rule out nearly all anime. What is already begun is checked with `getShortDetails`, since
+  watch progress does not record it. When the choice changes, the shelves on screen stay until the
+  other ones are complete (lengths included, for up to 1.2 seconds), then fade over in one go.
 - **How the phone and tablet app talks.** Where nothing is at stake (empty pages, loading, nothing
   found, picking something to watch) it sounds like a friend texting: lowercase, short, a small joke,
   still saying what to do next. Button names keep their capitals. Buttons, settings, errors in the

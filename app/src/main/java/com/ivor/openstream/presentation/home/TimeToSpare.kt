@@ -1,5 +1,15 @@
 package com.ivor.openstream.presentation.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,8 +28,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -37,6 +47,7 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +64,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -70,6 +82,7 @@ import com.ivor.openstream.data.images.TmdbImages
 import com.ivor.openstream.data.remote.model.AnimeDto
 import com.ivor.openstream.domain.model.WatchProgress
 import com.ivor.openstream.presentation.components.ArtworkTheme
+import com.ivor.openstream.presentation.components.ConnectedChoiceGroup
 import com.ivor.openstream.presentation.components.LibraryEmptyState
 import com.ivor.openstream.presentation.components.PosterCard
 import com.ivor.openstream.presentation.components.ShareTint
@@ -78,11 +91,12 @@ import com.ivor.openstream.presentation.components.SkeletonBox
 import com.ivor.openstream.presentation.components.byWidth
 import com.ivor.openstream.presentation.components.rememberBackPeek
 import com.ivor.openstream.presentation.components.squish
+import kotlinx.coroutines.delay
 
 /**
  * "I have 40 minutes": what can be watched in the time there is. What is already begun comes first,
- * by what is left of it; under it films, and series by the length of one episode. The page wears the
- * colours of the first title that fits.
+ * by what is left of it; under it films, and series by the length of one episode. All of it can be
+ * narrowed to anime. The page wears the colours of the first title that fits.
  */
 @Composable
 internal fun TimeToSpare(
@@ -96,13 +110,37 @@ internal fun TimeToSpare(
 ) {
     val peek = rememberBackPeek(onBack = onClose)
     var time by rememberSaveable { mutableIntStateOf(START_MINUTES) }
-    LaunchedEffect(time) { viewModel.setTime(time) }
-    val found by viewModel.picks.collectAsState()
-    val fitting = started.filter { item -> left[item.key]?.minutes?.let { it <= time } == true }
+    var anime by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(time, anime) { viewModel.look(time, anime) }
+    val answer by viewModel.picks.collectAsState()
+    val startedAnime by viewModel.startedAnime.collectAsState()
+    var startedKnown by remember { mutableStateOf(false) }
+    LaunchedEffect(started, anime) {
+        if (anime) {
+            viewModel.findStartedAnime(started)
+            startedKnown = true
+        }
+    }
+    val fitting = started.filter { item ->
+        left[item.key]?.minutes?.let { it <= time } == true && (!anime || item.key in startedAnime)
+    }
+    // After the choice changes, the shelves on screen stay until the others are complete, so that they
+    // change once and not piece by piece.
+    var showing by rememberSaveable { mutableStateOf(anime) }
+    val answered = answer.anime == anime && !answer.loading
+    val complete = answered && answer.settled && (!anime || startedKnown)
+    LaunchedEffect(anime, answered, complete) {
+        if (showing == anime || !answered) return@LaunchedEffect
+        if (!complete) delay(LENGTHS_WAIT_MS)
+        showing = anime
+    }
+    val held = remember { arrayOfNulls<Shelves>(1) }
+    if (showing == anime && answer.anime == anime) held[0] = Shelves(anime, time, fitting, answer)
+    val shelves = held[0] ?: Shelves(showing, time, emptyList(), TimedPicks(time, showing))
     // Kept while the next titles are looked up, so the page does not lose its colours in between.
-    val lead = fitting.firstOrNull()?.posterPath ?: found.picks.firstOrNull()?.item?.posterPath
+    val lead = shelves.fitting.firstOrNull()?.posterPath ?: shelves.found.picks.firstOrNull()?.item?.posterPath
     var mood by rememberSaveable { mutableStateOf(lead) }
-    LaunchedEffect(lead, found.loading) { if (lead != null && !found.loading) mood = lead }
+    LaunchedEffect(lead, shelves.found.loading) { if (lead != null && !shelves.found.loading) mood = lead }
 
     ArtworkTheme(mood) {
         val top = MaterialTheme.colorScheme.secondaryContainer
@@ -145,7 +183,8 @@ internal fun TimeToSpare(
                             TimeDial(time, { time = it }, badge = (height - 184.dp).coerceIn(132.dp, dialWidth - 48.dp))
                         }
                         LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(bottom = 28.dp)) {
-                            shelves(fitting, left, time, found, viewModel::retry, onResume, onOpen)
+                            item(key = "kind") { AnimeChoice(anime, { anime = it }) }
+                            item(key = "shelves") { ShelvesInTurn(shelves, anime, left, viewModel::retry, onResume, onOpen) }
                         }
                     }
                 } else {
@@ -153,7 +192,8 @@ internal fun TimeToSpare(
                         item(key = "dial") {
                             TimeDial(time, { time = it }, badge = byWidth(compact = 232.dp, medium = 288.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                         }
-                        shelves(fitting, left, time, found, viewModel::retry, onResume, onOpen)
+                        item(key = "kind") { AnimeChoice(anime, { anime = it }, Modifier.padding(top = 16.dp)) }
+                        item(key = "shelves") { ShelvesInTurn(shelves, anime, left, viewModel::retry, onResume, onOpen) }
                     }
                 }
             }
@@ -161,60 +201,119 @@ internal fun TimeToSpare(
     }
 }
 
-private fun LazyListScope.shelves(
-    fitting: List<WatchProgress>,
+/** Everything, or only anime. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AnimeChoice(anime: Boolean, onSelect: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+        ConnectedChoiceGroup(
+            options = listOf(false, true),
+            selected = anime,
+            label = { stringResource(if (it) R.string.genre_anime else R.string.pick_anything) },
+            onSelect = onSelect,
+            modifier = Modifier.widthIn(max = 480.dp),
+            // A tint over the page: a surface colour of its own gets lost in the page's gradient.
+            colors = ToggleButtonDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f),
+                contentColor = MaterialTheme.colorScheme.onSurface
+            )
+        )
+    }
+}
+
+/** What the page lists for one choice, everything or only [anime]. */
+private data class Shelves(val anime: Boolean, val time: Int, val fitting: List<WatchProgress>, val found: TimedPicks)
+
+/** The shelves, which fade into the others when the choice changes. Until then those on screen dim, if it takes a moment. */
+@Composable
+private fun ShelvesInTurn(
+    shelves: Shelves,
+    chosen: Boolean,
     left: Map<String, LeftToWatch>,
-    time: Int,
-    found: TimedPicks,
     onRetry: () -> Unit,
     onResume: (WatchProgress) -> Unit,
     onOpen: (AnimeDto) -> Unit
 ) {
+    AnimatedContent(
+        targetState = shelves,
+        contentKey = { it.anime },
+        transitionSpec = { fadeIn(tween(300, delayMillis = 120)) togetherWith fadeOut(tween(120)) using SizeTransform(clip = false) },
+        label = "Shelves",
+        modifier = Modifier.fillMaxWidth()
+    ) { state ->
+        val waiting = state.anime != chosen
+        val strength by animateFloatAsState(if (waiting) 0.5f else 1f, tween(200, delayMillis = if (waiting) 150 else 0), label = "Waiting")
+        ShelfColumn(state, left, onRetry, onResume, onOpen, Modifier.graphicsLayer { alpha = strength })
+    }
+}
+
+@Composable
+private fun ShelfColumn(
+    shelves: Shelves,
+    left: Map<String, LeftToWatch>,
+    onRetry: () -> Unit,
+    onResume: (WatchProgress) -> Unit,
+    onOpen: (AnimeDto) -> Unit,
+    modifier: Modifier
+) {
+    val (anime, time, fitting, found) = shelves
     // While the dial turns, what was found for the last stop stays as long as it fits.
     val picks = found.picks.filter { it.fits(time, found.time) }
     val loading = found.loading || found.time != time
-    if (fitting.isNotEmpty()) item(key = "begun") {
-        Column(Modifier.animateItem()) {
-            ShelfHeader(stringResource(R.string.home_pick_up), top = 20.dp)
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(fitting, key = { it.key }) { item ->
-                    BegunCard(item, left[item.key], time, { onResume(item) }, Modifier.animateItem())
+    val row = if (anime) "anime-" else ""
+    Column(modifier.fillMaxWidth()) {
+        Shelf(fitting) { begun ->
+            Column {
+                ShelfHeader(stringResource(R.string.home_pick_up), top = 20.dp)
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(begun, key = { it.key }) { item ->
+                        BegunCard(item, left[item.key], time, { onResume(item) }, Modifier.animateItem())
+                    }
                 }
             }
         }
-    }
-    picks.filter { it.item.isMovie }.takeIf { it.isNotEmpty() }?.let { films ->
-        item(key = "films") { PickShelf("films", stringResource(R.string.time_films), films, large = true, onOpen, Modifier.animateItem()) }
-    }
-    picks.filter { !it.item.isMovie }.takeIf { it.isNotEmpty() }?.let { series ->
-        item(key = "series") { PickShelf("series", stringResource(R.string.time_series), series, large = false, onOpen, Modifier.animateItem()) }
-    }
-    when {
-        picks.isNotEmpty() -> Unit
-        loading -> item(key = "loading") {
-            Row(Modifier.padding(start = 16.dp, top = 28.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Shelf(picks.filter { it.item.isMovie }) { films ->
+            PickShelf("${row}films", stringResource(if (anime) R.string.home_anime_movies else R.string.time_films), films, large = true, onOpen)
+        }
+        Shelf(picks.filter { !it.item.isMovie }) { series ->
+            PickShelf("${row}series", stringResource(if (anime) R.string.time_anime_series else R.string.time_series), series, large = false, onOpen)
+        }
+        when {
+            picks.isNotEmpty() -> Unit
+            loading -> Row(Modifier.padding(start = 16.dp, top = 28.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 repeat(2) { SkeletonBox(Modifier.weight(1f).aspectRatio(0.68f), shape = RoundedCornerShape(28.dp)) }
             }
-        }
-        found.failed -> item(key = "failed") {
-            LibraryEmptyState(
+            found.failed -> LibraryEmptyState(
                 icon = Icons.Default.CloudOff,
                 title = stringResource(R.string.home_error_title),
                 body = stringResource(R.string.home_error_body),
                 action = { Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_try_again)) } }
             )
-        }
-        fitting.isEmpty() -> item(key = "none") {
-            LibraryEmptyState(icon = Icons.Default.Timer, title = stringResource(R.string.time_none_title), body = stringResource(R.string.time_none_body))
+            fitting.isEmpty() -> LibraryEmptyState(icon = Icons.Default.Timer, title = stringResource(R.string.time_none_title), body = stringResource(R.string.time_none_body))
         }
     }
 }
 
+/** Opens and closes as [items] come and go, and closes with the last ones still in it. */
+@Composable
+private fun <T> Shelf(items: List<T>, content: @Composable (List<T>) -> Unit) {
+    val last = remember { mutableListOf(items) }
+    if (items.isNotEmpty()) last[0] = items
+    AnimatedVisibility(
+        visible = items.isNotEmpty(),
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically()
+    ) { content(last[0]) }
+}
+
+/** How long the shelves of the other choice wait for the lengths of their titles. */
+private const val LENGTHS_WAIT_MS = 1_200L
+
 /** Posters with their length written on them. Films are the evening's main act, so theirs are [large]. */
 @Composable
-private fun PickShelf(row: String, title: String, picks: List<TimedPick>, large: Boolean, onOpen: (AnimeDto) -> Unit, modifier: Modifier) {
+private fun PickShelf(row: String, title: String, picks: List<TimedPick>, large: Boolean, onOpen: (AnimeDto) -> Unit) {
     val width = if (large) byWidth(compact = 184.dp, medium = 204.dp, expanded = 220.dp) else byWidth(compact = 136.dp, medium = 152.dp, expanded = 164.dp)
-    Column(modifier) {
+    Column {
         ShelfHeader(title, top = 24.dp)
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(picks, key = { it.item.titleKey }) { pick ->

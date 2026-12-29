@@ -12,6 +12,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonColors
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -32,7 +34,8 @@ fun <T> ConnectedChoiceGroup(
     selected: T,
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    colors: ToggleButtonColors = ToggleButtonDefaults.colors()
 ) {
     val showCheck = options.size <= 3
     Row(
@@ -49,6 +52,7 @@ fun <T> ConnectedChoiceGroup(
                     options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
+                colors = colors,
                 icon = if (showCheck && checked) {
                     { Icon(Icons.Default.Check, contentDescription = null) }
                 } else {
