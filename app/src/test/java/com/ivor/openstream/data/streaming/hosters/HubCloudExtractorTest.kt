@@ -79,6 +79,34 @@ class HubCloudExtractorTest {
         assertEquals(false, HubCloudExtractor.isNonPlayableContentType("application/octet-stream"))
     }
 
+    @Test
+    fun `findHubCloudNextUrl decodes vcloud double base64 and hubcloud box token`() {
+        val target = "https://vcloud.my/abc123?token=XYZ"
+        val doubleEncoded = b64(b64(target))
+        val vcloudHtml = """<script>var url = atob(atob('$doubleEncoded'));</script>"""
+        assertEquals(target, HubCloudExtractor.findHubCloudNextUrl(vcloudHtml, "https://vcloud.my/abc123"))
+
+        val boxHtml = """<a href="https://hubcloud.mov/box/3y9utcxhd7n2czz?t=a86faa005f91c04b">Continue</a>"""
+        assertEquals(
+            "https://hubcloud.mov/box/3y9utcxhd7n2czz?t=a86faa005f91c04b",
+            HubCloudExtractor.findHubCloudNextUrl(boxHtml, "https://hubcloud.mov/box/3y9utcxhd7n2czz")
+        )
+    }
+
+    @Test
+    fun `parseHubCloudButtons unescapes html entities and falls back to title header`() {
+        val html = """
+            <title>Harry.Potter.S01E01.1080p.WEB-DL.HIN-ENG.mkv</title>
+            <a href="https://acct.r2.cloudflarestorage.com/box/file?a=1&amp;b=2">Download [FSLv2 Server]</a>
+        """.trimIndent()
+        val links = HubCloudExtractor.parseHubCloudButtons(html)
+        assertEquals(1, links.size)
+        assertEquals("HubCloud - FSLv2", links[0].label)
+        assertEquals("https://acct.r2.cloudflarestorage.com/box/file?a=1&b=2", links[0].url)
+        assertEquals(StreamQuality.Q1080, links[0].quality)
+        assertEquals("Harry.Potter.S01E01.1080p.WEB-DL.HIN-ENG.mkv", links[0].fileName)
+    }
+
     private fun b64(value: String): String =
         Base64.getEncoder().encodeToString(value.toByteArray(Charsets.UTF_8))
 }

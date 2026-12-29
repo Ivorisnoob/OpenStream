@@ -50,6 +50,8 @@ enum class ExtensionEngineType(val key: String) {
     ANIMESALT("animesalt"),
     /** MoviesDrive; `endpoint` is the site's origin. Uses JSON search and HubCloud/GDFlix extraction. */
     MOVIESDRIVE("moviesdrive"),
+    /** VegaMovies; `endpoint` is the site's origin. Uses JSON search, nexdrive, and V-Cloud/HubCloud extraction. */
+    VEGAMOVIES("vegamovies"),
     /** A Stremio add-on; `endpoint` is its base URL (the manifest URL without `/manifest.json`). */
     STREMIO("stremio"),
     UNSUPPORTED("unsupported");
@@ -85,7 +87,8 @@ data class ExtensionEngine(
             ExtensionEngineType.ANIPM_DEFAULT,
             ExtensionEngineType.MIRURO,
             ExtensionEngineType.ANIMESALT,
-            ExtensionEngineType.MOVIESDRIVE -> endpoint.startsWith("https://")
+            ExtensionEngineType.MOVIESDRIVE,
+            ExtensionEngineType.VEGAMOVIES -> endpoint.startsWith("https://")
             ExtensionEngineType.STREMIO ->
                 endpoint.startsWith("https://") || endpoint.startsWith("http://")
             ExtensionEngineType.UNSUPPORTED -> false

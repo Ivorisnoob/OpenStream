@@ -52,7 +52,7 @@ class HubCloudExtractor @Inject constructor(
 
             when {
                 host.contains("pixeldrain") -> listOfNotNull(normalizePixeldrain(url))
-                host.contains("hubcloud") -> extractHubCloud(url, referer)
+                host.contains("hubcloud") || host.contains("vcloud") -> extractHubCloud(url, referer)
                 host.contains("hubdrive") -> extractHubDrive(url, referer, depth)
                 host.contains("gdflix") || host.contains("only-apis") -> extractGdFlix(url, referer, depth)
                 host.contains("hblinks") || host.contains("hubstream.dad") -> extractHblinks(url, referer, depth)
@@ -76,7 +76,10 @@ class HubCloudExtractor @Inject constructor(
             var currentUrl = url
             var pageHtml = fetch(currentUrl, referer) ?: return@withContext emptyList()
 
-            if (!currentUrl.contains("hubcloud.php", ignoreCase = true)) {
+            if (!currentUrl.contains("hubcloud.php", ignoreCase = true) &&
+                !currentUrl.contains("?token=", ignoreCase = true) &&
+                !currentUrl.contains("?t=", ignoreCase = true)
+            ) {
                 val nextUrl = findHubCloudNextUrl(pageHtml, currentUrl)
                 if (nextUrl != null) {
                     val secondHtml = fetch(nextUrl, currentUrl)
@@ -288,6 +291,18 @@ class HubCloudExtractor @Inject constructor(
             setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
         )
         private val VAR_URL_REGEX = Regex("""var\s+url\s*=\s*['"]([^'"]+)['"]""", RegexOption.IGNORE_CASE)
+        private val VAR_URL_ATOB2_REGEX = Regex(
+            """var\s+url\s*=\s*atob\s*\(\s*atob\s*\(\s*['"]([A-Za-z0-9+/=]+)['"]\s*\)\s*\)""",
+            RegexOption.IGNORE_CASE
+        )
+        private val TITLE_REGEX = Regex(
+            """<title[^>]*>(.*?)</title>""",
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+        )
+        private val DOWNLOAD_ID_REGEX = Regex(
+            """<a[^>]*id=["']download["'][^>]*href=["']([^"']+)["']""",
+            RegexOption.IGNORE_CASE
+        )
         private val VAR_PXL_REGEX = Regex("""var\s+pxl\s*=\s*['"]([^'"]+)['"]""", RegexOption.IGNORE_CASE)
         private val REDIRECT_CALL_REGEX = Regex(
             """s\s*\(\s*['"]o['"]\s*,\s*['"]([A-Za-z0-9+/=]+)['"]|ck\s*\(\s*['"]_wp_http_\d+['"]\s*,\s*['"]([^'"]+)['"]"""
@@ -297,23 +312,29 @@ class HubCloudExtractor @Inject constructor(
         private val BLOCKED_PARTS = listOf("tinyurl", "telegram", "t.me/", "/tg", "google.com", "one.one.one.one", "snvhost.com")
 
         internal fun findHubCloudNextUrl(html: String, baseUrl: String): String? {
-            findAnchorHref(html) { href, _ -> href.contains("hubcloud.php", ignoreCase = true) }
-                ?.let { return resolveRelative(baseUrl, it) }
-
-            val downloadId = Regex(
-                """<a[^>]*id=["']download["'][^>]*href=["']([^"']+)["']""",
-                RegexOption.IGNORE_CASE
-            ).find(html)?.groupValues?.get(1)
-            if (!downloadId.isNullOrBlank()) return resolveRelative(baseUrl, downloadId)
-
-            val scriptUrl = VAR_URL_REGEX.find(html)?.groupValues?.get(1)
-            return scriptUrl?.let { resolveRelative(baseUrl, it) }
+            val rawUrl = findAnchorHref(html) { href, _ -> href.contains("hubcloud.php", ignoreCase = true) }
+                // hubcloud.mov/box/<id> links to its button page via a ?t=<hex> query token.
+                ?: findAnchorHref(html) { href, _ ->
+                    href.contains("/box/", ignoreCase = true) && href.contains("?t=", ignoreCase = true)
+                }
+                ?: DOWNLOAD_ID_REGEX.find(html)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
+                // vcloud.my wraps its step-2 ?token= URL inside double Base64: var url = atob(atob('...'));
+                ?: VAR_URL_ATOB2_REGEX.find(html)?.groupValues?.get(1)?.let { encoded ->
+                    runCatching { decodeBase64(decodeBase64(encoded)).trim() }
+                        .getOrNull()
+                        ?.takeIf { it.startsWith("http", ignoreCase = true) }
+                }
+                ?: VAR_URL_REGEX.find(html)?.groupValues?.get(1)
+            return rawUrl?.let { resolveRelative(baseUrl, it.replace("&amp;", "&")) }
         }
 
         internal fun parseHubCloudButtons(html: String): List<HubCloudLink> {
             val header = CARD_HEADER_REGEX.find(html)?.groupValues?.get(1)
                 ?.let(::stripHtml)
                 ?.takeIf { it.isNotBlank() }
+                ?: TITLE_REGEX.find(html)?.groupValues?.get(1)
+                    ?.let(::stripHtml)
+                    ?.takeIf { it.isNotBlank() }
             val sizeLabel = SIZE_REGEX.find(html)?.groupValues?.get(1)
                 ?.let(::stripHtml)
                 ?.takeIf { it.isNotBlank() }
@@ -322,7 +343,7 @@ class HubCloudExtractor @Inject constructor(
 
             return buildList {
                 for (match in ANCHOR_REGEX.findAll(html)) {
-                    var href = match.groupValues[1].trim()
+                    var href = match.groupValues[1].trim().replace("&amp;", "&")
                     val text = stripHtml(match.groupValues[2]).lowercase(Locale.ROOT)
                     if (!href.startsWith("http")) continue
                     if (BLOCKED_PARTS.any { href.contains(it, ignoreCase = true) }) continue
