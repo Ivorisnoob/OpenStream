@@ -40,11 +40,17 @@ Moved from CLAUDE.md. One heading per feature.
   quality switches in-player), `web-embed` and `vidking-webview` (`WebEmbedResolver`: first a native
   pass through `HosterExtractors` (Filemoon, StreamWish/VidHide, Voe, Mp4Upload, Vidmoly, ok.ru) when
   the embed is or frames a known hoster, else a hidden WebView that records media requests).
-  No live catalog entry uses `vidking-direct`, `animepahe`, `fouranimo` or `anipm-default` since
-  2026-12-23; films and series come from the HdHub add-on
-  (on by default), then the web players, plus the optional Stremio add-ons.
+  No live catalog entry uses `vidking-direct`, `animepahe` or `fouranimo` since 2026-12-23; films and
+  series come from the HdHub and PlavioHD add-ons (on by default), then the web players, plus the
+  optional Stremio add-ons.
   Anime engines (`data/streaming/anime`): `anikoto`, `reanime`, `animepahe`, `fouranimo`, `animegg`,
-  `anipm-beta` (direct HLS on AniPM's CDN) and `anipm-default` (its Settlar embed in the WebView).
+  `anipm` (AniPM Beta: direct HLS on AniPM's CDN), `anipm-settlar` (AniPM Default: Settlar's session API,
+  then its embed in the WebView), `miruro` (a JSON API by AniList id, several servers per episode) and
+  `animesalt` (matched by title, one stream with every language). `anipm-settlar` was `anipm-default` up
+  to 3.0: the catalog is read live from `main`, so an engine that starts working again needs a new key,
+  or older versions would run their broken one.
+  A source's subtitle can carry its own headers (`StreamSubtitle.headers`), which the player and the
+  cast proxy send instead of the stream's: Miruro keeps some on a host with its own Referer.
   Every server a source returns must be an http(s) link (`StreamUrlPolicy`, applied in
   `ExtensionStreamProvider`): Media3's DefaultDataSource would otherwise open `file:`/`content:`.
   `stremio` (`StremioAddonProvider`): any Stremio add-on by base URL; direct-`url` streams only

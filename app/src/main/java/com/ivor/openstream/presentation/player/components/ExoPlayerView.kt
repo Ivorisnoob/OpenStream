@@ -745,7 +745,7 @@ fun ExoPlayerView(
         if (urlStr != null) {
             subtitleLoadingState = SubtitleLoadingState.LOADING
             try {
-                val raw = loadSubtitleText(urlStr, requestHeaders, subtitle.language)
+                val raw = loadSubtitleText(urlStr, subtitle.headers.ifEmpty { requestHeaders }, subtitle.language)
                 manualCues = withContext(Dispatchers.Default) { parseSubtitles(raw).filterNot { it.text.isSubtitleAd() } }
                 subtitleLoadingState = if (manualCues.isNotEmpty()) SubtitleLoadingState.SUCCESS else SubtitleLoadingState.ERROR
                 Log.i("PlayerSubtitles", "Parsed ${manualCues.size} cues for manual sync")
@@ -868,7 +868,8 @@ fun ExoPlayerView(
                                 groupIndex = groupIndex,
                                 url = remoteMatch?.url,
                                 subLabel = remoteMatch?.let { "${it.release ?: ""} (${it.source ?: ""})".trim() }.takeIf { it?.isNotEmpty() == true },
-                                language = remoteMatch?.language ?: format.language
+                                language = remoteMatch?.language ?: format.language,
+                                headers = remoteMatch?.headers.orEmpty()
                             )
                         )
                     }
@@ -886,7 +887,8 @@ fun ExoPlayerView(
                         groupIndex = -1,
                         url = remote.url,
                         subLabel = "${remote.release ?: ""} (${remote.source ?: externalSourceLabel})".trim(),
-                        language = remote.language
+                        language = remote.language,
+                        headers = remote.headers
                     )
                 )
             }

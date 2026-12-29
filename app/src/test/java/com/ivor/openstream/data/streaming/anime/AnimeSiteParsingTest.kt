@@ -95,4 +95,30 @@ class AnimeSiteParsingTest {
         assertEquals(null, anipmLibraryFolder("{}", 185575))
         assertEquals(null, anipmLibraryFolder("not json", 185575))
     }
+
+    @Test
+    fun `extractSettlarToken and parseSettlarEmbedSession handle extensionless media urls`() {
+        val (origin, token) = extractSettlarToken("https://embed.settlar.io/embed/v1?t=2.abcDEF_123")!!
+        assertEquals("https://embed.settlar.io", origin)
+        assertEquals("2.abcDEF_123", token)
+        assertEquals(null, extractSettlarToken("http://embed.settlar.io/embed/v1?t=2.abc"))
+
+        val payloadJson = """
+            {
+              "sessionId": "viewer",
+              "source": "https://media.settlar.io/v1/object/v2.token.sig",
+              "kind": "hls",
+              "subtitles": [
+                {"url": "https://media.settlar.io/v1/object/v2.sub.sig", "label": "English", "srclang": "en"},
+                {"vttUrl": "https://media.settlar.io/v1/object/v2.jp.sig", "label": "Japanese", "srclang": "ja"}
+              ]
+            }
+        """.trimIndent()
+        val parsed = parseSettlarEmbedSession(payloadJson)!!
+        assertEquals("https://media.settlar.io/v1/object/v2.token.sig", parsed.source)
+        assertEquals("hls", parsed.kind)
+        assertEquals(2, parsed.subtitles.size)
+        assertEquals("en", parsed.subtitles[0].language)
+        assertEquals("Japanese", parsed.subtitles[1].label)
+    }
 }

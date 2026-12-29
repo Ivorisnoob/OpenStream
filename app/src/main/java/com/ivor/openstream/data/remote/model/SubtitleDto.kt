@@ -2,6 +2,7 @@ package com.ivor.openstream.data.remote.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @Serializable
 data class SubtitleDto(
@@ -12,5 +13,7 @@ data class SubtitleDto(
     @SerialName("isHearingImpaired") val isHearingImpaired: Boolean = false,
     @SerialName("source") val source: String? = null,
     @SerialName("release") val release: String? = null,
-    @SerialName("origin") val origin: String? = null
+    @SerialName("origin") val origin: String? = null,
+    /** What the file's own host asks for, when it differs from the stream's. */
+    @Transient val headers: Map<String, String> = emptyMap()
 )

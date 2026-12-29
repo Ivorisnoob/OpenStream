@@ -205,7 +205,8 @@ fun PlayerScreen(
                 url = subtitle.url,
                 display = subtitle.label,
                 language = subtitle.language,
-                source = activeServer?.providerName
+                source = activeServer?.providerName,
+                headers = subtitle.headers
             )
         }
     }

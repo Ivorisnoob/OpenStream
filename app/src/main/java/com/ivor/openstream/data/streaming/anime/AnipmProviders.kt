@@ -1,11 +1,14 @@
 package com.ivor.openstream.data.streaming.anime
 
+import com.ivor.openstream.data.streaming.BROWSER_USER_AGENT
 import com.ivor.openstream.data.streaming.providers.WebEmbedResolver
 import com.ivor.openstream.domain.model.HLS_MIME_TYPE
 import com.ivor.openstream.domain.model.StreamAudio
 import com.ivor.openstream.domain.model.StreamQuality
 import com.ivor.openstream.domain.model.StreamSubtitle
 import com.ivor.openstream.domain.model.VideoServer
+import kotlin.jvm.Volatile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -17,10 +20,10 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
-import kotlin.jvm.Volatile
 
 /**
  * AniPM (anipm.pk) beta server.
@@ -158,16 +161,20 @@ internal fun anipmLibraryFolder(raw: String, anilistId: Int): String? = runCatch
 }.getOrNull()
 
 /**
- * AniPM (anipm.pk) default server.
- *
- * The site never receives a stream for this server: it gets a signed Settlar embed URL
- * (`embed.settlar.io/embed/v1?t=...`) and frames it. Settlar answers plain HTTP clients with a
- * Cloudflare block page, so the playlist behind the embed can only be found by loading the page
- * in a hidden WebView and watching what it requests.
- *
- * This is a fallback: it is slow, needs the embed to run top-level, and may find nothing when
- * Cloudflare asks for a challenge. When AniPM's own `backupEmbed` player is enabled the stream is
- * a direct master playlist and the WebView is skipped.
+ * The addresses AniPM answers on, tried in order when the catalog's one is blocked or down.
+ * Each was seen serving the API on 2026-12-29.
+ */
+private val ANIPM_FALLBACK_BASES = listOf(
+    "https://anipm.pk",
+    "https://ani.vg",
+    "https://ani.pm"
+)
+
+private const val ANIPM_SNIFF_TIMEOUT_MS = 12_000L
+
+/**
+ * AniPM default server (direct Settlar embed session resolution with WebView sniff fallback),
+ * failing over across AniPM's own addresses.
  */
 class AnipmDefaultProvider(
     spec: AnimeSiteSpec,
@@ -179,81 +186,221 @@ class AnipmDefaultProvider(
 
     override val isFallback: Boolean = true
 
-    private val apiHeaders get() = mapOf("Accept" to "application/json", "Referer" to "$base/")
+    @Volatile
+    private var activeBase: String = base
 
-    override suspend fun streams(ref: AnimeEpisodeRef): List<VideoServer> = coroutineScope {
-        listOf(StreamAudio.SUB to "sub", StreamAudio.DUB to "dub").map { (audio, channel) ->
-            async { runCatching { server(ref, audio, channel) }.getOrNull() }
-        }.awaitAll().filterNotNull()
-    }
-
-    private suspend fun server(ref: AnimeEpisodeRef, audio: StreamAudio, channel: String): VideoServer? {
-        val bootstrap = bootstrap(ref, channel) ?: return null
-        val found = bootstrap.direct ?: run {
-            val embedUrl = session(bootstrap.selection, ref, channel) ?: return null
-            val sniffed = webEmbed.sniffDirect(
-                id = id,
-                name = spec.name,
-                providerName = spec.name,
-                embedUrl = embedUrl,
-                referer = "$base/",
-                timeoutMs = SNIFF_TIMEOUT_MS
-            )
-            // A sniffed playlist is the stream; a bare .mp4 is only used when there is no playlist.
-            val stream = sniffed.firstOrNull { it.isHls } ?: sniffed.firstOrNull() ?: return null
-            Found(stream.url, stream.quality, stream.headers, stream.subtitles)
-        }
-        return VideoServer(
-            id = "$id-${ref.anilistId}-${ref.episode}-$channel",
+    private val settlar by lazy {
+        AnipmSettlarResolver(
+            client = client,
+            json = json,
+            webEmbed = webEmbed,
             providerId = id,
             providerName = spec.name,
-            name = "AniPM Default · ${audio.label}",
-            url = found.url,
-            quality = found.quality,
-            audio = audio,
-            headers = found.headers,
-            subtitles = found.subtitles,
-            audioLanguage = if (audio == StreamAudio.DUB) "English" else "Japanese",
-            mimeType = if (found.url.substringBefore('?').endsWith(".m3u8", ignoreCase = true)) {
-                HLS_MIME_TYPE
-            } else {
-                null
-            }
+            displayPrefix = "AniPM Default"
         )
     }
 
-    private fun bootstrap(ref: AnimeEpisodeRef, channel: String): Bootstrap? = runCatching {
-        val url = "$base/api/anime/playback-bootstrap/anilist/${ref.anilistId}" +
-            "?ep=${ref.episode}&lang=$channel&core=0&backup=1"
-        val root = json.parseToJsonElement(client.fetch(url, apiHeaders)).jsonObject
-        val selection = root["settlarSelection"]?.jsonPrimitive?.contentOrNull
-            ?.takeIf { it.isNotBlank() } ?: return null
-        Bootstrap(selection, backup(root["backupEmbed"] as? JsonObject))
-    }.getOrNull()
+    override suspend fun streams(ref: AnimeEpisodeRef): List<VideoServer> =
+        settlar.resolveChannels(
+            preferredBase = activeBase,
+            configuredBase = base,
+            onWorkingBase = { activeBase = it },
+            ref = ref
+        )
+}
 
-    /**
-     * AniPM's own player, when the backend enables it: `backupEmbed.master` is already a playlist
-     * on embed.settlar.io. It is only used when it really answers with a playlist, because that
-     * host blocks plain HTTP clients.
-     */
-    private fun backup(node: JsonObject?): Found? {
+private class AnipmSettlarResolver(
+    private val client: OkHttpClient,
+    private val json: Json,
+    private val webEmbed: WebEmbedResolver,
+    private val providerId: String,
+    private val providerName: String,
+    private val displayPrefix: String
+) {
+    suspend fun resolveChannels(
+        preferredBase: String,
+        configuredBase: String,
+        onWorkingBase: (String) -> Unit,
+        ref: AnimeEpisodeRef
+    ): List<VideoServer> = coroutineScope {
+        listOf(StreamAudio.SUB to "sub", StreamAudio.DUB to "dub").map { (audio, channel) ->
+            async {
+                try {
+                    resolveChannel(
+                        preferredBase = preferredBase,
+                        configuredBase = configuredBase,
+                        onWorkingBase = onWorkingBase,
+                        ref = ref,
+                        audio = audio,
+                        channel = channel
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }.awaitAll().filterNotNull()
+    }
+
+    private suspend fun resolveChannel(
+        preferredBase: String,
+        configuredBase: String,
+        onWorkingBase: (String) -> Unit,
+        ref: AnimeEpisodeRef,
+        audio: StreamAudio,
+        channel: String
+    ): VideoServer? {
+        val (workingBase, bootstrap) = bootstrap(preferredBase, configuredBase, onWorkingBase, ref, channel)
+            ?: return null
+        bootstrap.direct?.let { found ->
+            return VideoServer(
+                id = "$providerId-${ref.anilistId}-${ref.episode}-$channel",
+                providerId = providerId,
+                providerName = providerName,
+                name = "$displayPrefix · ${audio.label}",
+                url = found.url,
+                quality = found.quality,
+                audio = audio,
+                headers = found.headers,
+                subtitles = found.subtitles,
+                audioLanguage = if (audio == StreamAudio.DUB) "English" else "Japanese",
+                mimeType = HLS_MIME_TYPE
+            )
+        }
+        val embedUrl = session(workingBase, bootstrap.selection, ref, channel) ?: return null
+        return resolveFromEmbedUrl(
+            siteReferer = "$workingBase/",
+            embedUrl = embedUrl,
+            ref = ref,
+            audio = audio,
+            channel = channel
+        )
+    }
+
+    suspend fun resolveFromEmbedUrl(
+        siteReferer: String,
+        embedUrl: String,
+        ref: AnimeEpisodeRef,
+        audio: StreamAudio,
+        channel: String
+    ): VideoServer? {
+        resolveDirectEmbedSession(embedUrl, ref, audio, channel)?.let { return it }
+        return sniffAnipmEmbedServer(
+            webEmbed = webEmbed,
+            providerId = providerId,
+            providerName = providerName,
+            displayPrefix = displayPrefix,
+            referer = siteReferer,
+            ref = ref,
+            audio = audio,
+            channel = channel,
+            embedUrl = embedUrl
+        )
+    }
+
+    private fun resolveDirectEmbedSession(
+        embedUrl: String,
+        ref: AnimeEpisodeRef,
+        audio: StreamAudio,
+        channel: String
+    ): VideoServer? {
+        val (embedOrigin, token) = extractSettlarToken(embedUrl) ?: return null
+        val sessionUrl = "$embedOrigin/api/embed/session?t=${URLEncoder.encode(token, "UTF-8")}"
+        val raw = runCatching {
+            client.fetch(
+                sessionUrl,
+                mapOf(
+                    "Accept" to "application/json",
+                    "Referer" to embedUrl,
+                    "Origin" to embedOrigin,
+                    "User-Agent" to BROWSER_USER_AGENT
+                )
+            )
+        }.getOrNull() ?: return null
+        val payload = parseSettlarEmbedSession(raw, json) ?: return null
+        val playbackHeaders = mapOf(
+            "Referer" to "$embedOrigin/",
+            "Origin" to embedOrigin,
+            "User-Agent" to BROWSER_USER_AGENT
+        )
+        val isHls = payload.kind.equals("hls", ignoreCase = true) ||
+            payload.source.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
+        val quality = if (isHls) {
+            val playlist = runCatching { client.fetch(payload.source, playbackHeaders) }.getOrNull() ?: return null
+            if (!playlist.trimStart('\uFEFF', ' ', '\t', '\r', '\n').startsWith("#EXTM3U")) return null
+            bestPlaylistQuality(playlist)
+        } else {
+            StreamQuality.HD
+        }
+        val subtitles = payload.subtitles.map { sub ->
+            StreamSubtitle(
+                url = sub.url,
+                label = sub.label,
+                language = sub.language,
+                headers = playbackHeaders
+            )
+        }
+        return VideoServer(
+            id = "$providerId-${ref.anilistId}-${ref.episode}-$channel",
+            providerId = providerId,
+            providerName = providerName,
+            name = "$displayPrefix · ${audio.label}",
+            url = payload.source,
+            quality = quality,
+            audio = audio,
+            headers = playbackHeaders,
+            subtitles = subtitles,
+            audioLanguage = if (audio == StreamAudio.DUB) "English" else "Japanese",
+            mimeType = if (isHls) HLS_MIME_TYPE else null
+        )
+    }
+
+    private fun bootstrap(
+        preferredBase: String,
+        configuredBase: String,
+        onWorkingBase: (String) -> Unit,
+        ref: AnimeEpisodeRef,
+        channel: String
+    ): Pair<String, Bootstrap>? {
+        for (candidateBase in anipmCandidateBases(preferredBase, configuredBase)) {
+            val url = "$candidateBase/api/anime/playback-bootstrap/anilist/${ref.anilistId}" +
+                "?ep=${ref.episode}&lang=$channel&core=0&backup=1"
+            val raw = runCatching { client.fetch(url, anipmJsonHeaders(candidateBase)) }.getOrNull() ?: continue
+            val root = runCatching { json.parseToJsonElement(raw) as? JsonObject }.getOrNull() ?: continue
+            onWorkingBase(candidateBase)
+            val availability = (root["availability"] as? JsonObject)
+                ?.get(channel)?.jsonPrimitive?.booleanOrNull
+            if (availability == false) return null
+            val selection = root["settlarSelection"]?.jsonPrimitive?.contentOrNull
+                ?.takeIf { it.isNotBlank() } ?: return null
+            return candidateBase to Bootstrap(
+                selection = selection,
+                direct = backup(candidateBase, root["backupEmbed"] as? JsonObject)
+            )
+        }
+        return null
+    }
+
+    private fun backup(originBase: String, node: JsonObject?): Found? {
         if (node?.get("available")?.jsonPrimitive?.booleanOrNull != true) return null
         val master = node["master"]?.jsonPrimitive?.contentOrNull
             ?.takeIf { it.startsWith("https://") } ?: return null
-        val headers = mapOf("Referer" to "$base/", "Origin" to base)
+        val headers = mapOf("Referer" to "$originBase/", "Origin" to originBase)
         val playlist = runCatching { client.fetch(master, headers) }.getOrNull() ?: return null
         if (!playlist.trimStart('\uFEFF', ' ', '\t', '\r', '\n').startsWith("#EXTM3U")) return null
         return Found(master, bestPlaylistQuality(playlist), headers)
     }
 
-    private fun session(selection: String, ref: AnimeEpisodeRef, channel: String): String? = runCatching {
-        val query = "selection=${URLEncoder.encode(selection, "UTF-8")}" +
-            "&provider=anipm&ep=${ref.episode}&channel=$channel&telemetry=0"
-        val root = json.parseToJsonElement(
-            client.fetch("$base/api/anime/settlar/session?$query", apiHeaders)
-        ).jsonObject
-        root["embedUrl"]?.jsonPrimitive?.contentOrNull?.takeIf { it.startsWith("https://") }
-    }.getOrNull()
+    private fun session(originBase: String, selection: String, ref: AnimeEpisodeRef, channel: String): String? =
+        runCatching {
+            val query = "selection=${URLEncoder.encode(selection, "UTF-8")}" +
+                "&provider=anipm&ep=${ref.episode}&channel=$channel&telemetry=0"
+            val root = json.parseToJsonElement(
+                client.fetch("$originBase/api/anime/settlar/session?$query", anipmJsonHeaders(originBase))
+            ).jsonObject
+            root["embedUrl"]?.jsonPrimitive?.contentOrNull?.takeIf { it.startsWith("https://") }
+        }.getOrNull()
 
     private data class Bootstrap(val selection: String, val direct: Found?)
 
@@ -263,9 +410,98 @@ class AnipmDefaultProvider(
         val headers: Map<String, String>,
         val subtitles: List<StreamSubtitle> = emptyList()
     )
+}
 
-    private companion object {
-        /** Two channels are sniffed at once, so the whole answer stays inside the app's budget. */
-        const val SNIFF_TIMEOUT_MS = 12_000L
+internal data class SettlarSubtitlePayload(
+    val url: String,
+    val label: String,
+    val language: String?
+)
+
+internal data class SettlarSessionPayload(
+    val source: String,
+    val kind: String,
+    val subtitles: List<SettlarSubtitlePayload>
+)
+
+private fun anipmJsonHeaders(originBase: String) = mapOf(
+    "Accept" to "application/json",
+    "Referer" to "$originBase/",
+    "User-Agent" to BROWSER_USER_AGENT
+)
+
+/** Extracts `(embedOrigin, token)` from a Settlar embed URL such as `https://embed.settlar.io/embed/v1?t=...`. */
+internal fun extractSettlarToken(embedUrl: String): Pair<String, String>? {
+    val parsed = embedUrl.toHttpUrlOrNull() ?: return null
+    if (parsed.scheme != "https") return null
+    val token = parsed.queryParameter("t")?.takeIf { it.isNotBlank() } ?: return null
+    val portSuffix = if (parsed.port != 443) ":${parsed.port}" else ""
+    return "https://${parsed.host}$portSuffix" to token
+}
+
+/** Parses `/api/embed/session` JSON into its playable stream URL, stream kind, and subtitles. */
+internal fun parseSettlarEmbedSession(raw: String, json: Json = Json): SettlarSessionPayload? = runCatching {
+    val root = json.parseToJsonElement(raw) as? JsonObject ?: return@runCatching null
+    val source = root["source"]?.jsonPrimitive?.contentOrNull
+        ?.takeIf { it.startsWith("https://") }
+        ?: return@runCatching null
+    val kind = root["kind"]?.jsonPrimitive?.contentOrNull.orEmpty()
+    val subtitles = (root["subtitles"] as? JsonArray).orEmpty().mapIndexedNotNull { index, item ->
+        val obj = item as? JsonObject ?: return@mapIndexedNotNull null
+        val subUrl = obj["url"]?.jsonPrimitive?.contentOrNull?.takeIf { it.startsWith("https://") }
+            ?: obj["vttUrl"]?.jsonPrimitive?.contentOrNull?.takeIf { it.startsWith("https://") }
+            ?: obj["assUrl"]?.jsonPrimitive?.contentOrNull?.takeIf { it.startsWith("https://") }
+            ?: return@mapIndexedNotNull null
+        val lang = obj["srclang"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+        val label = obj["label"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: lang?.uppercase()
+            ?: "Subtitle ${index + 1}"
+        SettlarSubtitlePayload(url = subUrl, label = label, language = lang)
     }
+    SettlarSessionPayload(source = source, kind = kind, subtitles = subtitles)
+}.getOrNull()
+
+internal fun anipmCandidateBases(preferred: String, configured: String): List<String> =
+    (listOf(preferred, configured) + ANIPM_FALLBACK_BASES)
+        .map { it.trimEnd('/') }
+        .filter { it.startsWith("https://") }
+        .distinct()
+
+private suspend fun sniffAnipmEmbedServer(
+    webEmbed: WebEmbedResolver,
+    providerId: String,
+    providerName: String,
+    displayPrefix: String,
+    referer: String,
+    ref: AnimeEpisodeRef,
+    audio: StreamAudio,
+    channel: String,
+    embedUrl: String
+): VideoServer? {
+    val sniffed = webEmbed.sniffDirect(
+        id = "$providerId-$channel",
+        name = providerName,
+        providerName = providerName,
+        embedUrl = embedUrl,
+        referer = referer,
+        timeoutMs = ANIPM_SNIFF_TIMEOUT_MS
+    )
+    // A sniffed playlist is the stream; a bare .mp4 is only used when there is no playlist.
+    val stream = sniffed.firstOrNull { it.isHls } ?: sniffed.firstOrNull() ?: return null
+    val isHls = stream.isHls ||
+        stream.url.substringBefore('?').endsWith(".m3u8", ignoreCase = true) ||
+        stream.url.contains("/v1/object/", ignoreCase = true)
+    return VideoServer(
+        id = "$providerId-${ref.anilistId}-${ref.episode}-$channel",
+        providerId = providerId,
+        providerName = providerName,
+        name = "$displayPrefix · ${audio.label}",
+        url = stream.url,
+        quality = stream.quality,
+        audio = audio,
+        headers = stream.headers,
+        subtitles = stream.subtitles,
+        audioLanguage = if (audio == StreamAudio.DUB) "English" else "Japanese",
+        mimeType = if (isHls) HLS_MIME_TYPE else null
+    )
 }
