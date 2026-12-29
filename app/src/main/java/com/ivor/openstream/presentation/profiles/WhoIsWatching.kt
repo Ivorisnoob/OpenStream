@@ -108,8 +108,8 @@ private sealed interface Gate {
     /** On the way in. */
     class Open(override val from: Profile) : Gate
 
-    /** [from] asks for its own PIN. */
-    class OwnPin(override val from: Profile) : Gate
+    /** [from] asks for its own PIN; [then] is where they were going besides into it. */
+    class OwnPin(override val from: Profile, val then: () -> Unit = {}) : Gate
 
     /** Leaving the kids profile [from] asks for the parents' PIN; [then] is where they were going. */
     class KidsLock(override val from: Profile, val then: () -> Unit) : Gate
@@ -119,12 +119,14 @@ private sealed interface Gate {
  * "Who's watching?": everyone as a big shape in their own colour. The one that is tapped grows until
  * it covers the screen, and either fades into Home or, if it is locked, becomes the PIN page.
  *
+ * @param locked the active profile's PIN has not been entered yet; once it has, it isn't asked again.
  * @param onBack leaves without choosing; null when someone has to be chosen first.
  */
 @Composable
 fun WhoIsWatchingScreen(
     profiles: List<Profile>,
     activeId: Long?,
+    locked: Boolean,
     viewModel: ProfilesViewModel,
     onSelect: (Profile) -> Unit,
     onManage: () -> Unit,
@@ -169,8 +171,27 @@ fun WhoIsWatchingScreen(
         }
     }
 
+    // Help with a forgotten PIN, and the new profile it can lead to.
+    var forgot by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+
+    /** Past the PIN page. */
+    fun enter(passed: Gate) {
+        if (passed is Gate.KidsLock) passed.then() else onSelect(passed.from)
+        if (passed is Gate.OwnPin) passed.then()
+    }
+
     fun guarded(action: () -> Unit, otherwise: () -> Unit) {
         if (kidsLocked) open(Gate.KidsLock(active, action)) else otherwise()
+    }
+
+    // Nobody to choose between, so it starts at the PIN.
+    LaunchedEffect(profiles.size) {
+        val only = profiles.singleOrNull()
+        if (locked && only?.hasPin == true && gate == null) {
+            gate = Gate.OwnPin(only)
+            grow.snapTo(1f)
+        }
     }
 
     val peek = rememberBackPeek(enabled = gate == null && onBack != null) { onBack?.invoke() }
@@ -227,7 +248,7 @@ fun WhoIsWatchingScreen(
                                         onPlaced = { face -> root?.takeIf { it.isAttached }?.let { faces[profile.id] = it.localBoundingBoxOf(face) } },
                                         onClick = {
                                             when {
-                                                profile.hasPin -> open(Gate.OwnPin(profile))
+                                                profile.hasPin && (locked || profile.id != activeId) -> open(Gate.OwnPin(profile))
                                                 profile.isKids || profile.id == activeId -> open(Gate.Open(profile))
                                                 else -> guarded(action = { onSelect(profile) }) { open(Gate.Open(profile)) }
                                             }
@@ -240,7 +261,11 @@ fun WhoIsWatchingScreen(
                 }
             }
             FilledTonalButton(
-                onClick = { guarded(action = onManage) { onManage() } },
+                onClick = {
+                    guarded(action = onManage) {
+                        if (locked && active != null) open(Gate.OwnPin(active, then = onManage)) else onManage()
+                    }
+                },
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.padding(top = 8.dp, bottom = 20.dp).heightIn(min = 52.dp)
             ) {
@@ -260,20 +285,43 @@ fun WhoIsWatchingScreen(
                     gate = current,
                     shown = grow.targetValue == 1f,
                     check = { pin ->
-                        when (val result = if (current is Gate.KidsLock) viewModel.checkKidsLock(pin) else viewModel.checkPin(current.from, pin)) {
-                            ProfilesViewModel.PinCheck.Ok -> PinAnswer.Accepted
-                            ProfilesViewModel.PinCheck.Wrong -> PinAnswer.Refused(null)
-                            is ProfilesViewModel.PinCheck.Locked -> PinAnswer.Locked(result.secondsLeft)
-                        }
+                        (if (current is Gate.KidsLock) viewModel.checkKidsLock(pin) else viewModel.checkPin(current.from, pin)).toAnswer()
                     },
                     // The colour already covers the screen, so it goes straight in.
-                    onAccepted = { if (current is Gate.KidsLock) current.then() else onSelect(current.from) },
+                    onAccepted = { enter(current) },
+                    onForgot = if (current is Gate.OwnPin) { { forgot = true } } else null,
                     onBackProgress = { held -> if (!still) scope.launch { grow.snapTo(1f - 0.45f * held) } },
                     onBackCancelled = { scope.launch { grow.animateTo(1f, growSpec) } },
                     onClose = ::close
                 )
             }
+            if (forgot) PinSheet(
+                profile = current.from,
+                viewModel = viewModel,
+                forgotten = true,
+                onOpened = {
+                    forgot = false
+                    enter(current)
+                },
+                onDismiss = { forgot = false },
+                // A new profile would be a way out of a kids one, so the parents' PIN goes first there.
+                onNewProfile = if (kidsLocked) null else {
+                    {
+                        forgot = false
+                        adding = true
+                    }
+                }
+            )
         }
+        if (adding) ProfileEditorSheet(
+            initial = null,
+            onPickPhoto = viewModel::addPhoto,
+            onSave = { name, avatar, kids ->
+                adding = false
+                viewModel.create(name, avatar, kids) { latestSelect(it) }
+            },
+            onDismiss = { adding = false }
+        )
     }
 }
 
@@ -447,6 +495,7 @@ private fun PinPage(
     shown: Boolean,
     check: suspend (String) -> PinAnswer,
     onAccepted: () -> Unit,
+    onForgot: (() -> Unit)?,
     onBackProgress: (Float) -> Unit,
     onBackCancelled: () -> Unit,
     onClose: () -> Unit
@@ -471,7 +520,8 @@ private fun PinPage(
                 onColor = true,
                 check = check,
                 onAccepted = onAccepted,
-                onCancel = onClose
+                onCancel = onClose,
+                onForgot = onForgot
             )
         }
     }

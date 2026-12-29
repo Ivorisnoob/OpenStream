@@ -406,7 +406,7 @@ internal fun FaceMaker(picture: ProfilePicture, onChange: (ProfilePicture) -> Un
 }
 
 @Composable
-private fun EditorRow(
+internal fun EditorRow(
     icon: @Composable () -> Unit,
     title: String,
     detail: String,

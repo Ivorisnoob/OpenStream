@@ -20,8 +20,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Profiles for the picker, the Home avatar and Settings → Profiles. */
@@ -48,12 +51,40 @@ class ProfilesViewModel @Inject constructor(
         !chosen && (list?.size ?: 0) >= 2
     }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    /** Whether the active profile may be looked at yet. */
+    enum class Access { LOADING, LOCKED, OPEN }
+
+    /** Profiles whose PIN isn't needed right now; leaving one takes it out again. */
+    private val unlocked = MutableStateFlow(emptySet<Long>())
+
+    /**
+     * A profile with a PIN is locked until that is entered, once each time the app opens or someone
+     * switches to it. However it became the active one: on launch, or because another was deleted.
+     */
+    val access: StateFlow<Access> = combine(repository.activeProfile, unlocked) { active, open ->
+        when {
+            active == null -> Access.LOADING
+            active.hasPin && active.id !in open -> Access.LOCKED
+            else -> Access.OPEN
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, Access.LOADING)
+
+    init {
+        viewModelScope.launch {
+            repository.activeProfile.filterNotNull().collect { active ->
+                // One without a PIN counts as unlocked, so giving it one doesn't lock out who just did.
+                unlocked.update { open -> if (!active.hasPin || active.id in open) setOf(active.id) else emptySet() }
+            }
+        }
+    }
+
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 2)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
-    /** Makes [id] the active profile. Switching ends what's playing, since it belongs to the last one. */
+    /** Makes [id] the active profile, its PIN already checked if it has one. Switching ends what's playing, since it belongs to the last one. */
     fun select(id: Long) {
         launchChoiceMade.value = true
+        unlocked.update { it + id }
         if (repository.activeProfileId.value == id) return
         playbackSession.stop()
         repository.switchTo(id)
@@ -69,6 +100,15 @@ class ProfilesViewModel @Inject constructor(
     fun create(name: String, avatar: String, isKids: Boolean) {
         if (name.isBlank()) return
         viewModelScope.launch { repository.create(name, avatar, isKids) }
+    }
+
+    /** Makes a profile and hands it over once it can be switched to. */
+    fun create(name: String, avatar: String, isKids: Boolean, onCreated: (Profile) -> Unit) {
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            val id = repository.create(name, avatar, isKids)
+            onCreated(repository.profiles.filterNotNull().first { list -> list.any { it.id == id } }.first { it.id == id })
+        }
     }
 
     fun update(id: Long, name: String, avatar: String, isKids: Boolean) {

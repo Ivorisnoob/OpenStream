@@ -166,6 +166,8 @@ fun ManageProfilesScreen(
     val profiles by viewModel.profiles.collectAsState()
     val active by viewModel.activeProfile.collectAsState()
     var editing by remember { mutableStateOf<Profile?>(null) }
+    // Someone else's locked profile, whose PIN comes before its settings.
+    var asking by remember { mutableStateOf<Profile?>(null) }
     var adding by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Profile?>(null) }
     val snackbar = remember { SnackbarHostState() }
@@ -189,7 +191,7 @@ fun ManageProfilesScreen(
                     ProfileCard(
                         profile = profile,
                         active = profile.id == active?.id,
-                        onClick = { editing = profile },
+                        onClick = { if (profile.hasPin && profile.id != active?.id) asking = profile else editing = profile },
                         modifier = Modifier.animateItem().padding(horizontal = 16.dp, vertical = 5.dp)
                     )
                 }
@@ -210,6 +212,18 @@ fun ManageProfilesScreen(
                 viewModel.create(name, avatar, kids)
             },
             onDismiss = { adding = false }
+        )
+    }
+    asking?.let { profile ->
+        PinSheet(
+            profile = profile,
+            viewModel = viewModel,
+            forgotten = false,
+            onOpened = {
+                asking = null
+                editing = profile
+            },
+            onDismiss = { asking = null }
         )
     }
     editing?.let { profile ->

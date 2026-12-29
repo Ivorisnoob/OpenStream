@@ -97,7 +97,9 @@ internal fun PinPad(
     check: suspend (String) -> PinAnswer,
     onAccepted: () -> Unit,
     onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Help for who can't remember it; null where there is none to give. */
+    onForgot: (() -> Unit)? = null
 ) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -258,8 +260,13 @@ internal fun PinPad(
             }
         }
         val cancel: @Composable () -> Unit = {
-            TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_cancel), color = ink, style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.action_cancel), color = ink, style = MaterialTheme.typography.titleSmall)
+                }
+                if (onForgot != null) TextButton(onClick = onForgot, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.pin_forgot), color = ink, style = MaterialTheme.typography.titleSmall)
+                }
             }
         }
 

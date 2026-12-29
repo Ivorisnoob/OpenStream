@@ -802,7 +802,7 @@
     <string name="pf_part_option">%1$s %2$d</string>
     <string name="pf_blush">Rosy cheeks</string>
     <string name="pf_pin_off">No PIN</string>
-    <string name="pf_pin_hint">A PIN keeps everyone else out of this profile.</string>
+    <string name="pf_pin_hint">A PIN keeps everyone else out of this profile. If you forget it, your phone\'s screen lock can reset it.</string>
     <string name="pf_delete_this">Delete this profile</string>
     <string name="pf_watch_as">Watch as %1$s</string>
     <string name="pf_edit_profile">Edit %1$s</string>
@@ -999,6 +999,13 @@
     <string name="li_episode_code">S%1$d E%2$d</string>
     <string name="li_episode_short">E%1$d</string>
     <string name="pin_on">PIN locked</string>
+    <string name="pin_forgot">Forgot PIN?</string>
+    <string name="pin_forgot_reset">Choose a new PIN</string>
+    <string name="pin_forgot_reset_hint">Unlock it the way you unlock this phone. Nothing in the profile is lost.</string>
+    <string name="pin_forgot_no_lock">This needs a screen lock on your phone. Tap to set one up, then come back.</string>
+    <string name="pin_forgot_lock_title">New PIN for %1$s</string>
+    <string name="pin_forgot_new_profile">Make a new profile</string>
+    <string name="pin_forgot_new_profile_hint">%1$s stays locked, with everything in it.</string>
 
     <!-- Smart downloads -->
     <string name="st_smart_downloads">Smart downloads</string>

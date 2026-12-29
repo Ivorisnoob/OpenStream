@@ -238,6 +238,8 @@ fun AppNavigation(
     val profiles by profilesViewModel.profiles.collectAsState()
     val activeProfile by profilesViewModel.activeProfile.collectAsState()
     val showLaunchPicker by profilesViewModel.showLaunchPicker.collectAsState()
+    val access by profilesViewModel.access.collectAsState()
+    val profileLocked = access == ProfilesViewModel.Access.LOCKED
     var showProfilePicker by rememberSaveable { mutableStateOf(false) }
     val isOnline by appViewModel.isOnline.collectAsState()
     val navBarStyle by appViewModel.navBarStyle.collectAsState()
@@ -282,6 +284,8 @@ fun AppNavigation(
 
     LaunchedEffect(shortcutRequest) {
         val request = shortcutRequest ?: return@LaunchedEffect
+        // Nothing opens, let alone plays, behind the PIN.
+        profilesViewModel.access.first { it == ProfilesViewModel.Access.OPEN }
         when (request.shortcut) {
             AppShortcut.SEARCH -> openTab(Screen.Search)
             AppShortcut.DOWNLOADS -> openTab(Screen.Downloads)
@@ -301,6 +305,7 @@ fun AppNavigation(
 
     LaunchedEffect(deepLinkRequest) {
         val request = deepLinkRequest ?: return@LaunchedEffect
+        profilesViewModel.access.first { it == ProfilesViewModel.Access.OPEN }
         navController.navigate(Screen.Details.createRoute(request.mediaType, request.tmdbId))
         onDeepLinkHandled()
     }
@@ -866,18 +871,24 @@ fun AppNavigation(
     }
     }
 
-    // "Who's watching?": on launch with two or more profiles, or from the Home avatar.
+    // Until it is known whose Home this is, it isn't shown.
+    if (access == ProfilesViewModel.Access.LOADING) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+
+    // "Who's watching?": on launch with two or more profiles, when the active one is locked, or from
+    // the Home avatar.
     androidx.compose.animation.AnimatedVisibility(
-        visible = showLaunchPicker || showProfilePicker,
-        enter = fadeIn(),
+        visible = profileLocked || showLaunchPicker || showProfilePicker,
+        // Fading in would show the locked profile's Home for a moment.
+        enter = if (profileLocked) EnterTransition.None else fadeIn(),
         exit = fadeOut()
     ) {
         WhoIsWatchingScreen(
             profiles = profiles,
             activeId = activeProfile?.id,
+            locked = profileLocked,
             viewModel = profilesViewModel,
             // On launch someone has to be chosen.
-            onBack = if (showProfilePicker && !showLaunchPicker) {
+            onBack = if (showProfilePicker && !showLaunchPicker && !profileLocked) {
                 { showProfilePicker = false }
             } else null,
             onSelect = { profile ->
@@ -894,7 +905,7 @@ fun AppNavigation(
     }
 
     // Once for everyone, over everything, but not over a video that a link or the widget opened.
-    WelcomeScreen(waiting = showLaunchPicker || isOnPlayer)
+    WelcomeScreen(waiting = access != ProfilesViewModel.Access.OPEN || showLaunchPicker || isOnPlayer)
 }
 
 /** A page of the app. It hands its own enter and exit down, for posters that travel between pages. */

@@ -281,7 +281,12 @@ Moved from CLAUDE.md. One heading per feature.
   Watch Later, progress, hidden titles and custom lists carry `profileId`; their DAOs take it and
   the repositories follow the active id with `flatMapLatest`. Downloads are device-wide.
   Switching profile stops playback. A profile can have a PIN of 4 to 8 digits (`ProfilePin`, salted
-  hash); too many wrong tries lock it for a minute, and the count survives a restart. Kids profiles: `KidsContentFilter` adds TMDB certification
+  hash); too many wrong tries lock it for a minute, and the count survives a restart.
+  The PIN is asked when the app opens on a locked profile and when switching to one, never when leaving it or
+  picking the one already open (`ProfilesViewModel.access`); shortcuts and links wait behind it. Manage
+  profiles asks for it too before it opens someone else's locked profile. A forgotten PIN is replaced after the
+  phone's own screen lock (`PinSheet`, `KeyguardManager`), or left behind for a new profile, which a kids profile
+  under the parental PIN isn't offered. The TV has no PIN page and doesn't ask. Kids profiles: `KidsContentFilter` adds TMDB certification
   filters to discover calls and checks everything else against the US rating (G/PG,
   TV-Y..TV-PG; unrated is hidden); Home hides Settings and leaving takes a hold on the avatar.
   `include_adult=false` is added to every TMDB request.
