@@ -100,7 +100,7 @@ falls back to `main/extensions/index.json`.
 | `anikoto` | `AnikotoProvider` (site search, MAL-id check, megaplay embeds via `MegaplayExtractor`) | `endpoint`: the site origin (`https://…`) |
 | `reanime` | `ReAnimeProvider` (megaplay by AniList id; the site is the Referer) | `endpoint`: the site origin |
 | `animepahe` | `AnimePaheProvider` (Cloudflare cleared in a hidden WebView by `CloudflareClearance`, kwik packed-script unpacking) | `endpoint`: the site origin |
-| `stremio` | `StremioAddonProvider` (the Stremio add-on protocol over HTTPS) | `endpoint`: the add-on's base URL, i.e. its manifest URL without `/manifest.json` (a configured add-on's URL includes its settings) |
+| `stremio` | `StremioAddonProvider` (the Stremio add-on protocol over HTTPS) | `endpoint`: the add-on's base URL, i.e. its manifest URL without `/manifest.json` (a configured add-on's URL includes its settings, in the path or a query); optional `resources`: `["stream", "subtitles"]`, what to use it for (streams when left out) |
 
 The three anime engines resolve only titles that `AnimeEpisodeMapper` can map to an AniList
 episode (ani.zip by TMDB id, then AniList sequels, matched by TVDB season/episode or air date);
@@ -136,7 +136,9 @@ The `stremio` engine speaks the public
 it reads `{base}/manifest.json` once for the content types and id prefixes, then asks
 `{base}/stream/movie/{imdbId}.json` or `{base}/stream/series/{imdbId}:{season}:{episode}.json`
 (or `tmdb:` ids when the add-on lists that prefix). Only streams with a direct `url` are used, with
-the add-on's `behaviorHints.proxyHeaders.request` headers and any `subtitles`. Torrent (`infoHash`),
+the add-on's `behaviorHints.proxyHeaders.request` headers and any `subtitles`. Headers that govern the
+transfer itself (`Range`, `Host`, ...) and ones that are not plain text are dropped. A manifest that
+can't be read is assumed to serve everything by IMDb id for that search, and is read again next time. Torrent (`infoHash`),
 YouTube and external-link streams are skipped: there is no torrent engine, and debrid services need
 user API keys, which the app doesn't ask for.
 
@@ -146,6 +148,16 @@ engine groups mirrors by release name and size, then keeps the first mirror per 
 a 16-byte range request with video bytes (or `#EXTM3U` for HLS), checking releases in parallel within
 8 s. Without this the player fails over through dead links one by one.
 
+One exception: links on the add-on's own server, for add-ons that are not in the official catalog, are
+listed unchecked. Opening such a link makes the add-on fetch the file, on the viewer's own account
+when it is set up with one, so checking thirty of them would start thirty fetches. The player still
+checks the one it picks and moves on when it is dead.
+
+An add-on whose manifest lists the `subtitles` resource is asked for those too, at
+`{base}/subtitles/{movie|series}/{id}.json` (`AddonSubtitleRepository`), and they appear beside
+OpenSubtitles and SubSource under the add-on's name. One that serves only subtitles never takes part
+in the search for streams.
+
 Add-ons name streams however they like (host tags, emoji, scene file names), so
 `StremioStreamLabels` rebuilds each name from what it says, in a fixed order:
 `1080p · BluRay · HEVC 10-bit · Hindi + English · 1.98 GB`. Streams that say too little get a
@@ -153,7 +165,9 @@ cleaned-up remainder of their own text first (`kisskh`, `Source 2 · Dubbed`).
 
 A Stremio `manifest.json` link (or a `stremio://` link, or an add-on's `/configure` page link) pasted
 into **Add repository** becomes a one-entry repository: `ExtensionIndexParser` maps the manifest to
-an entry, installed right away when it serves streams and doesn't require configuring first. Its
+an entry, installed right away when it serves streams or subtitles and doesn't require configuring
+first. A link to this device or the home network (`localhost`, `.local`, private IPv4) stays on plain
+`http`; every other link is moved to `https`. Its
 `versionCode` comes from the add-on's semver, so a new add-on version shows as an update.
 
 Add-ons listed in the official catalog were checked to return direct streams without an account

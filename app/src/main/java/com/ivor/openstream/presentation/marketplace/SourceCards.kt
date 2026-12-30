@@ -120,6 +120,7 @@ internal enum class SourceKind(@StringRes val labelRes: Int, vararg val tags: St
     SHOWS(R.string.store_kind_shows, "series", "tv", "shows"),
     ANIME(R.string.store_kind_anime, "anime"),
     DRAMA(R.string.store_kind_drama, "asian-drama", "kdrama", "k-drama"),
+    SUBTITLES(R.string.player_subtitles, "subtitles"),
     DUBBED(R.string.store_kind_dub, "dub", "dual-audio", "multi-audio"),
     SUBBED(R.string.store_kind_sub, "sub"),
     SHARP(R.string.store_kind_4k, "4k", "uhd");
@@ -130,7 +131,7 @@ internal enum class SourceKind(@StringRes val labelRes: Int, vararg val tags: St
 /** "Movies, Shows · Portuguese": what it has, and its language when that is a particular one. */
 @Composable
 internal fun kindsLine(manifest: ExtensionManifest): String {
-    val kinds = SourceKind.entries.filter { it <= SourceKind.DRAMA && it.of(manifest) }.map { stringResource(it.labelRes) }
+    val kinds = SourceKind.entries.filter { it <= SourceKind.SUBTITLES && it.of(manifest) }.map { stringResource(it.labelRes) }
     val language = manifest.language.takeUnless { it.equals("Multi", ignoreCase = true) } ?: stringResource(R.string.store_many_languages)
     return listOf(kinds.joinToString(", "), language).filter { it.isNotEmpty() }.joinToString(" · ")
 }

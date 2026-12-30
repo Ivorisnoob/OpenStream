@@ -31,7 +31,7 @@ as "Needs a newer app version".
 | `web-embed` | Any web player page the app can load in a hidden browser and record the video requests of | `movieUrl` and/or `tvUrl` |
 | `vidking-webview` | The built-in Vidking page fallback; there is already one, don't add another | none |
 | `anikoto` / `reanime` / `animepahe` | Anime sites with a built-in scraper; point `endpoint` at the site's current domain when it moves | `endpoint` (e.g. `https://anikototv.to`) |
-| `stremio` | A Stremio add-on that returns direct (non-torrent) stream links without an account or debrid key | `endpoint`: the manifest URL without `/manifest.json` |
+| `stremio` | A Stremio add-on that returns direct (non-torrent) stream links without an account or debrid key | `endpoint`: the manifest URL without `/manifest.json`; optional `resources`: `["stream", "subtitles"]`, streams when left out |
 
 `web-embed` URL templates must be `https://` and can use these placeholders:
 

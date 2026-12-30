@@ -16,12 +16,17 @@ internal object StremioStreamLabels {
     class Parts(
         val nameLines: List<String>,
         val detailLines: List<String>,
-        val filename: String?
+        val filename: String?,
+        /** `behaviorHints.videoSize`, for when the text doesn't say. */
+        sizeBytes: Long? = null
     ) {
         private val firstDetail = detailLines.firstOrNull().orEmpty()
 
-        val size: String? = SIZE.find(firstDetail)?.value?.let { raw ->
-            raw.replace(Regex("\\s+"), "").replace(Regex("(?i)([GM]B)$")) { " " + it.value.uppercase(Locale.ROOT) }
+        /** From the first line that says one: some add-ons keep it on a line of facts of its own. */
+        val size: String? = detailLines.firstNotNullOfOrNull { SIZE.find(it)?.value }?.let { raw ->
+            raw.replace(Regex("\\s+"), "").replace(Regex("(?i)([GMT]B)$")) { " " + it.value.uppercase(Locale.ROOT) }
+        } ?: sizeBytes?.takeIf { it >= 1_000_000 }?.let { bytes ->
+            if (bytes >= 1_000_000_000) String.format(Locale.ROOT, "%.2f GB", bytes / 1e9) else "${bytes / 1_000_000} MB"
         }
 
         /**
@@ -136,7 +141,7 @@ internal object StremioStreamLabels {
     private fun tokens(text: String): List<String> =
         text.lowercase(Locale.ROOT).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
 
-    private val SIZE = Regex("\\d+(?:[.,]\\d+)?\\s*[GM]B\\b", RegexOption.IGNORE_CASE)
+    private val SIZE = Regex("\\d+(?:[.,]\\d+)?\\s*[GMT]B\\b", RegexOption.IGNORE_CASE)
 
     /** Bracketed host and size tags add-ons put before the release name. */
     val LEADING_TAGS = Regex("^(\\s*\\[[^\\]]*]\\s*)+")

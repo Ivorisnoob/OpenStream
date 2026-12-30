@@ -55,7 +55,8 @@ Moved from CLAUDE.md. One heading per feature.
   Every server a source returns must be an http(s) link (`StreamUrlPolicy`, applied in
   `ExtensionStreamProvider`): Media3's DefaultDataSource would otherwise open `file:`/`content:`.
   `stremio` (`StremioAddonProvider`): any Stremio add-on by base URL; direct-`url` streams only
-  (no torrents/debrid). A file whose own name (the add-on's, or the host's
+  (no torrents). Links on a pasted add-on's own server are listed without being tried first, because
+  opening one makes the add-on fetch the file. A file whose own name (the add-on's, or the host's
   `Content-Disposition`) is tagged as another episode is dropped (`EpisodeFileName.kt`); a tag from
   another season passes when its episode is the requested number or the anime's number in its real season. A pasted Stremio `manifest.json` becomes a one-add-on repository
   (`ExtensionIndexParser`), installed right away when it can play.
@@ -207,7 +208,8 @@ Moved from CLAUDE.md. One heading per feature.
   with the video paused, 6 seconds at most.
 - **Subtitles.** `CombinedSubtitleRepository`: `OpenSubtitlesRepository` (keyless legacy REST API)
   and `SubSourceRepository` (keyless, mirrors subsource.net's own API: IMDb search -> list ->
-  download token -> zip), plus any the stream carries. `SubtitleFetcher` downloads and unwraps
+  download token -> zip), then `AddonSubtitleRepository` (Stremio add-ons that serve `subtitles`; 8 s
+  each, the last title's answer kept 10 minutes), plus any the stream carries. `SubtitleFetcher` downloads and unwraps
   them (gzip, zip, charset) for both the player and the cast proxy; promo cues are stripped.
   `SubtitleCharset` picks the charset: a BOM, else UTF-16 or valid UTF-8, else the usual Windows
   codepage of the subtitle's language (Turkish 1254, Cyrillic 1251...; 1252 for Western ones),
@@ -217,7 +219,7 @@ Moved from CLAUDE.md. One heading per feature.
   record the stream's own subtitles there (`stream.json`) so the sheet can offer them; older
   downloads re-resolve the stream sources to find them. `DownloadSubtitleSaver` saves every
   subtitle in the languages chosen in Settings (default English) when a download starts: the
-  stream's own, plus OpenSubtitles/SubSource unless turned off. The player lists
+  stream's own, plus OpenSubtitles/SubSource and subtitle add-ons unless turned off. The player lists
   them first for that title/episode, online or offline; `SubtitleFetcher` reads `file:` URLs only
   from that folder because the cast proxy fetches whatever URL it is given. Deleting a download
   deletes its saved subtitles.

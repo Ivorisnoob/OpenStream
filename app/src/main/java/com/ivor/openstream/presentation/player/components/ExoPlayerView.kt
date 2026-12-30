@@ -2836,7 +2836,7 @@ private fun displayLanguageOrNull(code: String): String? {
 
 /** Files the player can't read itself (compressed, or behind a download token); loaded on demand. */
 private fun SubtitleDto.isSideloadOnly(): Boolean =
-    source == OpenSubtitlesRepository.SOURCE_NAME || source == SubSourceRepository.SOURCE_NAME ||
+    loadOnDemand || source == OpenSubtitlesRepository.SOURCE_NAME || source == SubSourceRepository.SOURCE_NAME ||
         source == SavedSubtitleRepository.SOURCE_NAME ||
         url.substringBefore('?').substringAfterLast('.').lowercase() in setOf("gz", "zip")
 
