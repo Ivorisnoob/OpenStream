@@ -478,7 +478,7 @@
     <string name="st_bad_addon">Bad add-on address</string>
     <string name="st_addon_no_id">That add-on isn\'t set up correctly</string>
     <string name="st_addon_needs_config">Set this add-on up on its own page first, then paste the link it gives you.</string>
-    <string name="st_addon_no_streams">This add-on has no videos to play, so it won\'t do anything here.</string>
+    <string name="st_addon_no_streams">This add-on has no videos or subtitles, so it won\'t do anything here.</string>
     <string name="st_index_not_json">That link doesn\'t lead to a list of sources</string>
     <string name="st_repo_lists_unreadable">That list couldn\'t be read</string>
     <string name="st_repo_no_extensions">There are no sources at that link</string>

@@ -15,5 +15,7 @@ data class SubtitleDto(
     @SerialName("release") val release: String? = null,
     @SerialName("origin") val origin: String? = null,
     /** What the file's own host asks for, when it differs from the stream's. */
-    @Transient val headers: Map<String, String> = emptyMap()
+    @Transient val headers: Map<String, String> = emptyMap(),
+    /** Fetched and unwrapped by the app when picked, rather than handed to the player as it is. */
+    @Transient val loadOnDemand: Boolean = false
 )

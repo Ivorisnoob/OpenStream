@@ -161,4 +161,29 @@ class ExtensionIndexParserTest {
         )
         assertNull(manifest)
     }
+
+    @Test
+    fun `a pasted subtitle add-on is used for subtitles only`() {
+        val repo = parser.parseRepo(
+            """{"id":"org.subs","name":"Subs","version":"1.0.0","resources":["subtitles"],"types":["movie","series"]}""",
+            sourceUrl = "https://subs.example/manifest.json?token=x"
+        )
+        val manifest = parser.toManifest(repo.extensions.single(), repoId = "r")!!
+
+        assertTrue(manifest.isSupported && manifest.installedByDefault)
+        assertTrue(manifest.engine.servesSubtitles)
+        assertFalse(manifest.engine.servesStreams)
+        assertEquals("https://subs.example?token=x", manifest.engine.endpoint)
+        assertEquals(listOf("stremio", "subtitles"), manifest.tags)
+    }
+
+    @Test
+    fun `a pasted add-on with only catalogs is not usable`() {
+        val repo = parser.parseRepo(
+            """{"id":"org.lists","name":"Lists","resources":["catalog"],"types":["movie"]}""",
+            sourceUrl = "https://lists.example/manifest.json"
+        )
+
+        assertFalse(parser.toManifest(repo.extensions.single(), repoId = "r")!!.isSupported)
+    }
 }

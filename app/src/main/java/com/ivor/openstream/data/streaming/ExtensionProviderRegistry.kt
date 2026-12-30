@@ -87,6 +87,8 @@ class ExtensionProviderRegistry @Inject constructor(
     fun activeProviders(): List<ExtensionStreamProvider> {
         val repos = extensionRepository.catalog.value.repos.associateBy { it.id }
         return extensionRepository.activeExtensions()
+            // Subtitle add-ons have nothing to play; AddonSubtitleRepository asks them.
+            .filter { it.manifest.engine.servesStreams }
             .mapNotNull { extension ->
                 val delegate = delegateFor(extension) ?: return@mapNotNull null
                 extension to delegate
@@ -214,6 +216,7 @@ class ExtensionProviderRegistry @Inject constructor(
                 baseUrl = engine.endpoint.removeSuffix("/manifest.json").trimEnd('/'),
                 client = streamingClient,
                 json = json,
+                checksOwnLinks = manifest.repoId == BundledExtensionCatalog.OFFICIAL_REPO_ID,
                 episodeInOwnSeason = { animeEpisodeMapper.map(it)?.episode }
             )
             ExtensionEngineType.UNSUPPORTED -> return null

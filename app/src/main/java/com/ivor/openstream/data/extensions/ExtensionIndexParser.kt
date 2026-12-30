@@ -35,7 +35,7 @@ class ExtensionIndexParser @Inject constructor() {
     data class RepoParseStrings(
         val indexError: String = "Repository index is not a JSON object or array",
         val manifestIdError: String = "Stremio manifest has no id",
-        val noStreamsNote: String = "This add-on has no streams (only catalogs, metadata or subtitles), so it has nothing to play here.",
+        val noStreamsNote: String = "This add-on has no streams or subtitles (only catalogs or metadata), so there is nothing to use here.",
         val needsConfigNote: String = "Configure this add-on on its own page first, then add the link it gives you."
     )
 
@@ -107,7 +107,8 @@ class ExtensionIndexParser @Inject constructor() {
                 language = entry.engine.language?.trim()?.takeIf { it.isNotEmpty() },
                 qualityFilter = entry.engine.qualityFilter?.trim()?.takeIf { it.isNotEmpty() },
                 movieUrl = entry.engine.movieUrl?.trim()?.takeIf { it.isNotEmpty() },
-                tvUrl = entry.engine.tvUrl?.trim()?.takeIf { it.isNotEmpty() }
+                tvUrl = entry.engine.tvUrl?.trim()?.takeIf { it.isNotEmpty() },
+                resources = entry.engine.resources.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
             ),
             isFallback = entry.fallback || engineType == ExtensionEngineType.VIDKING_WEBVIEW,
             installedByDefault = entry.installedByDefault
@@ -143,8 +144,8 @@ class ExtensionIndexParser @Inject constructor() {
 
     /**
      * A Stremio add-on as a one-entry repository, so pasting its link in "Add repository" is all
-     * it takes. Installed straight away when it can play here: it serves streams and doesn't
-     * need configuring first (a configured add-on's link already carries its settings).
+     * it takes. Installed straight away when it is of use here: it serves streams or subtitles and
+     * doesn't need configuring first (a configured add-on's link already carries its settings).
      */
     private fun stremioRepo(
         manifest: JsonObject,
@@ -154,7 +155,10 @@ class ExtensionIndexParser @Inject constructor() {
         val addonId = manifest.text("id")?.takeIf { it.isNotBlank() }
             ?: throw RepoException(strings.manifestIdError)
         val name = manifest.text("name")?.trim().orEmpty().ifEmpty { addonId }
-        val baseUrl = sourceUrl?.substringBefore('?')?.removeSuffix("/manifest.json")?.trimEnd('/').orEmpty()
+        val website = sourceUrl?.substringBefore('?')?.removeSuffix("/manifest.json")?.trimEnd('/').orEmpty()
+        // Settings can sit in a query as well as in the path, and every request needs them.
+        val query = sourceUrl?.substringAfter('?', "").orEmpty()
+        val endpoint = if (query.isEmpty()) website else "$website?$query"
         val resources = (manifest["resources"] as? JsonArray).orEmpty().mapNotNull { resource ->
             when (resource) {
                 is JsonPrimitive -> resource.contentOrNull
@@ -164,11 +168,11 @@ class ExtensionIndexParser @Inject constructor() {
         }
         val hints = manifest["behaviorHints"] as? JsonObject
         val needsConfiguring = hints?.text("configurationRequired") == "true"
-        val servesStreams = "stream" in resources
-        val playable = servesStreams && !needsConfiguring && baseUrl.isNotEmpty()
+        val used = listOf("stream", "subtitles").filter { it in resources }
+        val usable = used.isNotEmpty() && !needsConfiguring && website.isNotEmpty()
         val types = (manifest["types"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
         val note = when {
-            !servesStreams -> strings.noStreamsNote
+            used.isEmpty() -> strings.noStreamsNote
             needsConfiguring -> strings.needsConfigNote
             else -> null
         }
@@ -180,23 +184,29 @@ class ExtensionIndexParser @Inject constructor() {
                 .joinToString("\n\n"),
             version = manifest.text("version")?.trim().orEmpty().ifEmpty { "1.0.0" },
             versionCode = semverCode(manifest.text("version")),
-            authors = listOfNotNull(baseUrl.substringAfter("://").substringBefore('/').takeIf { it.isNotEmpty() }),
+            authors = listOfNotNull(website.substringAfter("://").substringBefore('/').takeIf { it.isNotEmpty() }),
             iconUrl = logo,
-            tags = (listOf("stremio") + types.map { if (it == "movie") "movies" else it }).distinct(),
-            status = if (playable) 3 else 0,
-            homepage = baseUrl.takeIf { it.isNotEmpty() && hints?.text("configurable") == "true" }?.let { "$it/configure" },
-            installedByDefault = playable,
+            tags = buildList {
+                add("stremio")
+                // Its types say what there is to watch, which a subtitle add-on doesn't have.
+                if (used != listOf("subtitles")) addAll(types.map { if (it == "movie") "movies" else it })
+                if ("subtitles" in used) add("subtitles")
+            }.distinct(),
+            status = if (usable) 3 else 0,
+            homepage = website.takeIf { it.isNotEmpty() && hints?.text("configurable") == "true" }?.let { "$it/configure" },
+            installedByDefault = usable,
             engine = ExtensionEngineDto(
-                type = if (playable) "stremio" else "unsupported",
-                endpoint = baseUrl,
-                priority = STREMIO_PRIORITY
+                type = if (usable) "stremio" else "unsupported",
+                endpoint = endpoint,
+                priority = STREMIO_PRIORITY,
+                resources = used
             )
         )
         return ExtensionRepoDto(
             name = "$name (Stremio)",
             description = "Stremio add-on",
             iconUrl = logo,
-            website = baseUrl.takeIf { it.isNotEmpty() },
+            website = website.takeIf { it.isNotEmpty() },
             extensions = listOf(entry)
         )
     }

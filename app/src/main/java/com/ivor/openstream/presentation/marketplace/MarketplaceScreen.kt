@@ -265,7 +265,9 @@ private fun LazyGridScope.mine(
     }
     wide("lineup") {
         val mode by viewModel.searchMode.collectAsState()
-        LineupCard(ready = sources.filter { it.isActive && !it.isGone }, choice = sources.size > 1, mode = mode, onModeChange = viewModel::setSearchMode)
+        // Subtitle add-ons are never asked for something to play.
+        val players = sources.filter { it.manifest.engine.servesStreams }
+        LineupCard(ready = players.filter { it.isActive && !it.isGone }, choice = players.size > 1, mode = mode, onModeChange = viewModel::setSearchMode)
     }
     if (state.updatable.isNotEmpty()) wide("updates") {
         val waiting = state.updatable

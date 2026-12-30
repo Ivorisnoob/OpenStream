@@ -42,6 +42,14 @@ class RepoUrlNormalizerTest {
     }
 
     @Test
+    fun `add-ons on the home network stay on http`() {
+        assertEquals("http://192.168.1.5:7000/manifest.json", RepoUrlNormalizer.normalize("192.168.1.5:7000/manifest.json"))
+        assertEquals("http://localhost:7000/manifest.json", RepoUrlNormalizer.normalize("stremio://localhost:7000/manifest.json"))
+        assertEquals("https://10.0.0.2/manifest.json", RepoUrlNormalizer.normalize("https://10.0.0.2/manifest.json"))
+        assertEquals("https://10.example.com/manifest.json", RepoUrlNormalizer.normalize("http://10.example.com/manifest.json"))
+    }
+
+    @Test
     fun `nonsense input is rejected`() {
         assertNull(RepoUrlNormalizer.normalize(""))
         assertNull(RepoUrlNormalizer.normalize("not a url"))

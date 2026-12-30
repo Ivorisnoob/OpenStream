@@ -62,7 +62,9 @@ data class ExtensionEngineDto(
     val language: String? = null,
     val qualityFilter: String? = null,
     val movieUrl: String? = null,
-    val tvUrl: String? = null
+    val tvUrl: String? = null,
+    /** `stremio` only: `stream` and/or `subtitles`. Left out, it means streams. */
+    val resources: List<String> = emptyList()
 )
 
 /** Cached snapshot of one repository, persisted verbatim so the catalog survives being offline. */

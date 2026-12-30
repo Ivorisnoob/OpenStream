@@ -66,8 +66,13 @@ data class ExtensionEngine(
     val qualityFilter: String? = null,
     /** `web-embed` only: player URL templates, see `WebEmbedSpec`. */
     val movieUrl: String? = null,
-    val tvUrl: String? = null
+    val tvUrl: String? = null,
+    /** `stremio` only: what the add-on is used for, `stream` and/or `subtitles`. Empty means streams. */
+    val resources: Set<String> = emptySet()
 ) {
+    val servesStreams: Boolean get() = resources.isEmpty() || "stream" in resources
+    val servesSubtitles: Boolean get() = "subtitles" in resources
+
     val isRunnable: Boolean
         get() = when (type) {
             ExtensionEngineType.VIDKING_DIRECT -> endpoint.isNotBlank()

@@ -15,6 +15,13 @@ object RepoUrlNormalizer {
         RegexOption.IGNORE_CASE
     )
 
+    /** This device or one on the same network: localhost, a `.local` name or a private IPv4 address. */
+    private val LOCAL_LINK = Regex(
+        "^(?:[a-z]+://)?(?:localhost|[a-z0-9-]+\\.local|(?:127|10)(?:\\.\\d{1,3}){3}|192\\.168(?:\\.\\d{1,3}){2}|" +
+            "172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d{1,3}){2})(?:[:/]|$)",
+        RegexOption.IGNORE_CASE
+    )
+
     fun normalize(input: String): String? {
         val pasted = input.trim().trim('"', '\'')
         if (pasted.isEmpty()) return null
@@ -24,7 +31,10 @@ object RepoUrlNormalizer {
             .replaceFirst(Regex("^stremio://", RegexOption.IGNORE_CASE), "https://")
             .replace(Regex("/configure/?$", RegexOption.IGNORE_CASE), "/manifest.json")
 
+        // An add-on running at home has no certificate, so https would never reach it.
+        val local = LOCAL_LINK.find(pasted)
         val withScheme = when {
+            local != null && !pasted.startsWith("https://", ignoreCase = true) -> "http://" + trimmed.substringAfter("://")
             trimmed.startsWith("http://", ignoreCase = true) -> "https://" + trimmed.removePrefix("http://")
             trimmed.startsWith("https://", ignoreCase = true) -> trimmed
             trimmed.contains(' ') -> return null
