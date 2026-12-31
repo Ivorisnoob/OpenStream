@@ -8,12 +8,12 @@ fun parseSubtitles(content: String): List<SubtitleCue> {
     val cleanContent = content.replace("\ufeff", "").replace("\r\n", "\n").replace("\r", "\n")
 
     if (cleanContent.contains("[Events]")) {
-        Log.i("PlayerSubtitles", "Detected ASS/SSA format")
+        safeLogI("Detected ASS/SSA format")
         val lines = cleanContent.lines()
         val eventsIndex = lines.indexOfFirst { it.trim().contains("[Events]", ignoreCase = true) }
         if (eventsIndex != -1) {
             val dialogueLines = lines.drop(eventsIndex + 1).filter { it.trim().startsWith("Dialogue:", ignoreCase = true) }
-            Log.d("PlayerSubtitles", "Found ${dialogueLines.size} Dialogue lines")
+            safeLogD("Found ${dialogueLines.size} Dialogue lines")
             for (line in dialogueLines) {
                 try {
                     // Dialogue: 0,0:00:28.57,0:00:30.40,Default,,0,0,0,,Text
@@ -38,7 +38,7 @@ fun parseSubtitles(content: String): List<SubtitleCue> {
             }
         }
     } else {
-        Log.i("PlayerSubtitles", "Detected SRT/VTT format")
+        safeLogI("Detected SRT/VTT format")
         // WebVTT may leave the hours out ("01:02.345"); SRT always has them ("00:01:02,345").
         val timestampRegex = Regex("((?:\\d{1,2}:)?\\d{1,2}:\\d{2}[,.]\\d{1,3})\\s*-->\\s*((?:\\d{1,2}:)?\\d{1,2}:\\d{2}[,.]\\d{1,3})")
         val blocks = cleanContent.split(Regex("\\n\\s*\\n")).filter { it.isNotBlank() }
@@ -56,7 +56,7 @@ fun parseSubtitles(content: String): List<SubtitleCue> {
                 
                 if (textRaw.isNotEmpty()) {
                     val cleanedText = textRaw.replace(Regex("<[^>]*>"), "").trim()
-                    if (cleanedText.isNotEmpty()) {
+                    if (cleanedText.isNotEmpty() && !isSpriteStoryboardCue(cleanedText)) {
                         cues.add(SubtitleCue(start, end, cleanedText))
                     }
                 }
@@ -65,11 +65,23 @@ fun parseSubtitles(content: String): List<SubtitleCue> {
     }
     
     if (cues.isNotEmpty()) {
-        Log.i("PlayerSubtitles", "Successfully parsed ${cues.size} cues. First: ${cues.first().text}")
+        safeLogI("Successfully parsed ${cues.size} cues. First: ${cues.first().text}")
     } else {
-        Log.w("PlayerSubtitles", "Parsed 0 cues from content length: ${cleanContent.length}")
+        safeLogW("Parsed 0 cues from content length: ${cleanContent.length}")
     }
     return cues
+}
+
+private fun safeLogI(message: String) {
+    runCatching { Log.i("PlayerSubtitles", message) }
+}
+
+private fun safeLogD(message: String) {
+    runCatching { Log.d("PlayerSubtitles", message) }
+}
+
+private fun safeLogW(message: String) {
+    runCatching { Log.w("PlayerSubtitles", message) }
 }
 
 data class SubtitleCue(val startMs: Long, val endMs: Long, val text: String)
@@ -112,9 +124,26 @@ private fun parseTimestamp(ts: String): Long {
 }
 
 private val SUBTITLE_AD = Regex("""(?i)(www\.|https?://|\.(link|lt|com|net|org)\b|opensubtitles|osdb|subtitletools)""")
+private val SPRITE_TRACK_MARKER = Regex("""(?i)(sprite|thumb)""")
+private val SPRITE_XYWH_CUE = Regex("""#xywh=\s*\d+(?:\s*,\s*\d+){3}""", RegexOption.IGNORE_CASE)
 
 /** Community subtitle files often open with a promo line (a site address); true for such a cue. */
 fun String.isSubtitleAd(): Boolean = SUBTITLE_AD.containsMatchIn(this)
+
+/** True when a track's URI, ID, or label identifies a seekbar thumbnail/sprite track. */
+fun isSpriteSubtitleTrack(
+    uriOrPath: String? = null,
+    id: String? = null,
+    label: String? = null
+): Boolean = listOfNotNull(uriOrPath, id, label).any { value ->
+    value.isNotBlank() && SPRITE_TRACK_MARKER.containsMatchIn(value)
+}
+
+/** True when a cue carries `#xywh=x,y,w,h` image-tile coordinates for seekbar previews. */
+fun isSpriteStoryboardCue(text: String): Boolean = SPRITE_XYWH_CUE.containsMatchIn(text)
+
+/** True when raw WebVTT/subtitle text contains `#xywh=` image-tile storyboard cues. */
+fun isSpriteStoryboardVtt(content: String): Boolean = SPRITE_XYWH_CUE.containsMatchIn(content)
 
 /** Cues as a WebVTT file, the caption format Cast receivers read. */
 fun List<SubtitleCue>.toWebVtt(): String = buildString {

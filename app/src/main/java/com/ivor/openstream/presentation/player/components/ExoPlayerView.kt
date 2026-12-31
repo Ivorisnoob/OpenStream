@@ -147,6 +147,9 @@ import com.ivor.openstream.data.settings.VideoGestureCustomization
 import com.ivor.openstream.data.settings.VideoShaderCustomization
 import com.ivor.openstream.data.subtitles.SavedSubtitleRepository
 import com.ivor.openstream.data.subtitles.SubtitleCue
+import com.ivor.openstream.data.subtitles.isSpriteStoryboardCue
+import com.ivor.openstream.data.subtitles.isSpriteStoryboardVtt
+import com.ivor.openstream.data.subtitles.isSpriteSubtitleTrack
 import com.ivor.openstream.data.subtitles.isSubtitleAd
 import com.ivor.openstream.data.subtitles.parseSubtitles
 import com.ivor.openstream.domain.model.SkipSegment
@@ -428,6 +431,7 @@ fun ExoPlayerView(
     var subtitleOffsetMs by remember { mutableLongStateOf(0L) }
     /** Set once this video's subtitle is settled, by the user or the remembered choice. */
     var subtitleChoiceMade by remember { mutableStateOf(false) }
+    var spriteTrackKeys by remember(videoUrl) { mutableStateOf(emptySet<String>()) }
     var scaleFeedbackSequence by remember { mutableIntStateOf(0) }
     var showScaleFeedback by remember { mutableStateOf(false) }
 
@@ -746,9 +750,18 @@ fun ExoPlayerView(
             subtitleLoadingState = SubtitleLoadingState.LOADING
             try {
                 val raw = loadSubtitleText(urlStr, subtitle.headers.ifEmpty { requestHeaders }, subtitle.language)
-                manualCues = withContext(Dispatchers.Default) { parseSubtitles(raw).filterNot { it.text.isSubtitleAd() } }
-                subtitleLoadingState = if (manualCues.isNotEmpty()) SubtitleLoadingState.SUCCESS else SubtitleLoadingState.ERROR
-                Log.i("PlayerSubtitles", "Parsed ${manualCues.size} cues for manual sync")
+                if (isSpriteStoryboardVtt(raw)) {
+                    spriteTrackKeys = spriteTrackKeys + urlStr
+                    subtitleOptions = subtitleOptions.filterNot { it.url == urlStr }
+                    selectedSubtitle = null
+                    manualCues = emptyList()
+                    currentSubtitleText = ""
+                    subtitleLoadingState = SubtitleLoadingState.IDLE
+                } else {
+                    manualCues = withContext(Dispatchers.Default) { parseSubtitles(raw).filterNot { it.text.isSubtitleAd() } }
+                    subtitleLoadingState = if (manualCues.isNotEmpty()) SubtitleLoadingState.SUCCESS else SubtitleLoadingState.ERROR
+                    Log.i("PlayerSubtitles", "Parsed ${manualCues.size} cues for manual sync")
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -845,6 +858,16 @@ fun ExoPlayerView(
                         val remoteMatch = remoteSubtitles.find { 
                             it.id == trackId || trackId.endsWith(":${it.id}") 
                         }
+                        val trackKey = remoteMatch?.url ?: "track:$groupIndex:$trackIndex"
+                        if (isSpriteSubtitleTrack(
+                                uriOrPath = remoteMatch?.url,
+                                id = format.id,
+                                label = format.label ?: remoteMatch?.display
+                            ) || (format.roleFlags and C.ROLE_FLAG_TRICK_PLAY) != 0 ||
+                            trackKey in spriteTrackKeys
+                        ) {
+                            continue
+                        }
                         
                         val label = when {
                             remoteMatch != null -> remoteMatch.display ?: remoteMatch.language?.uppercase() ?: displayLanguageOrNull("en").orEmpty()
@@ -879,6 +902,11 @@ fun ExoPlayerView(
 
         // 3. Merge in any remote subtitles that weren't matched to a track
         for (remote in remoteSubtitles) {
+            if (isSpriteSubtitleTrack(uriOrPath = remote.url, id = remote.id, label = remote.display) ||
+                remote.url in spriteTrackKeys
+            ) {
+                continue
+            }
             if (subtitles.none { it.url == remote.url }) {
                 subtitles.add(
                     SubtitleOption(
@@ -1059,8 +1087,13 @@ fun ExoPlayerView(
         val currentUri = currentMediaItem?.localConfiguration?.uri
         val newUri = android.net.Uri.parse(videoUrl)
         
+        val validRemoteSubtitles = remoteSubtitles.filterNot {
+            isSpriteSubtitleTrack(uriOrPath = it.url, id = it.id, label = it.display) ||
+                it.url in spriteTrackKeys
+        }
+
         // Gzipped community subtitles can't be read by the player itself; they load on demand instead.
-        val embeddable = remoteSubtitles.filterNot { it.isSideloadOnly() }
+        val embeddable = validRemoteSubtitles.filterNot { it.isSideloadOnly() }
 
         fun buildSubtitleConfigs(subs: List<SubtitleDto>): List<MediaItem.SubtitleConfiguration> {
             return subs.filterNot { it.isSideloadOnly() }.map { sub ->
@@ -1084,7 +1117,7 @@ fun ExoPlayerView(
             applyRequestHeaders(requestHeaders, videoUrl)
             appliedHeaders = requestHeaders
             val mediaItemBuilder = buildMediaItem()
-            val configs = buildSubtitleConfigs(remoteSubtitles)
+            val configs = buildSubtitleConfigs(validRemoteSubtitles)
             if (configs.isNotEmpty()) {
                 mediaItemBuilder.setSubtitleConfigurations(configs)
             }
@@ -1103,7 +1136,7 @@ fun ExoPlayerView(
             val wasPlaying = exoPlayer.isPlaying
             
             val mediaItemBuilder = buildMediaItem()
-            val configs = buildSubtitleConfigs(remoteSubtitles)
+            val configs = buildSubtitleConfigs(validRemoteSubtitles)
             mediaItemBuilder.setSubtitleConfigurations(configs)
             
             // Replace media item without resetting position if possible
@@ -1246,10 +1279,22 @@ fun ExoPlayerView(
             }
 
             override fun onCues(cueGroup: CueGroup) {
+                val cueTexts = cueGroup.cues.mapNotNull { it.text?.toString() }
+                if (cueTexts.isNotEmpty() && cueTexts.all(::isSpriteStoryboardCue)) {
+                    selectedSubtitle?.let { active ->
+                        val key = active.url ?: "track:${active.groupIndex}:${active.trackIndex}"
+                        spriteTrackKeys = spriteTrackKeys + key
+                        subtitleOptions = subtitleOptions.filterNot {
+                            (it.url != null && it.url == active.url) ||
+                                (it.groupIndex == active.groupIndex && it.trackIndex == active.trackIndex)
+                        }
+                        applySubtitle(null)
+                    }
+                    currentSubtitleText = ""
+                    return
+                }
                 // Render subtitle cues in Compose instead of relying on PlayerView's SubtitleView
-                val text = cueGroup.cues.joinToString("\n") { cue ->
-                    cue.text?.toString() ?: ""
-                }.trim()
+                val text = cueTexts.filterNot(::isSpriteStoryboardCue).joinToString("\n").trim()
                 if (cueGroup.cues.isNotEmpty()) {
                     Log.d("PlayerSubtitles", "onCues: ${cueGroup.cues.size} cues, first='${cueGroup.cues.first().text}'")
                 }
