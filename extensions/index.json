@@ -752,6 +752,44 @@
       }
     },
     {
+      "id": "moviesdrive",
+      "name": "MoviesDrive",
+      "description": "Direct HTTP movies and series (Hindi and English) resolved through HubCloud.",
+      "version": "1.0.0",
+      "versionCode": 1,
+      "apiVersion": 1,
+      "authors": ["OpenStream"],
+      "language": "Multi",
+      "tags": ["movies", "series", "hindi", "dual-audio", "4k"],
+      "status": 3,
+      "updatedAt": "2026-12-29",
+      "installedByDefault": false,
+      "engine": {
+        "type": "moviesdrive",
+        "endpoint": "https://new8.moviesdrive.cyou",
+        "priority": 18
+      }
+    },
+    {
+      "id": "vegamovies",
+      "name": "VegaMovies",
+      "description": "Direct HTTP movies, series, and anime (Hindi and English) resolved through V-Cloud and HubCloud.",
+      "version": "1.0.0",
+      "versionCode": 1,
+      "apiVersion": 1,
+      "authors": ["OpenStream"],
+      "language": "Multi",
+      "tags": ["movies", "series", "anime", "hindi", "dual-audio", "4k"],
+      "status": 3,
+      "updatedAt": "2026-12-29",
+      "installedByDefault": false,
+      "engine": {
+        "type": "vegamovies",
+        "endpoint": "https://vegamoviez.im",
+        "priority": 19
+      }
+    },
+    {
       "id": "web-fallback",
       "name": "Web compatibility",
       "description": "Slow compatibility resolver that loads the page in a hidden browser. Only used when every direct route fails.",

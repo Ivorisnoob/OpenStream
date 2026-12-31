@@ -7,6 +7,9 @@ import com.ivor.openstream.data.streaming.anime.AnimePaheProvider
 import com.ivor.openstream.data.streaming.anime.AnipmBetaProvider
 import com.ivor.openstream.data.streaming.anime.AnipmDefaultProvider
 import com.ivor.openstream.data.streaming.hosters.HosterExtractors
+import com.ivor.openstream.data.streaming.hosters.HubCloudExtractor
+import com.ivor.openstream.data.streaming.providers.MoviesDriveProvider
+import com.ivor.openstream.data.streaming.providers.VegaMoviesProvider
 import com.ivor.openstream.data.streaming.anime.AnimeGGProvider
 import com.ivor.openstream.data.streaming.anime.FourAnimoProvider
 import com.ivor.openstream.data.streaming.anime.AnimeSaltProvider
@@ -75,6 +78,7 @@ class ExtensionProviderRegistry @Inject constructor(
     private val megaplayExtractor: MegaplayExtractor,
     private val cloudflareClearance: CloudflareClearance,
     private val hosterExtractors: HosterExtractors,
+    private val hubCloudExtractor: HubCloudExtractor,
     @Named("StreamingClient") private val streamingClient: OkHttpClient,
     private val json: Json
 ) {
@@ -207,6 +211,24 @@ class ExtensionProviderRegistry @Inject constructor(
                 episodeMapper = animeEpisodeMapper,
                 client = streamingClient,
                 json = json
+            )
+            ExtensionEngineType.MOVIESDRIVE -> MoviesDriveProvider(
+                id = "moviesdrive-${manifest.id}",
+                displayName = manifest.name,
+                priority = engine.priority,
+                baseUrl = engine.endpoint,
+                client = streamingClient,
+                json = json,
+                hubCloud = hubCloudExtractor
+            )
+            ExtensionEngineType.VEGAMOVIES -> VegaMoviesProvider(
+                id = "vegamovies-${manifest.id}",
+                displayName = manifest.name,
+                priority = engine.priority,
+                baseUrl = engine.endpoint,
+                client = streamingClient,
+                json = json,
+                hubCloud = hubCloudExtractor
             )
             ExtensionEngineType.STREMIO -> StremioAddonProvider(
                 id = "stremio-${manifest.id}",
