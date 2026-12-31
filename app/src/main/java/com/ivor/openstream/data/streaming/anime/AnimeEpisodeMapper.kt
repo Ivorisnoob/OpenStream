@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
@@ -63,6 +64,9 @@ class AnimeEpisodeMapper @Inject constructor(
     private val refs = ConcurrentHashMap<String, Optional>()
     private val entries = ConcurrentHashMap<Int, Entry>()
     private val roots = ConcurrentHashMap<String, Optional>()
+    private val plexAniBridgeLock = Mutex()
+    @Volatile
+    private var plexAniBridgeIndex: Map<Int, List<PlexAniBridgeEntry>>? = null
 
     suspend fun map(identity: MediaIdentity): AnimeEpisodeRef? = withContext(Dispatchers.IO) {
         refs[identity.cacheKey]?.let { return@withContext it.ref }
@@ -79,9 +83,15 @@ class AnimeEpisodeMapper @Inject constructor(
 
     private suspend fun lookup(identity: MediaIdentity): AnimeEpisodeRef? {
         val isMovie = identity.tmdbType == "movie"
-        val rootId = rootAnilistId(identity.tmdbId, isMovie) ?: return null
+        if (isMovie) {
+            val rootId = rootAnilistId(identity.tmdbId, true) ?: return null
+            return entry(rootId)?.ref(1)
+        }
+
+        resolveFromPlexAniBridge(identity.tmdbId, identity.season, identity.episode)?.let { return it }
+
+        val rootId = rootAnilistId(identity.tmdbId, false) ?: return null
         val root = entry(rootId) ?: return null
-        if (isMovie) return root.ref(1)
 
         // Walk the sequel chain lazily; most requests are for the first entry.
         val chain = mutableListOf(root)
@@ -93,11 +103,8 @@ class AnimeEpisodeMapper @Inject constructor(
             cursor = next
         }
 
-        chain.forEach { entry ->
-            entry.episodes.firstOrNull { it.season == identity.season && it.number == identity.episode }
-                ?.let { return entry.ref(it.anilistEpisode) }
-        }
-
+        // Check TMDB airDate before TVDB season numbers: TVDB and TMDB often split seasons differently
+        // (e.g. Bleach S02 on TMDB corresponds to TVDB S17), so TVDB season==2 can false-match S01.
         val airDate = runCatching {
             tmdbApi.getSeasonDetails(identity.tmdbId, identity.season)
                 .episodes.firstOrNull { it.episodeNumber == identity.episode }?.airDate
@@ -109,9 +116,61 @@ class AnimeEpisodeMapper @Inject constructor(
             }
         }
 
+        resolveByCourOffset(identity, chain)?.let { return it }
+
+        chain.forEach { entry ->
+            entry.episodes.firstOrNull { it.season == identity.season && it.number == identity.episode }
+                ?.let { return entry.ref(it.anilistEpisode) }
+        }
+
         // Single-entry shows TMDB numbers the same way AniList does.
         if (identity.season == 1 && (root.episodeCount == null || identity.episode <= root.episodeCount)) {
             return root.ref(identity.episode)
+        }
+        return null
+    }
+
+    private suspend fun resolveFromPlexAniBridge(tmdbId: Int, season: Int, episode: Int): AnimeEpisodeRef? {
+        if (season < 0 || episode <= 0) return null
+        val index = loadPlexAniBridgeIndex() ?: return null
+        val candidates = index[tmdbId].orEmpty()
+        val seasonKey = "s$season"
+        for (candidate in candidates) {
+            val expr = candidate.tmdbMappings[seasonKey] ?: continue
+            val mappedEpisode = resolvePlexAniBridgeEpisode(expr, episode) ?: continue
+            val resolvedEntry = entry(candidate.anilistId) ?: continue
+            return resolvedEntry.ref(mappedEpisode)
+        }
+        return null
+    }
+
+    private suspend fun loadPlexAniBridgeIndex(): Map<Int, List<PlexAniBridgeEntry>>? {
+        plexAniBridgeIndex?.let { return it }
+        return plexAniBridgeLock.withLock {
+            plexAniBridgeIndex?.let { return@withLock it }
+            val body = runCatching { get(PLEX_ANI_BRIDGE_MAPPINGS) }.getOrNull() ?: return@withLock null
+            parsePlexAniBridgeIndex(body, json).also { plexAniBridgeIndex = it }
+        }
+    }
+
+    private suspend fun resolveByCourOffset(identity: MediaIdentity, chain: List<Entry>): AnimeEpisodeRef? {
+        if (identity.season <= 0 || identity.episode <= 0 || chain.isEmpty()) return null
+        if (chain.any { it.episodeCount == null }) return null
+        var precedingEpisodes = 0
+        for (s in 1 until identity.season) {
+            val count = runCatching {
+                tmdbApi.getSeasonDetails(identity.tmdbId, s).episodes.size
+            }.getOrNull() ?: return null
+            if (count <= 0) return null
+            precedingEpisodes += count
+        }
+        var remaining = precedingEpisodes + identity.episode
+        for (cour in chain) {
+            val count = cour.episodeCount ?: return null
+            if (remaining <= count) {
+                return cour.ref(remaining)
+            }
+            remaining -= count
         }
         return null
     }
@@ -227,13 +286,89 @@ class AnimeEpisodeMapper @Inject constructor(
         fun ref(episode: Int) = AnimeEpisodeRef(anilistId, malId, episode, titles)
     }
 
-    private companion object {
+    internal data class PlexAniBridgeEntry(
+        val anilistId: Int,
+        val tmdbMappings: Map<String, String>
+    )
+
+    internal companion object {
         const val ANIZIP = "https://api.ani.zip"
         const val ANILIST = "https://graphql.anilist.co"
+        const val PLEX_ANI_BRIDGE_MAPPINGS =
+            "https://raw.githubusercontent.com/eliasbenb/PlexAniBridge-Mappings/v2/mappings.json"
         const val MAX_CHAIN = 12
         val SERIES_FORMATS = setOf("TV", "TV_SHORT", "ONA")
+        private val RANGE_REGEX = Regex("""^e(\d+)(?:-(e(\d+))?)?$""")
         const val MEDIA_QUERY =
             "query(\$id:Int){Media(id:\$id,type:ANIME){id idMal episodes format " +
                 "title{romaji english} relations{edges{relationType node{id type format}}}}}"
+
+        internal fun parsePlexAniBridgeIndex(
+            rawJson: String,
+            json: Json = Json { ignoreUnknownKeys = true }
+        ): Map<Int, List<PlexAniBridgeEntry>> {
+            val root = runCatching { json.parseToJsonElement(rawJson) as? JsonObject }.getOrNull()
+                ?: return emptyMap()
+            val index = HashMap<Int, MutableList<PlexAniBridgeEntry>>()
+            for ((key, value) in root) {
+                val anilistId = key.toIntOrNull() ?: continue
+                val obj = value as? JsonObject ?: continue
+                val tmdbMappingsObj = obj["tmdb_mappings"] as? JsonObject ?: continue
+                val tmdbMappings = buildMap {
+                    for ((seasonKey, exprEl) in tmdbMappingsObj) {
+                        val expr = (exprEl as? JsonPrimitive)?.contentOrNull ?: continue
+                        put(seasonKey, expr)
+                    }
+                }
+                if (tmdbMappings.isEmpty()) continue
+                val showIds = when (val tmdbEl = obj["tmdb_show_id"]) {
+                    is JsonPrimitive -> listOfNotNull(tmdbEl.intOrNull)
+                    is kotlinx.serialization.json.JsonArray -> tmdbEl.mapNotNull { (it as? JsonPrimitive)?.intOrNull }
+                    else -> emptyList()
+                }
+                if (showIds.isEmpty()) continue
+                val entry = PlexAniBridgeEntry(anilistId = anilistId, tmdbMappings = tmdbMappings)
+                for (showId in showIds) {
+                    index.getOrPut(showId) { mutableListOf() }.add(entry)
+                }
+            }
+            return index
+        }
+
+        internal fun resolvePlexAniBridgeEpisode(mappingExpr: String, tmdbEpisode: Int): Int? {
+            if (tmdbEpisode <= 0) return null
+            if (mappingExpr.isBlank()) return tmdbEpisode
+            var anilistOffset = 1
+            for (rawSegment in mappingExpr.split(',')) {
+                val segment = rawSegment.trim()
+                if (segment.isEmpty()) continue
+                val pipeParts = segment.split('|', limit = 2)
+                val rangePart = pipeParts[0].trim()
+                val ratio = pipeParts.getOrNull(1)?.trim()?.toIntOrNull() ?: 1
+                if (ratio == 0) continue
+
+                val match = RANGE_REGEX.matchEntire(rangePart) ?: continue
+                val start = match.groupValues[1].toIntOrNull() ?: continue
+                val hasDash = rangePart.contains('-')
+                val end = if (hasDash) match.groupValues[3].toIntOrNull() else start
+
+                if (end == null) {
+                    if (tmdbEpisode >= start) {
+                        val delta = tmdbEpisode - start
+                        return if (ratio > 0) anilistOffset + delta / ratio else anilistOffset + delta * (-ratio)
+                    }
+                    return null
+                }
+
+                if (tmdbEpisode in start..end) {
+                    val delta = tmdbEpisode - start
+                    return if (ratio > 0) anilistOffset + delta / ratio else anilistOffset + delta * (-ratio)
+                }
+
+                val count = (end - start + 1).coerceAtLeast(0)
+                anilistOffset += if (ratio > 0) (count + ratio - 1) / ratio else count * (-ratio)
+            }
+            return null
+        }
     }
 }
