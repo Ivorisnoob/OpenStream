@@ -43,7 +43,9 @@ class OpenSubtitlesRepository @Inject constructor(
             val all = async { query(base) }
             english.await() + all.await()
         }
-        results.toDtos(MAX_PER_LANGUAGE)
+        val season = if (identity.tmdbType == "movie") null else identity.season
+        val episode = if (identity.tmdbType == "movie") null else identity.episode
+        results.toDtos(MAX_PER_LANGUAGE, season, episode)
     }
 
     /**
@@ -53,7 +55,9 @@ class OpenSubtitlesRepository @Inject constructor(
     override suspend fun searchLanguage(identity: MediaIdentity, language: String): List<SubtitleDto> =
         withContext(Dispatchers.IO) {
             val base = basePath(identity) ?: return@withContext emptyList()
-            query("$base/sublanguageid-${languageId(language)}").toDtos(MAX_PER_LANGUAGE_ASKED)
+            val season = if (identity.tmdbType == "movie") null else identity.season
+            val episode = if (identity.tmdbType == "movie") null else identity.episode
+            query("$base/sublanguageid-${languageId(language)}").toDtos(MAX_PER_LANGUAGE_ASKED, season, episode)
         }
 
     private suspend fun basePath(identity: MediaIdentity): String? {
@@ -69,15 +73,25 @@ class OpenSubtitlesRepository @Inject constructor(
         }
     }
 
-    private fun List<OpenSubtitle>.toDtos(maxPerLanguage: Int): List<SubtitleDto> =
-        this
+    internal fun List<OpenSubtitle>.toDtos(
+        maxPerLanguage: Int,
+        season: Int? = null,
+        episode: Int? = null
+    ): List<SubtitleDto> {
+        val comparator = compareByDescending<OpenSubtitle> { it.languageCode == "en" }
+            .thenBy { it.languageName }
+            .let { base ->
+                if (season != null && season > 1 && episode != null) {
+                    base.thenByDescending { isExactSeasonEpisodeMatch(it.release, season, episode) }
+                } else {
+                    base
+                }
+            }
+            .thenByDescending { it.downloads }
+        return this
             .filter { it.format in SUPPORTED_FORMATS && it.url.isNotBlank() }
             .distinctBy { it.fileId }
-            .sortedWith(
-                compareByDescending<OpenSubtitle> { it.languageCode == "en" }
-                    .thenBy { it.languageName }
-                    .thenByDescending { it.downloads }
-            )
+            .sortedWith(comparator)
             .groupBy { it.languageName }
             .flatMap { (_, sameLanguage) -> sameLanguage.take(maxPerLanguage) }
             .map { subtitle ->
@@ -91,6 +105,7 @@ class OpenSubtitlesRepository @Inject constructor(
                     release = subtitle.release
                 )
             }
+    }
 
     /** OpenSubtitles' own ids: ISO 639-2/B ("ger", not "deu"), and "pob" for Brazilian Portuguese. */
     private fun languageId(language: String): String =
@@ -126,7 +141,7 @@ class OpenSubtitlesRepository @Inject constructor(
 
     private fun JsonObject.text(key: String): String? = (get(key) as? JsonPrimitive)?.contentOrNull
 
-    private data class OpenSubtitle(
+    internal data class OpenSubtitle(
         val fileId: String,
         val url: String,
         val format: String,
@@ -151,5 +166,13 @@ class OpenSubtitlesRepository @Inject constructor(
             "cy" to "wel", "bo" to "tib"
         )
         private val SUPPORTED_FORMATS = setOf("srt", "vtt")
+
+        internal fun isExactSeasonEpisodeMatch(release: String?, season: Int, episode: Int): Boolean {
+            if (release.isNullOrBlank() || season <= 0 || episode <= 0) return false
+            val pattern = Regex(
+                """(?i)(?:^|[^a-z0-9])(?:s0*$season[\s._-]*e0*$episode|0*${season}x0*$episode)(?:$|[^0-9])"""
+            )
+            return pattern.containsMatchIn(release)
+        }
     }
 }
