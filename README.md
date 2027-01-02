@@ -10,7 +10,7 @@ Browse what's trending, pick up where you left off, and watch with a real player
 quality switching, subtitles, dubs, downloads and picture-in-picture.
 
 [![Latest release](https://img.shields.io/github/v/release/Ivorisnoob/OpenStream?color=FF5F8A&label=release)](https://github.com/Ivorisnoob/OpenStream/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-1A1030)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-1A1030)](LICENSE)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
 
@@ -137,7 +137,7 @@ Bug reports, fixes and new sources are all welcome. Start with [CONTRIBUTING.md]
 
 ## License
 
-[MIT](LICENSE)
+[GNU General Public License v3.0](LICENSE). Copyright (C) 2026 Ivor.
 
 ## Acknowledgments
 
