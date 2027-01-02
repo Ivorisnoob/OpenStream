@@ -180,10 +180,18 @@ fun PlayerScreen(
     val enterPictureInPicture = rememberEnterPictureInPicture()
 
     val isLocalOrDownloaded = downloadId != null || localMediaId != null
-    var localVideoUrl by rememberSaveable { mutableStateOf<String?>(null) }
-    var downloadMimeType by rememberSaveable { mutableStateOf<String?>(null) }
-    var isResolvingLocalUri by remember { mutableStateOf(isLocalOrDownloaded) }
-    var showServerPicker by rememberSaveable { mutableStateOf(false) }
+    var localVideoUrl by rememberSaveable(tmdbId, season, episode, downloadId, localMediaId) {
+        mutableStateOf<String?>(null)
+    }
+    var downloadMimeType by rememberSaveable(tmdbId, season, episode, downloadId, localMediaId) {
+        mutableStateOf<String?>(null)
+    }
+    var isResolvingLocalUri by remember(tmdbId, season, episode, downloadId, localMediaId) {
+        mutableStateOf(isLocalOrDownloaded)
+    }
+    var showServerPicker by rememberSaveable(tmdbId, season, episode, downloadId, localMediaId) {
+        mutableStateOf(false)
+    }
     var resumePositionMs by rememberSaveable(tmdbId, season, episode, downloadId, localMediaId) {
         mutableLongStateOf(0L)
     }

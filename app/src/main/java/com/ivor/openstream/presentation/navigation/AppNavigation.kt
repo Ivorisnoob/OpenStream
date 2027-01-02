@@ -713,10 +713,14 @@ fun AppNavigation(
                 ) { backStackEntry ->
                     val mediaType = backStackEntry.arguments?.getString("mediaType") ?: "tv"
                     val animeId = backStackEntry.arguments?.getInt("animeId") ?: return@screen
-                    val season = backStackEntry.arguments?.getInt("season") ?: return@screen
-                    val episode = backStackEntry.arguments?.getInt("episode") ?: return@screen
-                    val downloadId = backStackEntry.arguments?.getString("downloadId")
-                    val localMediaIdArg = backStackEntry.arguments?.getLong("localMediaId")?.takeIf { it != -1L }
+                    val initialSeason = backStackEntry.arguments?.getInt("season") ?: return@screen
+                    val initialEpisode = backStackEntry.arguments?.getInt("episode") ?: return@screen
+                    val initialDownloadId = backStackEntry.arguments?.getString("downloadId")
+                    val initialLocalMediaId = backStackEntry.arguments?.getLong("localMediaId")?.takeIf { it != -1L }
+                    var season by rememberSaveable(backStackEntry.id) { mutableIntStateOf(initialSeason) }
+                    var episode by rememberSaveable(backStackEntry.id) { mutableIntStateOf(initialEpisode) }
+                    var downloadId by rememberSaveable(backStackEntry.id) { mutableStateOf(initialDownloadId) }
+                    var localMediaIdArg by rememberSaveable(backStackEntry.id) { mutableStateOf(initialLocalMediaId) }
 
                     CarryVideoAway(flight) {
                         val current = navController.currentBackStackEntry
@@ -746,8 +750,18 @@ fun AppNavigation(
                             navController.navigate(Screen.Details.createRoute(type, id))
                         },
                         onEpisodeClick = { newSeason, newEpisode ->
-                            navController.navigate(Screen.Player.createRoute(mediaType, animeId, newSeason, newEpisode)) {
-                                popUpTo(Screen.Player.route) { inclusive = true }
+                            // Switch episodes in place so fullscreen, rotation lock, immersive
+                            // window chrome, and swipe brightness survive the transition instead
+                            // of being reset when the outgoing PlayerScreen is disposed.
+                            season = newSeason
+                            episode = newEpisode
+                            downloadId = null
+                            localMediaIdArg = null
+                            backStackEntry.arguments?.apply {
+                                putInt("season", newSeason)
+                                putInt("episode", newEpisode)
+                                remove("downloadId")
+                                putLong("localMediaId", -1L)
                             }
                         }
                     )
