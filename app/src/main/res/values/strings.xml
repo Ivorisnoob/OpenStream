@@ -1306,7 +1306,7 @@
     <string name="st_report_problem_hint">Ask in the OpenStream Telegram chat</string>
     <string name="st_licenses">Open-source licences</string>
     <string name="st_licenses_hint">The projects OpenStream is built with</string>
-    <string name="st_license_app">OpenStream is open source under the MIT License. Tap a project to read about it and its licence.</string>
+    <string name="st_license_app">OpenStream is open source under the GNU General Public License v3.0. Tap a project to read about it and its licence.</string>
     <string name="st_license_see_project">Licence on the project page</string>
     <string name="st_license_tmdb">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="st_group_downloading">Downloading</string>
