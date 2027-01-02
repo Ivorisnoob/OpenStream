@@ -3,6 +3,7 @@ package com.ivor.openstream.data.streaming.providers
 import android.util.Log
 import com.ivor.openstream.BuildConfig
 import com.ivor.openstream.data.streaming.vidkingRequestHeaders
+import com.ivor.openstream.data.subtitles.isSpriteSubtitleTrack
 import com.ivor.openstream.domain.model.MediaIdentity
 import com.ivor.openstream.domain.model.StreamAudio
 import com.ivor.openstream.domain.model.StreamQuality
@@ -128,6 +129,9 @@ class VidkingDirectApi @Inject constructor(
         val audioLanguage = (spec.qualityFilter ?: spec.language)?.replaceFirstChar { it.uppercase() }
         val streamSubtitles = subtitles.mapNotNull { subtitle ->
             val url = subtitle.url?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            if (isSpriteSubtitleTrack(uriOrPath = url, label = subtitle.label ?: subtitle.lang)) {
+                return@mapNotNull null
+            }
             StreamSubtitle(
                 url = url,
                 label = subtitle.label ?: subtitle.lang ?: "Subtitle",

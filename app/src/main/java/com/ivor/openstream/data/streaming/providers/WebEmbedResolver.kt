@@ -20,6 +20,7 @@ import com.ivor.openstream.data.streaming.BROWSER_USER_AGENT
 import com.ivor.openstream.data.streaming.StreamProvider
 import com.ivor.openstream.data.streaming.VIDKING_ORIGIN
 import com.ivor.openstream.data.streaming.isRemoteMediaUrl
+import com.ivor.openstream.data.subtitles.isSpriteSubtitleTrack
 import com.ivor.openstream.domain.model.MediaIdentity
 import com.ivor.openstream.domain.model.StreamAudio
 import com.ivor.openstream.domain.model.StreamQuality
@@ -279,6 +280,7 @@ class WebEmbedResolver @Inject constructor(
 
                     fun addSubtitle(url: String, label: String? = null) {
                         if (finished || !url.isSubtitle() || !url.isRemoteMediaUrl()) return
+                        if (isSpriteSubtitleTrack(uriOrPath = url, label = label)) return
                         subtitles[url] = StreamSubtitle(
                             url = url,
                             label = label ?: "Detected subtitle ${subtitles.size + 1}",
@@ -426,10 +428,14 @@ class WebEmbedResolver @Inject constructor(
             when (element) {
                 is JsonObject -> {
                     val quality = element.string("quality") ?: element.string("label") ?: inheritedQuality
+                    val kind = element.string("kind")
+                    val trackLabel = element.string("label")
                     listOf("url", "file", "src").forEach { key ->
                         element.string(key)?.let { url ->
-                            if (url.isPlayableStream() || url.isSubtitle()) {
-                                candidates += MetadataCandidate(url, quality, element.string("label"))
+                            val isThumbnailKind = kind?.equals("thumbnails", ignoreCase = true) == true
+                            val isSpriteSub = url.isSubtitle() && (isThumbnailKind || isSpriteSubtitleTrack(uriOrPath = url, label = trackLabel))
+                            if (!isSpriteSub && (url.isPlayableStream() || url.isSubtitle())) {
+                                candidates += MetadataCandidate(url, quality, trackLabel)
                             }
                         }
                     }
@@ -493,6 +499,7 @@ class WebEmbedResolver @Inject constructor(
 
     private fun String.isSubtitle(): Boolean {
         val normalized = lowercase().substringBefore('?')
+        if (isSpriteSubtitleTrack(uriOrPath = normalized)) return false
         return normalized.endsWith(".vtt") || normalized.endsWith(".srt") || "subtitle" in normalized
     }
 
